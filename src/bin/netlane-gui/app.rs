@@ -45,6 +45,17 @@ impl Choice {
     }
 }
 
+impl From<&Program> for Choice {
+    fn from(program: &Program) -> Self {
+        Self {
+            game: String::new(),
+            process: program.exe.clone(),
+            name: program.title.clone(),
+            server: String::new(),
+        }
+    }
+}
+
 impl Default for Choice {
     fn default() -> Self {
         Self {
@@ -126,11 +137,15 @@ impl App {
                 .iter()
                 .any(|p| p.eq_ignore_ascii_case(choice.process.trim())),
         };
-        if !last_runs && let Some(game) = profiles.iter().find(|p| programs.is_running(p)) {
-            choice = Choice {
-                game: game.id.clone(),
-                ..Choice::default()
-            };
+        if !last_runs {
+            if let Some(game) = profiles.iter().find(|p| programs.is_running(p)) {
+                choice = Choice {
+                    game: game.id.clone(),
+                    ..Choice::default()
+                };
+            } else if let Some(game) = programs.open.iter().find(|p| p.is_game) {
+                choice = Choice::from(game);
+            }
         }
         let mut app = Self {
             page: settings.page,
@@ -284,7 +299,7 @@ impl App {
                 .show_ui(ui, |ui| {
                     ui.set_width(300.0);
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                    theme::muted(ui, "Games");
+                    theme::muted(ui, "My games");
                     for profile in &self.profiles {
                         let label = if self.programs.is_running(profile) {
                             format!("{} (running)", profile.name)
@@ -299,26 +314,37 @@ impl App {
                             });
                         }
                     }
-                    ui.separator();
-                    theme::muted(ui, "Open now");
-                    for program in &self.programs.open {
-                        let known = self.profiles.iter().any(|p| {
+                    let is_new = |program: &&Program| {
+                        !self.profiles.iter().any(|p| {
                             p.processes
                                 .iter()
                                 .any(|exe| exe.eq_ignore_ascii_case(&program.exe))
-                        });
-                        if !known
-                            && ui
-                                .selectable_label(false, &program.title)
+                        })
+                    };
+                    let (games, others): (Vec<_>, Vec<_>) = self
+                        .programs
+                        .open
+                        .iter()
+                        .filter(is_new)
+                        .partition(|p| p.is_game);
+                    for (title, programs) in
+                        [("Games open now", games), ("Other open programs", others)]
+                    {
+                        if programs.is_empty() {
+                            continue;
+                        }
+                        ui.separator();
+                        theme::muted(ui, title);
+                        for program in programs {
+                            let current = self.choice.game.is_empty()
+                                && self.choice.process.eq_ignore_ascii_case(&program.exe);
+                            if ui
+                                .selectable_label(current, &program.title)
                                 .on_hover_text(&program.exe)
                                 .clicked()
-                        {
-                            picked = Some(Choice {
-                                game: String::new(),
-                                process: program.exe.clone(),
-                                name: program.title.clone(),
-                                server: String::new(),
-                            });
+                            {
+                                picked = Some(Choice::from(program));
+                            }
                         }
                     }
                     ui.separator();

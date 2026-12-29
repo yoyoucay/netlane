@@ -43,6 +43,34 @@ pub struct Process {
 pub struct Program {
     pub exe: String,
     pub title: String,
+    /// Installed where game stores put their games. Other games are not recognised.
+    pub is_game: bool,
+}
+
+/// Judges by the install folder, so no list of games has to be kept up to date.
+fn in_game_folder(path: &str) -> bool {
+    const FOLDERS: [&str; 9] = [
+        "/steamapps/common/",
+        "/epic games/",
+        "/riot games/",
+        "/gog galaxy/games/",
+        "/gog games/",
+        "/xboxgames/",
+        "/ea games/",
+        "/origin games/",
+        "/ubisoft game launcher/games/",
+    ];
+    /// Stores and tools that live beside the games.
+    const NOT_GAMES: [&str; 6] = [
+        "/epic games/launcher/",
+        "/epic games/epic online services/",
+        "/riot games/riot client/",
+        "/steamapps/common/steamworks shared/",
+        "/steamapps/common/steamlinuxruntime",
+        "/steamapps/common/proton",
+    ];
+    let path = path.replace('\\', "/").to_lowercase();
+    FOLDERS.iter().any(|f| path.contains(f)) && !NOT_GAMES.iter().any(|f| path.contains(f))
 }
 
 pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
@@ -76,5 +104,31 @@ pub fn run_elevated(args: &[String]) -> Result<()> {
             fs::read_to_string(state_dir().join(LAST_ERROR))
                 .unwrap_or_else(|_| format!("the elevated step failed with code {code}")),
         )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn games_are_told_apart_by_folder() {
+        for game in [
+            r"D:\SteamLibrary\steamapps\common\dota 2 beta\game\bin\win64\dota2.exe",
+            r"C:\Riot Games\VALORANT\live\VALORANT.exe",
+            r"C:\Program Files\Epic Games\Fortnite\FortniteClient-Win64-Shipping.exe",
+            "/home/a/.steam/steam/steamapps/common/Factorio/bin/x64/factorio",
+        ] {
+            assert!(in_game_folder(game), "{game}");
+        }
+        for other in [
+            r"C:\Program Files (x86)\Steam\steam.exe",
+            r"C:\Program Files (x86)\Epic Games\Launcher\Portal\EpicGamesLauncher.exe",
+            r"C:\Riot Games\Riot Client\RiotClientServices.exe",
+            r"C:\Windows\System32\Taskmgr.exe",
+            "/usr/bin/bash",
+        ] {
+            assert!(!in_game_folder(other), "{other}");
+        }
     }
 }

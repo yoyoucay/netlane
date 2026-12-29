@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Process, Program, Reply};
+use super::{Process, Program, Reply, in_game_folder};
 use crate::{
     error::{Error, Result},
     profile::NetMode,
@@ -303,22 +303,35 @@ pub fn process_names() -> Result<Vec<String>> {
 
 /// Window titles depend on the desktop, so every program is listed under its own name.
 pub fn open_programs() -> Result<Vec<Program>> {
-    let mut names = process_names()?;
-    names.sort_by_key(|n| n.to_lowercase());
-    names.dedup();
-    Ok(names
-        .into_iter()
-        .map(|exe| Program {
-            title: exe.clone(),
-            exe,
+    let entries = fs::read_dir("/proc").map_err(Error::file("read", "/proc"))?;
+    let mut programs: Vec<Program> = entries
+        .flatten()
+        .filter_map(|entry| {
+            let root = entry.path();
+            let exe = program_name(&root)?;
+            let file = fs::read_link(root.join("exe")).unwrap_or_default();
+            Some(Program {
+                title: exe.clone(),
+                exe,
+                is_game: in_game_folder(&first_argument(&root)?)
+                    || in_game_folder(&file.to_string_lossy()),
+            })
         })
-        .collect())
+        .collect();
+    programs.sort_by_key(|p| (!p.is_game, p.title.to_lowercase()));
+    programs.dedup_by(|a, b| a.exe == b.exe);
+    Ok(programs)
+}
+
+fn first_argument(process: &Path) -> Option<String> {
+    let command = fs::read(process.join("cmdline")).ok()?;
+    let first = command.split(|&b| b == 0).next()?;
+    Some(String::from_utf8_lossy(first).into_owned())
 }
 
 /// Proton passes the Windows path as argv[0], while /proc/<pid>/exe points at wine.
 fn program_name(process: &Path) -> Option<String> {
-    let command = fs::read(process.join("cmdline")).ok()?;
-    let first = String::from_utf8_lossy(command.split(|&b| b == 0).next()?).into_owned();
+    let first = first_argument(process)?;
     let name = first.rsplit(['/', '\\']).next()?;
     (!name.is_empty()).then(|| name.to_owned())
 }

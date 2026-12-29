@@ -17,6 +17,7 @@ use windows_sys::Win32::{
     Foundation::{
         CloseHandle, ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
         ERROR_NO_MORE_FILES, ERROR_PATH_NOT_FOUND, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM,
+        RECT,
     },
     NetworkManagement::IpHelper::{
         ConvertInterfaceIndexToLuid, ConvertInterfaceLuidToGuid, GetBestInterface,
@@ -47,13 +48,14 @@ use windows_sys::Win32::{
             SHGetKnownFolderPath, ShellExecuteExW,
         },
         WindowsAndMessaging::{
-            EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, MB_ICONERROR,
-            MessageBoxW, SW_HIDE,
+            EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongW, GetWindowRect,
+            GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MB_ICONERROR,
+            MessageBoxW, SW_HIDE, WS_EX_TOOLWINDOW,
         },
     },
 };
 
-use super::{Process, Program, Reply};
+use super::{Process, Program, Reply, in_game_folder};
 use crate::{
     error::{Error, Result},
     profile::NetMode,
@@ -160,14 +162,34 @@ pub fn process_names() -> Result<Vec<String>> {
         .collect())
 }
 
-/// Programs with a visible window, by title. Reads window titles only.
+/// Overlays and background helpers own windows that nobody would call an open program.
+fn is_helper_window(window: HWND) -> bool {
+    const MIN_WIDTH: i32 = 200;
+    const MIN_HEIGHT: i32 = 100;
+    let mut area = RECT::default();
+    // SAFETY: plain queries on a window handle, which may be stale; `area` is a live local.
+    unsafe {
+        if GetWindowLongW(window, GWL_EXSTYLE) as u32 & WS_EX_TOOLWINDOW != 0
+            || !GetWindow(window, GW_OWNER).is_null()
+        {
+            return true;
+        }
+        // Minimised windows report a tiny size, and games minimise when netlane comes to front.
+        IsIconic(window) == 0
+            && GetWindowRect(window, &raw mut area) != 0
+            && (area.right - area.left < MIN_WIDTH || area.bottom - area.top < MIN_HEIGHT)
+    }
+}
+
+/// Programs with a visible window, games first. Reads window titles and install folders only.
 pub fn open_programs() -> Result<Vec<Program>> {
     /// Parts of Windows that always own a window.
-    const SHELL: [&str; 4] = [
+    const SHELL: [&str; 5] = [
         "explorer.exe",
         "ApplicationFrameHost.exe",
         "TextInputHost.exe",
         "SystemSettings.exe",
+        "Taskmgr.exe",
     ];
 
     unsafe extern "system" fn collect(window: HWND, found: LPARAM) -> i32 {
@@ -180,20 +202,23 @@ pub fn open_programs() -> Result<Vec<Program>> {
                 && GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) > 0
             {
                 GetWindowThreadProcessId(window, &raw mut pid);
-                (*(found as *mut Vec<(u32, String)>)).push((pid, from_wide(&title)));
+                let helper = is_helper_window(window);
+                (*(found as *mut Vec<(u32, String, bool)>)).push((pid, from_wide(&title), helper));
             }
         }
         1
     }
 
-    let mut windows: Vec<(u32, String)> = Vec::new();
+    let mut windows: Vec<(u32, String, bool)> = Vec::new();
     // SAFETY: the callback matches the expected signature and `windows` outlives the call.
     if unsafe { EnumWindows(Some(collect), (&raw mut windows) as LPARAM) } == 0 {
         return Err(Error::Os("window listing", io::Error::last_os_error()));
     }
     let processes = list_processes()?;
     let mut programs: Vec<Program> = Vec::new();
-    for (pid, title) in windows {
+    // Main windows first, so a game is listed under its own title and not that of a helper.
+    windows.sort_by_key(|(_, _, helper)| *helper);
+    for (pid, title, helper) in windows {
         let Some((_, exe)) = processes.iter().find(|(id, _)| *id == pid) else {
             continue;
         };
@@ -201,14 +226,19 @@ pub fn open_programs() -> Result<Vec<Program>> {
             || title.trim().is_empty()
             || SHELL.iter().any(|s| s.eq_ignore_ascii_case(exe))
             || programs.iter().any(|p| p.exe.eq_ignore_ascii_case(exe));
-        if !skip {
+        if skip {
+            continue;
+        }
+        let is_game = image_path(pid).is_some_and(|p| in_game_folder(&p.to_string_lossy()));
+        if is_game || !helper {
             programs.push(Program {
                 exe: exe.clone(),
                 title: title.trim().to_owned(),
+                is_game,
             });
         }
     }
-    programs.sort_by_key(|p| p.title.to_lowercase());
+    programs.sort_by_key(|p| (!p.is_game, p.title.to_lowercase()));
     Ok(programs)
 }
 

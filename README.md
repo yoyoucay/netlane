@@ -6,8 +6,8 @@ It reads the process list, window titles, the TCP table and the game's log file.
 
 ## Quick start
 
-1. Start your game, then open `netlane-gui.exe`. A game netlane knows is selected on its own.
-2. Playing something else? Open the picker at the top right and choose the game under "Open now". "Add to my games" keeps it for next time.
+1. Start your game, then open `netlane-gui.exe`. It selects the game on its own if the game is in your list or was installed by Steam, Epic, Riot, GOG, Xbox, EA or Ubisoft into its usual folder.
+2. Wrong or no game? Open the picker at the top right. A game from elsewhere is under "Other open programs". "Add to my games" keeps it for next time.
 3. Lag? Run Test during a match. It names the cause and what to do.
 
 The pages:

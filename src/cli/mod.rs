@@ -305,7 +305,8 @@ fn run(cli: Cli) -> Result<()> {
             }
             println!("\nOpen now (add one with: netlane add PROGRAM \"NAME\")");
             for program in sys::open_programs()? {
-                println!("  {:<34} {}", program.exe, program.title);
+                let mark = if program.is_game { "  game" } else { "" };
+                println!("  {:<34} {}{mark}", program.exe, program.title);
             }
             Ok(())
         }
