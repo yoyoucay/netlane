@@ -10,7 +10,7 @@ use netlane::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{fix::Fix, live::Live, test::Test, theme};
+use crate::{fix::Fix, live::Live, servers::Servers, test::Test, theme};
 
 const SAMPLE_EVERY: Duration = Duration::from_millis(500);
 const REPAINT_EVERY: Duration = Duration::from_millis(200);
@@ -22,6 +22,7 @@ const SETTINGS: &str = "settings";
 pub enum Page {
     #[default]
     Live,
+    Servers,
     Test,
     Fix,
 }
@@ -113,6 +114,7 @@ pub struct App {
     programs: Programs,
     monitor: Option<Monitor>,
     live: Live,
+    servers: Servers,
     test: Test,
     fix: Fix,
 }
@@ -161,6 +163,7 @@ impl App {
             programs,
             monitor: None,
             live: Live::default(),
+            servers: Servers::default(),
             test: Test::default(),
             fix: Fix::new(settings.fix),
         };
@@ -239,7 +242,7 @@ impl App {
         self.monitor = None;
         let server = self.active.server.trim();
         let source = if server.is_empty() {
-            self.profile().map(Source::Game)
+            self.profile().map(|p| Source::Game(Box::new(p)))
         } else {
             Target::manual(server).map(Source::Fixed)
         };
@@ -253,6 +256,7 @@ impl App {
         ui.horizontal(|ui| {
             for (page, label, hint) in [
                 (Page::Live, "Live", "Watch your connection while you play"),
+                (Page::Servers, "Servers", "Find the server nearest to you"),
                 (Page::Test, "Test", "Find out where the lag comes from"),
                 (Page::Fix, "Fix", "Change network settings, and undo them"),
             ] {
@@ -274,7 +278,7 @@ impl App {
             .profiles
             .iter()
             .any(|p| p.id == self.choice.game && p.log_file.is_some());
-        if !has_log {
+        if !has_log || !self.choice.server.is_empty() {
             self.program_row(ui);
         }
         if let Some(error) = &self.list_error {
@@ -302,7 +306,7 @@ impl App {
                 .show_ui(ui, |ui| {
                     ui.set_width(300.0);
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                    theme::muted(ui, "My games");
+                    theme::muted(ui, "Games netlane knows");
                     for profile in &self.profiles {
                         let label = if self.programs.is_running(profile) {
                             format!("{} (running)", profile.name)
@@ -431,7 +435,10 @@ impl App {
 
     fn accept_choice(&mut self) {
         if self.choice != self.active {
-            self.active = self.choice.clone();
+            let previous = std::mem::replace(&mut self.active, self.choice.clone());
+            if self.choice.game_key() != previous.game_key() {
+                self.servers.game_changed();
+            }
             self.fix.game_changed();
             self.restart_monitor();
         }
@@ -496,6 +503,7 @@ impl eframe::App for App {
             self.restart_monitor();
         }
         self.fix.poll();
+        self.servers.poll();
         ctx.request_repaint_after(REPAINT_EVERY);
     }
 
@@ -515,8 +523,19 @@ impl eframe::App for App {
             .frame(content)
             .show(ui, |ui| match self.page {
                 Page::Live => {
-                    if self.live.show(ui, self.test.running()) {
+                    let has_servers = self.profile().is_ok_and(|p| p.servers.is_some());
+                    if self.live.show(ui, self.test.running(), has_servers) {
                         self.page = Page::Test;
+                    }
+                }
+                Page::Servers => {
+                    let profile = self.profile();
+                    if let Some(address) = self.servers.show(ui, profile)
+                        && !self.test.running()
+                    {
+                        self.choice.server = address;
+                        self.accept_choice();
+                        self.page = Page::Live;
                     }
                 }
                 Page::Test => {

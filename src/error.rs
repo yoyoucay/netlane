@@ -31,6 +31,8 @@ pub enum Error {
     GameExists(String),
     #[error("'{0}' is not a game you added. `netlane games` lists them")]
     NotSaved(String),
+    #[error("netlane has no server list for {0}")]
+    NoServerList(String),
     #[error("unknown game '{id}'. Known: {known}")]
     UnknownGame { id: String, known: String },
     #[error("cannot resolve '{host}' to an IPv4 address: {reason}")]
@@ -103,6 +105,7 @@ impl Error {
             | Self::UnknownGame { .. }
             | Self::GameExists(_)
             | Self::NotSaved(_)
+            | Self::NoServerList(_)
             | Self::InvalidExecutable(_)
             | Self::InvalidNetMode { .. }
             | Self::NothingToTune(_) => 2,

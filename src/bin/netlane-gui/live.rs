@@ -72,7 +72,7 @@ impl Live {
     }
 
     /// Returns true when the user wants to go to the test.
-    pub fn show(&mut self, ui: &mut egui::Ui, testing: bool) -> bool {
+    pub fn show(&mut self, ui: &mut egui::Ui, testing: bool, has_servers: bool) -> bool {
         let recent = self.recent_spikes();
         theme::heading(ui, &self.headline(recent, testing), theme::HEADLINE);
         let detail = match (&self.notice, &self.server) {
@@ -89,7 +89,11 @@ impl Live {
             } else if !target.is_game_server() {
                 theme::muted(
                     ui,
-                    "Normal in menus, and for games that hide their server. If you know the server IP, enter it at the top.",
+                    if has_servers {
+                        "Normal in menus, and for games that hide their server. Open Servers to find the nearest one and watch it."
+                    } else {
+                        "Normal in menus, and for games that hide their server. If you know the server IP, enter it at the top."
+                    },
                 );
             }
         }

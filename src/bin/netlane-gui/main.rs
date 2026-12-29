@@ -5,6 +5,7 @@ mod chart;
 mod fix;
 mod live;
 mod route;
+mod servers;
 mod test;
 mod theme;
 
