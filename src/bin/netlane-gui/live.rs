@@ -3,10 +3,11 @@ use std::collections::VecDeque;
 use chrono::{DateTime, Duration, Local};
 use eframe::egui::{self, Align, Layout, RichText};
 use netlane::{
-    analysis::{Analyzer, Segment, Spike, Tick, ms},
+    analysis::{Analyzer, Probe, Segment, Spike, Tick, ms},
     monitor::{Event, spike_size},
     path::NetPath,
     target::Target,
+    verdict::Quality,
 };
 
 use crate::{chart, route, theme};
@@ -194,7 +195,21 @@ impl Live {
 
     fn history(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            theme::heading(ui, "Latency", theme::SECTION);
+            theme::heading(ui, "Ping", theme::SECTION);
+            let newest = self.samples.back().map(|s| s.tick.get(Segment::Remote));
+            match newest {
+                Some(Probe::Ms(value)) => {
+                    let quality = Quality::of(value);
+                    theme::heading(ui, &ms(value), theme::HEADLINE);
+                    ui.label(
+                        RichText::new(quality.label())
+                            .font(theme::strong(theme::SECTION))
+                            .color(theme::quality(quality)),
+                    );
+                }
+                Some(Probe::Lost) => theme::heading(ui, "lost", theme::HEADLINE),
+                Some(Probe::Absent) | None => {}
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.selectable_value(&mut self.long_range, true, "10 min");
                 ui.selectable_value(&mut self.long_range, false, "2 min");

@@ -1,10 +1,39 @@
 use crate::analysis::{Analyzer, Segment, Summary, ms};
 
+const GOOD_PING_MS: f64 = 60.0;
 const HIGH_PING_MS: f64 = 120.0;
 const BLOAT_MS: f64 = 30.0;
 const LOADED_LOSS_PCT: f64 = 3.0;
 const SPIKE_PCT: f64 = 1.0;
 const MIN_SPIKES: usize = 2;
+
+/// How a ping feels in a game.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Quality {
+    Good,
+    Slow,
+    Bad,
+}
+
+impl Quality {
+    pub fn of(ms: f64) -> Self {
+        if ms < GOOD_PING_MS {
+            Self::Good
+        } else if ms < HIGH_PING_MS {
+            Self::Slow
+        } else {
+            Self::Bad
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Good => "Good",
+            Self::Slow => "Slow",
+            Self::Bad => "Bad",
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Finding {
@@ -209,6 +238,12 @@ mod tests {
             kinds(&idle(1000, [0.0; 3], 30.0), &context),
             [Kind::PartlyClean]
         );
+    }
+
+    #[test]
+    fn quality_changes_at_its_limits() {
+        let labels = [59.9, 60.0, 119.9, 120.0].map(|ms| Quality::of(ms).label());
+        assert_eq!(labels, ["Good", "Slow", "Slow", "Bad"]);
     }
 
     #[test]
