@@ -55,15 +55,39 @@
     },
     {
       "id": "tune-windows",
-      "title": "Check apply and undo on the Fix page on real Windows",
+      "title": "Check apply and undo on the Optimize page on real Windows (W11, W12)",
       "status": "todo",
       "evidence": ""
     },
     {
       "id": "ci",
       "title": "Run the checks on GitHub for Windows and Linux",
-      "status": "todo",
-      "evidence": ""
+      "status": "in_progress",
+      "evidence": "The workflow is valid, but GitHub ends it with startup_failure before any job starts. The reason is shown on the run's page to the owner only."
+    },
+    {
+      "id": "game-mode",
+      "title": "Pause Wi-Fi scans while the game runs",
+      "status": "in_progress",
+      "evidence": "W9 under Wine without Wi-Fi. Not yet seen on a PC with Wi-Fi."
+    },
+    {
+      "id": "uploaders",
+      "title": "Find open programs that upload",
+      "status": "done",
+      "evidence": "W10 under Wine, test in src/tune.rs."
+    },
+    {
+      "id": "compare",
+      "title": "Compare a test with the one before",
+      "status": "done",
+      "evidence": "W7 on Linux."
+    },
+    {
+      "id": "package",
+      "title": "Windows zip that needs no installation",
+      "status": "in_progress",
+      "evidence": "Built with tools/package-windows.sh and started under Wine. Not yet started on real Windows. Not signed."
     }
   ]
 }
