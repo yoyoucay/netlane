@@ -1,5 +1,9 @@
 {
-  "statuses": ["todo", "in_progress", "done"],
+  "statuses": [
+    "todo",
+    "in_progress",
+    "done"
+  ],
   "features": [
     {
       "id": "any-game",
@@ -20,10 +24,34 @@
       "evidence": "Hint seen on the Live page on Linux and under Wine."
     },
     {
+      "id": "detect-games",
+      "title": "Recognise open games by install folder and hide helper windows",
+      "status": "done",
+      "evidence": "Test in src/sys/mod.rs. Window on Linux and under Wine with stand-in games."
+    },
+    {
+      "id": "next-step",
+      "title": "Say on the Live page what to do next",
+      "status": "done",
+      "evidence": "Seen on Linux with a steady line and with made-up lag."
+    },
+    {
+      "id": "nearest-server",
+      "title": "Find the nearest published server of a game and watch it",
+      "status": "in_progress",
+      "evidence": "Tests in src/servers.rs. Search and Watch run on Linux against loopback addresses. The real addresses were not pinged, because the build machine blocks pings."
+    },
+    {
+      "id": "icons-graph",
+      "title": "Icons on the road, large ping and a graph coloured by quality",
+      "status": "done",
+      "evidence": "Seen on Linux with made-up pings for all three colours."
+    },
+    {
       "id": "real-windows",
       "title": "Check the MSVC build and the window on real Windows with a real game",
-      "status": "todo",
-      "evidence": ""
+      "status": "in_progress",
+      "evidence": "The owner built it and opened the window on Windows; the Live page measured the line at 19 ms. No game was open yet."
     },
     {
       "id": "tune-windows",
