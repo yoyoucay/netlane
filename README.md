@@ -143,7 +143,7 @@ Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `c
 
 ## Development
 
-GitHub runs the checks for Linux and Windows on every pull request and keeps the Windows zip with the run. Pushing a tag such as `v0.3.0` publishes it as a release.
+GitHub runs the checks for Linux and Windows on every push and keeps the Windows zip with the run. Pushing a tag such as `v0.3.0` publishes it as a release.
 
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 
