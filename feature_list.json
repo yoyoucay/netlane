@@ -1,0 +1,41 @@
+{
+  "statuses": ["todo", "in_progress", "done"],
+  "features": [
+    {
+      "id": "any-game",
+      "title": "Pick any open game and keep it in a saved list",
+      "status": "done",
+      "evidence": "Tests in src/profile.rs. Window picker and removal run on Linux. games and add run as a Windows build under Wine."
+    },
+    {
+      "id": "auto-select",
+      "title": "Select the known game that is running on start",
+      "status": "done",
+      "evidence": "Window opened on Linux and under Wine with a stand-in program running."
+    },
+    {
+      "id": "reference-hints",
+      "title": "Say when the internet line is measured instead of the game server",
+      "status": "done",
+      "evidence": "Hint seen on the Live page on Linux and under Wine."
+    },
+    {
+      "id": "real-windows",
+      "title": "Check the MSVC build and the window on real Windows with a real game",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "tune-windows",
+      "title": "Check apply and undo on the Fix page on real Windows",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ci",
+      "title": "Run the checks on GitHub for Windows and Linux",
+      "status": "todo",
+      "evidence": ""
+    }
+  ]
+}

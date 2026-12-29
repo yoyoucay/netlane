@@ -114,4 +114,12 @@ cargo test
 
 Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `cargo build --release --no-default-features`.
 
+## Development
+
+`./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
+
+- `docs/architecture.md`: how measuring, verdicts and undo work, and how to add a game or option
+- `AGENTS.md`: work routine, commit rules and code rules, for people and AI agents
+- `progress.md` and `feature_list.json`: current state and open tasks
+
 The Overpass typeface in `assets/` is under the SIL Open Font License, see `assets/OFL.txt`.
