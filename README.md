@@ -15,7 +15,17 @@ The pages:
 - Live: the road from this PC to the game server. The stretch that causes lag lights up. Follows zone changes.
 - Servers: pings the published server locations of your game and names the nearest one, for the games listed above.
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
-- Fix: upload limits, Path of Exile 2 network mode, one-click undo.
+- Optimize: game mode, upload limits, Path of Exile 2 network mode, one-click undo.
+
+What Optimize does, and when it helps:
+
+| Setting | Helps when | Needs |
+|---|---|---|
+| Game mode | You play on Wi-Fi and see lag spikes at regular intervals. Windows only, while netlane is open | Nothing |
+| Upload limits | Cloud storage, launchers or torrents upload while you play | Administrator rights |
+| Game priority (DSCP) | Several devices share the Wi-Fi, or the router honours it | Administrator rights, restart |
+
+netlane does not send your game through servers of its own, as paid services such as ExitLag do. It cannot shorten the route between your ISP and the game server. If the test says "beyond your ISP", choose a nearer server on the Servers page or try such a service.
 
 The same engine as a command line, for scripts and servers:
 

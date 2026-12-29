@@ -5,6 +5,7 @@ use std::{
 
 use eframe::egui;
 use netlane::{
+    boost::{GameMode, Status},
     error::{Error, Result},
     netmode::{self, Setting},
     profile::Profile,
@@ -24,6 +25,7 @@ pub struct Form {
     caps: Vec<(String, f64)>,
     fast_ack: bool,
     uplink: f64,
+    game_mode: bool,
 }
 
 impl Default for Form {
@@ -32,6 +34,7 @@ impl Default for Form {
             caps: vec![("steam.exe".into(), 2.0)],
             fast_ack: false,
             uplink: 10.0,
+            game_mode: false,
         }
     }
 }
@@ -90,6 +93,8 @@ pub struct Fix {
     outcome: Option<String>,
     mode: Option<std::result::Result<Setting, String>>,
     mode_outcome: Option<String>,
+    game_mode: Option<GameMode>,
+    search_note: Option<String>,
 }
 
 impl Fix {
@@ -102,7 +107,22 @@ impl Fix {
             outcome: None,
             mode: None,
             mode_outcome: None,
+            game_mode: None,
+            search_note: None,
         }
+    }
+
+    /// Starts, stops or moves game mode to another game.
+    pub fn follow_game(&mut self, profile: Result<Profile>) {
+        // The old one has to end first, or its end would switch off the new one.
+        self.game_mode = None;
+        if self.form.game_mode && cfg!(windows) {
+            self.game_mode = profile.ok().map(GameMode::start);
+        }
+    }
+
+    pub fn status(&self) -> Option<Status> {
+        self.game_mode.as_ref().map(GameMode::status)
     }
 
     pub fn game_changed(&mut self) {
@@ -151,6 +171,10 @@ impl Fix {
                     return;
                 }
             };
+            if cfg!(windows) {
+                self.show_game_mode(ui, &profile);
+                ui.add_space(26.0);
+            }
             match &self.applied {
                 Err(error) => {
                     theme::heading(ui, "Cannot read the saved tuning", theme::HEADLINE);
@@ -176,6 +200,38 @@ impl Fix {
                 self.show_mode(ui, &profile);
             }
         });
+    }
+
+    fn show_game_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
+        theme::heading(ui, "Game mode", theme::HEADLINE);
+        let mut on = self.form.game_mode;
+        if ui
+            .checkbox(&mut on, "Keep Wi-Fi quiet while I play")
+            .changed()
+        {
+            self.form.game_mode = on;
+            self.follow_game(Ok(profile.clone()));
+        }
+        theme::muted(
+            ui,
+            "Windows looks for other Wi-Fi networks now and then, and each time can cause a lag spike. This pauses it while the game runs and netlane is open. No administrator rights, no restart.",
+        );
+        match self.status() {
+            None => {}
+            Some(Status::WaitingForGame) => {
+                ui.label(format!("Ready. Starts together with {}.", profile.name));
+            }
+            Some(Status::Active) => {
+                ui.label("Active. Wi-Fi scans are paused.");
+            }
+            Some(Status::NoWifi) => {
+                ui.label("Not needed. This PC is not on Wi-Fi.");
+            }
+            Some(Status::Failed(error)) => {
+                ui.label("Windows did not allow it. Nothing was changed.");
+                theme::muted(ui, error);
+            }
+        }
     }
 
     fn show_form(
@@ -268,9 +324,44 @@ impl Fix {
         if let Some(index) = remove {
             self.form.caps.remove(index);
         }
-        if ui.button("Add program").clicked() {
-            self.form.caps.push((String::new(), 2.0));
+        ui.horizontal(|ui| {
+            if ui.button("Add program").clicked() {
+                self.form.caps.push((String::new(), 2.0));
+            }
+            if ui
+                .button("Find uploading programs")
+                .on_hover_text(
+                    "Adds cloud storage, game launchers and torrent programs that are open",
+                )
+                .clicked()
+            {
+                programs.refresh();
+                self.add_uploaders(&programs.all);
+            }
+        });
+        if let Some(note) = &self.search_note {
+            theme::muted(ui, note);
         }
+    }
+
+    fn add_uploaders(&mut self, running: &[String]) {
+        const LIMIT_MBIT: f64 = 2.0;
+        let caps = &mut self.form.caps;
+        caps.retain(|(exe, _)| !exe.trim().is_empty());
+        let before = caps.len();
+        for exe in tune::running_uploaders(running) {
+            if !caps
+                .iter()
+                .any(|(known, _)| known.eq_ignore_ascii_case(exe))
+            {
+                caps.push((exe.into(), LIMIT_MBIT));
+            }
+        }
+        self.search_note = Some(match caps.len() - before {
+            0 => "No other known uploading program is open.".into(),
+            1 => "Added 1 program.".into(),
+            count => format!("Added {count} programs."),
+        });
     }
 
     fn show_applied(&mut self, ui: &mut egui::Ui) {

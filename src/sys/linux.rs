@@ -336,6 +336,19 @@ fn program_name(process: &Path) -> Option<String> {
     (!name.is_empty()).then(|| name.to_owned())
 }
 
+/// Linux has no per-program switch for Wi-Fi scans, so there is never one to open.
+pub struct QuietWifi;
+
+impl QuietWifi {
+    pub fn open() -> Result<Option<Self>> {
+        Ok(None)
+    }
+
+    pub fn refresh(&mut self) -> Result<bool> {
+        Ok(false)
+    }
+}
+
 pub fn state_dir() -> PathBuf {
     "/var/lib/netlane".into()
 }

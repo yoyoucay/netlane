@@ -80,12 +80,12 @@ struct Settings {
 #[derive(Default)]
 pub struct Programs {
     open: Vec<Program>,
-    all: Vec<String>,
+    pub all: Vec<String>,
 }
 
 impl Programs {
     /// A failed listing just leaves the list empty; typing the name still works.
-    fn refresh(&mut self) {
+    pub fn refresh(&mut self) {
         self.open = sys::open_programs().unwrap_or_default();
         self.all = sys::process_names().unwrap_or_default();
         self.all.sort_by_key(|p| p.to_lowercase());
@@ -167,6 +167,7 @@ impl App {
             test: Test::default(),
             fix: Fix::new(settings.fix),
         };
+        app.fix.follow_game(app.profile());
         app.restart_monitor();
         Ok(app)
     }
@@ -258,7 +259,7 @@ impl App {
                 (Page::Live, "Live", "Watch your connection while you play"),
                 (Page::Servers, "Servers", "Find the server nearest to you"),
                 (Page::Test, "Test", "Find out where the lag comes from"),
-                (Page::Fix, "Fix", "Change network settings, and undo them"),
+                (Page::Fix, "Optimize", "Give the game priority on this PC"),
             ] {
                 let text = RichText::new(label).font(theme::strong(theme::SECTION));
                 if ui
@@ -440,6 +441,8 @@ impl App {
                 self.servers.game_changed();
             }
             self.fix.game_changed();
+            let profile = self.profile();
+            self.fix.follow_game(profile);
             self.restart_monitor();
         }
     }

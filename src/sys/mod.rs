@@ -10,10 +10,14 @@ use crate::error::{Error, Result};
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(windows)]
+mod wifi;
+#[cfg(windows)]
 mod windows;
 
 #[cfg(target_os = "linux")]
 pub use linux::*;
+#[cfg(windows)]
+pub use wifi::QuietWifi;
 #[cfg(windows)]
 pub use windows::*;
 

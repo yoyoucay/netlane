@@ -16,6 +16,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/load.rs` | Fills the line with transfers for the busy-line test |
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
+| `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
 | `src/tune.rs` | Plans, applies and undoes system changes |
 | `src/netmode.rs` | Reads and writes the network mode in a game's config file |
 | `src/sys/` | System calls, one file per operating system |
@@ -62,6 +63,10 @@ The limits for findings are constants at the top of `src/verdict.rs`.
 - The window has no administrator rights. It starts itself elevated with command line arguments for these steps, and reads a failure from `last-error.txt`.
 
 On Windows, programs without administrator rights can write to ProgramData. A planted journal could otherwise make an elevated `restore` run foreign commands, so `Change::is_ours` accepts only the keys and names that netlane writes. Program names pass `check_executable` because they end up in a PowerShell command.
+
+## Game mode
+
+`GameMode` runs one thread that checks every 5 s whether the game is open. While it is, `sys::QuietWifi` holds a session with the Windows WLAN service in which background scans are off and streaming mode is on. Windows keeps both per session: other programs are not affected, and a crash of netlane ends them. That is why this needs no journal. A reconnect of the Wi-Fi resets both, so every check sets them again.
 
 ## How to extend
 

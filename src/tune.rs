@@ -41,6 +41,30 @@ impl std::str::FromStr for Cap {
     }
 }
 
+/// Programs that upload in the background without the player noticing.
+const UPLOADERS: [&str; 12] = [
+    "steam.exe",
+    "EpicGamesLauncher.exe",
+    "EADesktop.exe",
+    "Battle.net.exe",
+    "OneDrive.exe",
+    "Dropbox.exe",
+    "GoogleDriveFS.exe",
+    "MEGAsync.exe",
+    "iCloudDrive.exe",
+    "qbittorrent.exe",
+    "uTorrent.exe",
+    "Transmission-qt.exe",
+];
+
+/// Known background uploaders among the running programs.
+pub fn running_uploaders(running: &[String]) -> Vec<&'static str> {
+    UPLOADERS
+        .into_iter()
+        .filter(|known| running.iter().any(|r| r.eq_ignore_ascii_case(known)))
+        .collect()
+}
+
 pub struct Options {
     pub caps: Vec<Cap>,
     pub fast_ack: bool,
@@ -414,6 +438,12 @@ impl Change {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_uploaders_by_name_only() {
+        let running = ["ONEDRIVE.EXE", "cs2.exe", "steam.exe"].map(String::from);
+        assert_eq!(running_uploaders(&running), ["steam.exe", "OneDrive.exe"]);
+    }
 
     #[test]
     fn cap_parsing() {
