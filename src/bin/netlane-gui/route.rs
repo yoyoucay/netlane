@@ -4,9 +4,12 @@ use netlane::{
     path::NetPath,
 };
 
-use crate::theme;
+use crate::{
+    icons::{self, Icon},
+    theme,
+};
 
-const HEIGHT: f32 = 118.0;
+const HEIGHT: f32 = 126.0;
 const ROAD_Y: f32 = 44.0;
 const EDGE: f32 = 70.0;
 
@@ -66,7 +69,7 @@ pub fn show(
         spoken.push(format!("{}: {state}", theme::name(segment)));
     }
 
-    place(&painter, stop(0), "This PC", "", "");
+    place(&painter, stop(0), Icon::Computer, "This PC", "", "");
     for segment in Segment::ALL {
         let name = match segment {
             Segment::Lan => "Router",
@@ -89,6 +92,11 @@ pub fn show(
         place(
             &painter,
             stop(segment as usize + 1),
+            match segment {
+                Segment::Lan => Icon::Router,
+                Segment::Isp => Icon::Tower,
+                Segment::Remote => Icon::Server,
+            },
             name,
             &latency,
             &address,
@@ -100,9 +108,9 @@ pub fn show(
     });
 }
 
-fn place(painter: &egui::Painter, at: Pos2, name: &str, latency: &str, address: &str) {
-    painter.circle(at, 9.0, theme::BACKGROUND, Stroke::new(4.0, theme::TEXT));
-    let mut y = at.y + 26.0;
+fn place(painter: &egui::Painter, at: Pos2, icon: Icon, name: &str, latency: &str, address: &str) {
+    icons::draw(painter, at, icon);
+    let mut y = at.y + 32.0;
     for (text, font, color) in [
         (name, theme::strong(theme::BODY), theme::TEXT),
         (latency, theme::regular(theme::BODY), theme::TEXT),

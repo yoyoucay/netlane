@@ -3,6 +3,7 @@
 mod app;
 mod chart;
 mod fix;
+mod icons;
 mod live;
 mod route;
 mod servers;
