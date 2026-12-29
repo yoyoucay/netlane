@@ -38,6 +38,13 @@ pub struct Process {
     pub dirs: Vec<PathBuf>,
 }
 
+/// A program the user has open, for pickers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Program {
+    pub exe: String,
+    pub title: String,
+}
+
 pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
     let temporary = with_suffix(path, ".netlane.tmp");
     fs::write(&temporary, text).map_err(Error::file("write", &temporary))?;

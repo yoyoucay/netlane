@@ -23,6 +23,14 @@ pub enum Error {
     },
     #[error("invalid profile '{id}': {reason}")]
     ProfileInvalid { id: String, reason: String },
+    #[error("cannot write the game list: {0}")]
+    ProfileWrite(Box<toml::ser::Error>),
+    #[error("no user settings folder found to keep games in")]
+    NoConfigDir,
+    #[error("'{0}' is already in the game list. Choose another name")]
+    GameExists(String),
+    #[error("'{0}' is not a game you added. `netlane games` lists them")]
+    NotSaved(String),
     #[error("unknown game '{id}'. Known: {known}")]
     UnknownGame { id: String, known: String },
     #[error("cannot resolve '{host}' to an IPv4 address: {reason}")]
@@ -93,6 +101,8 @@ impl Error {
             Self::ProfileSyntax { .. }
             | Self::ProfileInvalid { .. }
             | Self::UnknownGame { .. }
+            | Self::GameExists(_)
+            | Self::NotSaved(_)
             | Self::InvalidExecutable(_)
             | Self::InvalidNetMode { .. }
             | Self::NothingToTune(_) => 2,

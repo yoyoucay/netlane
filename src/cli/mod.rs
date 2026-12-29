@@ -15,6 +15,8 @@ use crate::{
     tune,
 };
 
+const DEFAULT_GAME: &str = "poe2";
+
 /// Finds where game lag comes from and applies reversible network tuning.
 /// Without a command it opens the live monitor.
 #[derive(Parser)]
@@ -28,12 +30,12 @@ struct Cli {
 
 #[derive(Args)]
 struct GameArgs {
-    /// Game profile id
-    #[arg(long, global = true, default_value = "poe2")]
-    game: String,
-    /// Any other game, by executable name, e.g. Fallout76.exe
+    /// Game id from `netlane games`. Without it, the known game that is running
+    #[arg(long, global = true)]
+    game: Option<String>,
+    /// Any other game, by executable name, e.g. Fallout76.exe. Repeatable
     #[arg(long, global = true, conflicts_with = "game")]
-    process: Option<String>,
+    process: Vec<String>,
     /// TOML file with extra game profiles
     #[arg(long, global = true, env = "NETLANE_PROFILES")]
     profiles: Option<PathBuf>,
@@ -82,8 +84,20 @@ enum Action {
         #[arg(long)]
         config: Option<PathBuf>,
     },
-    /// List known games
+    /// List known games and the programs open now
     Games,
+    /// Add a game to your list, e.g. netlane add cs2.exe "Counter-Strike 2"
+    Add {
+        /// Executable name. `netlane games` shows it while the game is open
+        process: String,
+        /// Name to show. Default: the executable name
+        name: Option<String>,
+    },
+    /// Remove a game you added
+    Forget {
+        /// Game id from `netlane games`
+        id: String,
+    },
 }
 
 #[derive(Args)]
@@ -126,10 +140,22 @@ fn parse_uplink(text: &str) -> std::result::Result<f64, String> {
 
 impl GameArgs {
     fn profile(&self) -> Result<Profile> {
-        match &self.process {
-            Some(process) => Profile::ad_hoc(process),
-            None => profile::select(profile::load(self.profiles.as_deref())?, &self.game),
+        if !self.process.is_empty() {
+            return Profile::ad_hoc(&self.process.join(", "), self.process.clone());
         }
+        let profiles = profile::load(self.profiles.as_deref())?;
+        if let Some(id) = &self.game {
+            return profile::select(profiles, id);
+        }
+        if let Some(&game) = profile::running(&profiles)?.first() {
+            return Ok(game.clone());
+        }
+        let game = profile::select(profiles, DEFAULT_GAME)?;
+        eprintln!(
+            "No known game is running, so this uses {}. `netlane games` shows how to pick another.",
+            game.name
+        );
+        Ok(game)
     }
 }
 
@@ -261,14 +287,38 @@ fn run(cli: Cli) -> Result<()> {
             Ok(())
         }
         Action::Games => {
-            for game in profile::load(cli.game.profiles.as_deref())? {
+            let games = profile::load(cli.game.profiles.as_deref())?;
+            let running = profile::running(&games)?;
+            println!("Known games (use with --game ID)");
+            for game in &games {
+                let mark = if running.iter().any(|r| r.id == game.id) {
+                    "  running"
+                } else {
+                    ""
+                };
                 println!(
-                    "{:<10} {}  [{}]",
+                    "  {:<18} {}  [{}]{mark}",
                     game.id,
                     game.name,
                     game.processes.join(", ")
                 );
             }
+            println!("\nOpen now (add one with: netlane add PROGRAM \"NAME\")");
+            for program in sys::open_programs()? {
+                println!("  {:<34} {}", program.exe, program.title);
+            }
+            Ok(())
+        }
+        Action::Add { process, name } => {
+            let game = profile::save(name.as_deref().unwrap_or_default(), &process)?;
+            println!(
+                "Added {}. Use it with: netlane --game {}",
+                game.name, game.id
+            );
+            Ok(())
+        }
+        Action::Forget { id } => {
+            println!("Removed {}.", profile::forget(&id)?.name);
             Ok(())
         }
     }

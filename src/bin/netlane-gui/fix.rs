@@ -13,7 +13,10 @@ use netlane::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{app::program_picker, column, theme};
+use crate::{
+    app::{Programs, program_picker},
+    column, theme,
+};
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -138,7 +141,7 @@ impl Fix {
         ui: &mut egui::Ui,
         profile: Result<Profile>,
         game_args: &[String],
-        programs: &mut Vec<String>,
+        programs: &mut Programs,
     ) {
         column(ui, |ui| {
             let profile = match profile {
@@ -180,7 +183,7 @@ impl Fix {
         ui: &mut egui::Ui,
         profile: &Profile,
         game_args: &[String],
-        programs: &mut Vec<String>,
+        programs: &mut Programs,
     ) {
         theme::heading(ui, "Keep the line free for the game", theme::HEADLINE);
         theme::muted(
@@ -250,7 +253,7 @@ impl Fix {
         );
     }
 
-    fn cap_rows(&mut self, ui: &mut egui::Ui, programs: &mut Vec<String>) {
+    fn cap_rows(&mut self, ui: &mut egui::Ui, programs: &mut Programs) {
         theme::heading(ui, "Upload limits", theme::SECTION);
         let mut remove = None;
         for (index, (exe, mbit)) in self.form.caps.iter_mut().enumerate() {
