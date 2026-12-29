@@ -48,13 +48,55 @@ enum State {
 
 pub struct Test {
     state: State,
+    /// Result of the last finished test, to compare the next one with.
+    last: Option<Outcome>,
+    compared: Option<String>,
     with_load: bool,
+}
+
+struct Outcome {
+    target: String,
+    ping: f64,
+    lost: f64,
+    spikes: usize,
+}
+
+impl Outcome {
+    fn of(report: &Report) -> Option<Self> {
+        let server = report.idle.summary(Segment::Remote)?;
+        Some(Self {
+            target: report.target.clone(),
+            ping: server.median,
+            lost: server.loss_pct,
+            spikes: Segment::ALL
+                .into_iter()
+                .map(|s| report.idle.spikes(s))
+                .sum(),
+        })
+    }
+
+    /// Two servers cannot be compared, so another target gives nothing.
+    fn compare(&self, before: &Self) -> Option<String> {
+        (self.target == before.target).then(|| {
+            format!(
+                "Ping {} before, {} now. Lag spikes {} before, {} now. Lost {:.1}% before, {:.1}% now.",
+                ms(before.ping),
+                ms(self.ping),
+                before.spikes,
+                self.spikes,
+                before.lost,
+                self.lost
+            )
+        })
+    }
 }
 
 impl Default for Test {
     fn default() -> Self {
         Self {
             state: State::Idle,
+            last: None,
+            compared: None,
             with_load: false,
         }
     }
@@ -121,7 +163,16 @@ impl Test {
                     continue;
                 }
                 Ok(Message::Done(result)) => match *result {
-                    Ok(report) => State::Done(Box::new(report)),
+                    Ok(report) => {
+                        let now = Outcome::of(&report);
+                        self.compared = self
+                            .last
+                            .take()
+                            .zip(now.as_ref())
+                            .and_then(|(before, now)| now.compare(&before));
+                        self.last = now;
+                        State::Done(Box::new(report))
+                    }
                     Err(Error::Cancelled) => State::Idle,
                     Err(error) => State::Failed(error.to_string()),
                 },
@@ -152,7 +203,7 @@ impl Test {
                 action = start_controls(ui, &mut self.with_load, "Run test again");
             }
             State::Done(report) => {
-                action = show_report(ui, report, has_net_mode);
+                action = show_report(ui, report, has_net_mode, self.compared.as_deref());
                 ui.add_space(12.0);
                 if let Action::Start = start_controls(ui, &mut self.with_load, "Run test again") {
                     action = Action::Start;
@@ -201,7 +252,12 @@ fn show_running(ui: &mut egui::Ui, running: &Running) {
     }
 }
 
-fn show_report(ui: &mut egui::Ui, report: &Report, has_net_mode: bool) -> Action {
+fn show_report(
+    ui: &mut egui::Ui,
+    report: &Report,
+    has_net_mode: bool,
+    compared: Option<&str>,
+) -> Action {
     let mut action = Action::None;
     if report.findings.is_empty() {
         theme::heading(ui, "No measurements arrived", theme::HEADLINE);
@@ -223,6 +279,12 @@ fn show_report(ui: &mut egui::Ui, report: &Report, has_net_mode: bool) -> Action
         if link.is_some_and(|text| ui.button(text).clicked()) {
             action = Action::OpenFixes;
         }
+        ui.add_space(14.0);
+    }
+
+    if let Some(compared) = compared {
+        theme::heading(ui, "Compared with your last test", theme::SECTION);
+        ui.add(egui::Label::new(compared).wrap());
         ui.add_space(14.0);
     }
 
@@ -306,4 +368,27 @@ fn show_report(ui: &mut egui::Ui, report: &Report, has_net_mode: bool) -> Action
         ui.ctx().copy_text(report.to_string());
     }
     action
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Outcome;
+
+    #[test]
+    fn only_tests_of_the_same_server_are_compared() {
+        let outcome = |target: &str, ping, spikes| Outcome {
+            target: target.into(),
+            ping,
+            lost: 0.0,
+            spikes,
+        };
+        let before = outcome("a", 48.0, 6);
+        assert_eq!(
+            outcome("a", 31.0, 1).compare(&before).as_deref(),
+            Some(
+                "Ping 48 ms before, 31 ms now. Lag spikes 6 before, 1 now. Lost 0.0% before, 0.0% now."
+            )
+        );
+        assert_eq!(outcome("b", 31.0, 1).compare(&before), None);
+    }
 }
