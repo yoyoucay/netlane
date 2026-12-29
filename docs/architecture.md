@@ -1,0 +1,70 @@
+# Architecture
+
+One library crate holds the engine. Two programs show its results: `netlane` (command line) and `netlane-gui` (window).
+
+## Modules
+
+| File | Task |
+|---|---|
+| `src/profile.rs` | Known games: built-in, saved by the user, or from `--profiles` |
+| `src/discover.rs` | Finds the server a running game is connected to |
+| `src/target.rs` | What to measure: the game server, a given host, or 1.1.1.1 |
+| `src/path.rs` | Traces the route and probes the end of each segment |
+| `src/analysis.rs` | Finds spikes and names the segment that caused each one |
+| `src/monitor.rs` | Background threads for live measuring |
+| `src/load.rs` | Fills the line with transfers for the busy-line test |
+| `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
+| `src/verdict.rs` | Turns measurements into findings and advice |
+| `src/tune.rs` | Plans, applies and undoes system changes |
+| `src/netmode.rs` | Reads and writes the network mode in a game's config file |
+| `src/sys/` | System calls, one file per operating system |
+| `src/error.rs` | All errors and their exit codes |
+| `src/cli/` | Arguments, line output and terminal dashboard |
+| `src/bin/netlane-gui/` | The window: one file per page, plus chart, route and theme |
+
+## From game to verdict
+
+1. `profile::load` merges the game lists. For equal ids the first wins: `--profiles` file, saved games, built-in games.
+2. `discover::find_session` looks for the game's processes, their TCP connections and the last server in its log file. A server from the log is used first if a live connection confirms it, then any connection outside web ports, then the unconfirmed log entry.
+3. `Target::from_game` falls back to 1.1.1.1 when the game is not running or shows no server.
+4. `NetPath::trace` pings with TTL 1 to 30, three rounds. It picks one hop to probe for each segment.
+5. Every tick probes all three segments at the same moment. `Analyzer` compares them.
+6. `verdict::judge` turns the counts into findings.
+
+### Segments
+
+| Segment | Ends at |
+|---|---|
+| Local network | Last home router. `192.168/16` and `172.16/12` count as home, other private addresses only as the first hop |
+| ISP line | First hop after home |
+| Beyond ISP | The server, or the last hop that answers |
+
+### What counts as a spike
+
+- Only the far end decides. Routers often answer pings late while they forward traffic normally.
+- A probe is a spike if it was lost, or is above the baseline by at least 20 ms and by at least half the baseline.
+- The baseline is the median of the last 120 answers. It needs 10 answers first.
+- The cause is the first segment that shows at least half of the added delay, or that lost its probe too.
+- A hop that drops 20% or more while the path is healthy limits pings. Its losses are ignored.
+
+The limits for findings are constants at the top of `src/verdict.rs`.
+
+## Threads
+
+`Monitor::start` runs two threads. One looks for a new server every 5 s and traces it. The other probes at the chosen interval. Both send `Event`s over a channel and end after the `Monitor` is dropped. The window stops its monitor while a test runs, because the test's own traffic would look like lag.
+
+## Tuning and undo
+
+- `tune::plan` returns a list of `Change`s without touching anything.
+- `tune::apply` writes the list to the journal `applied.json`, then makes the changes. If one fails, all are reverted. An interrupted run can be undone from the journal.
+- `tune::restore` reverts in reverse order and deletes the journal.
+- The window has no administrator rights. It starts itself elevated with command line arguments for these steps, and reads a failure from `last-error.txt`.
+
+On Windows, programs without administrator rights can write to ProgramData. A planted journal could otherwise make an elevated `restore` run foreign commands, so `Change::is_ours` accepts only the keys and names that netlane writes. Program names pass `check_executable` because they end up in a PowerShell command.
+
+## How to extend
+
+- **A game:** add a `[[game]]` block to `profiles/builtin.toml`. Fields are in the README under "Other games". `net_mode` describes a setting in the game's own config file.
+- **A system call:** add it to `src/sys/windows.rs` and `src/sys/linux.rs` with the same signature.
+- **A tuning option:** add a `Change` variant with `describe`, `apply`, `revert` and a rule in `is_ours`.
+- **A finding:** add a `verdict::Kind` with title and advice, and a test in `verdict.rs`.
