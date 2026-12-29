@@ -108,6 +108,8 @@ pub struct App {
     /// Ids of games the user added, which can be removed again.
     saved: Vec<String>,
     list_error: Option<String>,
+    /// Shows the fields for program and name.
+    editing: bool,
     programs: Programs,
     monitor: Option<Monitor>,
     live: Live,
@@ -155,6 +157,7 @@ impl App {
             profiles_file,
             saved: saved_ids(),
             list_error: None,
+            editing: false,
             programs,
             monitor: None,
             live: Live::default(),
@@ -362,6 +365,7 @@ impl App {
                 && choice.game_key() != self.choice.game_key()
             {
                 self.list_error = None;
+                self.editing = false;
                 self.choice = choice;
                 if !self.choice.game.is_empty() || !self.choice.process.is_empty() {
                     self.accept_choice();
@@ -373,10 +377,12 @@ impl App {
     /// Details of a game whose server netlane may not find, and buttons to keep or remove it.
     fn program_row(&mut self, ui: &mut egui::Ui) {
         let listed = !self.choice.game.is_empty();
+        // Without a program there is nothing to show but the fields.
+        self.editing |= !listed && self.choice.process.trim().is_empty();
         ui.add_enabled_ui(!self.test.running(), |ui| {
             ui.horizontal_wrapped(|ui| {
                 let mut done = false;
-                if !listed {
+                if !listed && self.editing {
                     ui.label("Program");
                     done |=
                         program_picker(ui, "game", &mut self.choice.process, &mut self.programs);
@@ -410,11 +416,14 @@ impl App {
                     {
                         self.forget_game();
                     }
-                } else if ui
-                    .add_enabled(has_program, egui::Button::new("Add to my games"))
-                    .clicked()
-                {
-                    self.save_game();
+                } else {
+                    let add = egui::Button::new("Add to my games");
+                    if ui.add_enabled(has_program, add).clicked() {
+                        self.save_game();
+                    }
+                    if !self.editing && ui.button("Change name").clicked() {
+                        self.editing = true;
+                    }
                 }
             });
         });
@@ -505,7 +514,11 @@ impl eframe::App for App {
         egui::CentralPanel::no_frame()
             .frame(content)
             .show(ui, |ui| match self.page {
-                Page::Live => self.live.show(ui, self.test.running()),
+                Page::Live => {
+                    if self.live.show(ui, self.test.running()) {
+                        self.page = Page::Test;
+                    }
+                }
                 Page::Test => {
                     let has_mode = self.profile().is_ok_and(|p| p.net_mode.is_some());
                     let action = self.test.show(ui, has_mode);

@@ -71,7 +71,8 @@ impl Live {
         }
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui, testing: bool) {
+    /// Returns true when the user wants to go to the test.
+    pub fn show(&mut self, ui: &mut egui::Ui, testing: bool) -> bool {
         let recent = self.recent_spikes();
         theme::heading(ui, &self.headline(recent, testing), theme::HEADLINE);
         let detail = match (&self.notice, &self.server) {
@@ -92,6 +93,7 @@ impl Live {
                 );
             }
         }
+        let open_test = !testing && self.next_step(ui, recent);
         ui.add_space(10.0);
 
         let path = self.server.as_ref().map(|(_, path)| path);
@@ -117,6 +119,29 @@ impl Live {
                 |ui| self.spike_list(ui),
             );
         });
+        open_test
+    }
+
+    fn next_step(&self, ui: &mut egui::Ui, recent: [usize; 3]) -> bool {
+        if self.analyzer.summary(Segment::Remote).is_none() {
+            return false;
+        }
+        let lagging = recent.iter().any(|&count| count > 0);
+        ui.horizontal(|ui| {
+            let button = if lagging {
+                theme::primary("Find the cause")
+            } else {
+                egui::Button::new("Find the cause")
+            };
+            let clicked = ui.add(button).clicked();
+            ui.label(if lagging {
+                "There is lag now. A test takes 35 seconds and says what to do."
+            } else {
+                "No lag now, so there is nothing to fix. If the game lags, run a test while it does."
+            });
+            clicked
+        })
+        .inner
     }
 
     fn recent_spikes(&self) -> [usize; 3] {
@@ -155,6 +180,9 @@ impl Live {
             }
             (None, _) if target.waits_for_game() => "Waiting for the game".into(),
             (None, Some(_)) if !path.reached => "Steady up to the last hop that answers".into(),
+            (None, Some(summary)) if !target.is_game_server() => {
+                format!("Your internet line is steady at {}", ms(summary.median))
+            }
             (None, Some(summary)) => format!("Steady at {}", ms(summary.median)),
             (None, None) => "Measuring".into(),
         }
