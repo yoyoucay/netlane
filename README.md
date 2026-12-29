@@ -6,6 +6,8 @@ It reads the process list, window titles, the TCP table and the game's log file.
 
 ## Quick start
 
+Get `netlane-windows-x64.zip` from the [releases](https://github.com/yoyoucay/netlane/releases), unpack it anywhere and open `netlane-gui.exe`. Nothing has to be installed. The program is not signed yet, so Windows may ask before the first start: choose "More info", then "Run anyway". No release yet? See Build below.
+
 1. Start your game, then open `netlane-gui.exe`. It selects the game on its own if the game is in your list or was installed by Steam, Epic, Riot, GOG, Xbox, EA or Ubisoft into its usual folder.
 2. Wrong or no game? Open the picker at the top right. A game from elsewhere is under "Other open programs". "Add to my games" keeps it for next time.
 3. Lag? Run Test during a match. It names the cause and what to do.
@@ -140,6 +142,8 @@ cargo test
 Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `cargo build --release --no-default-features`.
 
 ## Development
+
+GitHub runs the checks for Linux and Windows on every pull request and keeps the Windows zip with the run. Pushing a tag such as `v0.3.0` publishes it as a release.
 
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 
