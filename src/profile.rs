@@ -1,12 +1,18 @@
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
-use crate::error::{Error, Result};
+use crate::{
+    error::{Error, Result},
+    sys::{self, write_atomic},
+};
 
 const BUILTIN: &str = include_str!("../profiles/builtin.toml");
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Profile {
     pub id: String,
@@ -19,7 +25,7 @@ pub struct Profile {
     pub net_mode: Option<NetMode>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NetMode {
     pub documents_path: String,
@@ -29,18 +35,23 @@ pub struct NetMode {
     pub values: Vec<String>,
 }
 
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProfileFile {
+    #[serde(default)]
     game: Vec<Profile>,
 }
 
 impl Profile {
-    pub fn ad_hoc(process: &str) -> Result<Self> {
+    pub fn ad_hoc(name: &str, processes: Vec<String>) -> Result<Self> {
+        Self::simple("custom".into(), name, processes)
+    }
+
+    fn simple(id: String, name: &str, processes: Vec<String>) -> Result<Self> {
         let profile = Self {
-            id: "custom".into(),
-            name: process.into(),
-            processes: vec![process.into()],
+            id,
+            name: name.into(),
+            processes,
             log_file: None,
             log_marker: None,
             net_mode: None,
@@ -50,6 +61,9 @@ impl Profile {
     }
 
     fn validate(&self) -> Result<()> {
+        if self.id.is_empty() {
+            return Err(self.invalid("the name needs at least one letter or digit"));
+        }
         if self.processes.is_empty() {
             return Err(self.invalid("processes is empty"));
         }
@@ -79,7 +93,7 @@ pub fn check_executable(name: &str) -> Result<()> {
     }
 }
 
-/// User profiles come first so they can override a built-in with the same id.
+/// The first profile with an id wins: `user_file`, then saved games, then built-in ones.
 pub fn load(user_file: Option<&Path>) -> Result<Vec<Profile>> {
     let mut profiles = match user_file {
         Some(path) => {
@@ -88,12 +102,111 @@ pub fn load(user_file: Option<&Path>) -> Result<Vec<Profile>> {
         }
         None => Vec::new(),
     };
-    for builtin in parse(BUILTIN, Path::new("builtin.toml"))? {
-        if !profiles.iter().any(|p| p.id == builtin.id) {
-            profiles.push(builtin);
+    for other in saved()?
+        .into_iter()
+        .chain(parse(BUILTIN, Path::new("builtin.toml"))?)
+    {
+        if !profiles.iter().any(|p| p.id == other.id) {
+            profiles.push(other);
         }
     }
     Ok(profiles)
+}
+
+/// Known games that are running now, in list order.
+pub fn running(profiles: &[Profile]) -> Result<Vec<&Profile>> {
+    let names = sys::process_names()?;
+    let is_running = |p: &&Profile| {
+        p.processes
+            .iter()
+            .any(|exe| names.iter().any(|n| n.eq_ignore_ascii_case(exe)))
+    };
+    Ok(profiles.iter().filter(is_running).collect())
+}
+
+/// Where games added by the user are kept.
+pub fn saved_path() -> Result<PathBuf> {
+    sys::config_dir()
+        .map(|dir| dir.join("netlane").join("games.toml"))
+        .ok_or(Error::NoConfigDir)
+}
+
+/// Games added by the user.
+pub fn saved() -> Result<Vec<Profile>> {
+    // Without a home directory nothing can have been saved, and built-in games still work.
+    saved_path().map_or_else(|_| Ok(Vec::new()), |path| parse(&read_saved(&path)?, &path))
+}
+
+/// Adds a game to the user's list and returns it.
+pub fn save(name: &str, process: &str) -> Result<Profile> {
+    let known = load(None)?;
+    save_to(&saved_path()?, &known, name, process)
+}
+
+/// Removes a game from the user's list. Built-in games cannot be removed.
+pub fn forget(id: &str) -> Result<Profile> {
+    forget_in(&saved_path()?, id)
+}
+
+fn read_saved(path: &Path) -> Result<String> {
+    match fs::read_to_string(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
+        read => read.map_err(Error::file("read", path)),
+    }
+}
+
+fn save_to(path: &Path, known: &[Profile], name: &str, process: &str) -> Result<Profile> {
+    let process = process.trim();
+    let name = match name.trim() {
+        "" => process,
+        name => name,
+    };
+    let profile = Profile::simple(slug(name), name, vec![process.into()])?;
+    if known.iter().any(|p| p.id == profile.id) {
+        return Err(Error::GameExists(name.into()));
+    }
+    // Appending keeps comments and formatting of a file edited by hand.
+    let mut text = read_saved(path)?;
+    if !text.is_empty() {
+        text.push_str("\n\n");
+    }
+    text.push_str(&to_toml(vec![profile.clone()])?);
+    parse(&text, path)?;
+    if let Some(dir) = path.parent() {
+        fs::create_dir_all(dir).map_err(Error::file("create", dir))?;
+    }
+    write_atomic(path, &text)?;
+    Ok(profile)
+}
+
+fn forget_in(path: &Path, id: &str) -> Result<Profile> {
+    let mut games = parse(&read_saved(path)?, path)?;
+    let index = games
+        .iter()
+        .position(|p| p.id.eq_ignore_ascii_case(id))
+        .ok_or_else(|| Error::NotSaved(id.into()))?;
+    let removed = games.remove(index);
+    // An empty list would be written as `game = []`, which cannot be appended to.
+    let text = if games.is_empty() {
+        String::new()
+    } else {
+        to_toml(games)?
+    };
+    write_atomic(path, &text)?;
+    Ok(removed)
+}
+
+fn to_toml(game: Vec<Profile>) -> Result<String> {
+    toml::to_string(&ProfileFile { game }).map_err(|e| Error::ProfileWrite(Box::new(e)))
+}
+
+/// "Counter-Strike 2" becomes "counter-strike-2", which needs no quotes on a command line.
+fn slug(name: &str) -> String {
+    name.to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect::<Vec<_>>()
+        .join("-")
 }
 
 fn parse(text: &str, path: &Path) -> Result<Vec<Profile>> {
@@ -137,6 +250,35 @@ mod tests {
             assert!(check_executable(bad).is_err(), "{bad}");
         }
         assert!(check_executable("Fallout76.exe").is_ok());
+    }
+
+    #[test]
+    fn saved_games_can_be_added_and_forgotten() {
+        let dir = std::env::temp_dir().join(format!("netlane-games-{}", std::process::id()));
+        let path = dir.join("games.toml");
+        let _ = fs::remove_dir_all(&dir);
+        let games = || parse(&read_saved(&path).unwrap(), &path).unwrap();
+
+        assert!(games().is_empty());
+        let first = save_to(&path, &games(), "Counter-Strike 2", " cs2.exe ").unwrap();
+        assert_eq!(first.id, "counter-strike-2");
+        assert!(matches!(
+            save_to(&path, &games(), "counter strike 2", "cs2.exe"),
+            Err(Error::GameExists(_))
+        ));
+        save_to(&path, &games(), "", "dota2.exe").unwrap();
+        assert!(save_to(&path, &games(), "Bad", "a'; rm").is_err());
+        assert!(save_to(&path, &games(), "!!!", "x.exe").is_err());
+        assert_eq!(games().len(), 2);
+        assert_eq!(games()[0].processes, ["cs2.exe"]);
+
+        forget_in(&path, "counter-strike-2").unwrap();
+        forget_in(&path, "dota2-exe").unwrap();
+        assert!(matches!(forget_in(&path, "x"), Err(Error::NotSaved(_))));
+        // Adding must still work after the list became empty.
+        save_to(&path, &games(), "Again", "again.exe").unwrap();
+        assert_eq!(games().len(), 1);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

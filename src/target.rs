@@ -12,7 +12,16 @@ const REFERENCE: Ipv4Addr = Ipv4Addr::new(1, 1, 1, 1);
 pub struct Target {
     pub address: Ipv4Addr,
     label: String,
-    is_reference: bool,
+    kind: Kind,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Kind {
+    Server,
+    /// A public address, measured until the game starts.
+    GameNotRunning,
+    /// A public address, because the running game shows no server.
+    ServerUnknown,
 }
 
 impl fmt::Display for Target {
@@ -31,7 +40,7 @@ impl Target {
             } else {
                 format!("{host} ({address})")
             },
-            is_reference: false,
+            kind: Kind::Server,
         })
     }
 
@@ -41,26 +50,36 @@ impl Target {
             Session::Server(server) => Self {
                 address: *server.ip(),
                 label: format!("{} server {server}", profile.name),
-                is_reference: false,
+                kind: Kind::Server,
             },
-            Session::NotRunning => Self::reference(profile, "is not running"),
-            Session::NoServer => Self::reference(profile, "shows no server connection"),
+            Session::NotRunning => Self::reference(
+                profile,
+                "is not running. Measuring your line against 1.1.1.1 until then",
+                Kind::GameNotRunning,
+            ),
+            Session::NoServer => Self::reference(
+                profile,
+                "shows no server address. Measuring your line against 1.1.1.1 instead",
+                Kind::ServerUnknown,
+            ),
         })
     }
 
     /// False when no game server was found and a public address is measured instead.
     pub fn is_game_server(&self) -> bool {
-        !self.is_reference
+        self.kind == Kind::Server
     }
 
-    fn reference(profile: &Profile, why: &str) -> Self {
+    /// True while the game itself has not been started.
+    pub fn waits_for_game(&self) -> bool {
+        self.kind == Kind::GameNotRunning
+    }
+
+    fn reference(profile: &Profile, why: &str, kind: Kind) -> Self {
         Self {
             address: REFERENCE,
-            label: format!(
-                "{} {why}. Measuring your line against {REFERENCE} until then",
-                profile.name
-            ),
-            is_reference: true,
+            label: format!("{} {why}", profile.name),
+            kind,
         }
     }
 }

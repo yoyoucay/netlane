@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Process, Reply};
+use super::{Process, Program, Reply};
 use crate::{
     error::{Error, Result},
     profile::NetMode,
@@ -301,6 +301,20 @@ pub fn process_names() -> Result<Vec<String>> {
         .collect())
 }
 
+/// Window titles depend on the desktop, so every program is listed under its own name.
+pub fn open_programs() -> Result<Vec<Program>> {
+    let mut names = process_names()?;
+    names.sort_by_key(|n| n.to_lowercase());
+    names.dedup();
+    Ok(names
+        .into_iter()
+        .map(|exe| Program {
+            title: exe.clone(),
+            exe,
+        })
+        .collect())
+}
+
 /// Proton passes the Windows path as argv[0], while /proc/<pid>/exe points at wine.
 fn program_name(process: &Path) -> Option<String> {
     let command = fs::read(process.join("cmdline")).ok()?;
@@ -311,6 +325,13 @@ fn program_name(process: &Path) -> Option<String> {
 
 pub fn state_dir() -> PathBuf {
     "/var/lib/netlane".into()
+}
+
+pub fn config_dir() -> Option<PathBuf> {
+    std::env::var_os("XDG_CONFIG_HOME")
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".config")))
 }
 
 pub fn owns_console() -> bool {
