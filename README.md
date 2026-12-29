@@ -143,10 +143,11 @@ Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `c
 
 ## Development
 
-GitHub runs the checks for Linux and Windows on every push and keeps the Windows zip with the run. Pushing a tag such as `v0.3.0` publishes it as a release.
+GitHub runs the checks for Linux and Windows on every push and keeps the Windows zip with the run. `tools/package-windows.sh` builds the same kind of zip on Linux. Pushing a tag such as `v0.3.0` publishes it as a release.
 
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 
+- `docs/testing.md`: end-to-end scenarios and their latest results
 - `docs/architecture.md`: how measuring, verdicts and undo work, and how to add a game or option
 - `AGENTS.md`: work routine, commit rules and code rules, for people and AI agents
 - `progress.md` and `feature_list.json`: current state and open tasks
