@@ -80,6 +80,18 @@ impl Live {
             (None, None) => String::new(),
         };
         theme::muted(ui, detail);
+        if let Some((target, _)) = &self.server
+            && !testing
+        {
+            if target.waits_for_game() {
+                theme::muted(ui, "Playing something else? Pick it at the top right.");
+            } else if !target.is_game_server() {
+                theme::muted(
+                    ui,
+                    "Normal in menus, and for games that hide their server. If you know the server IP, enter it at the top.",
+                );
+            }
+        }
         ui.add_space(10.0);
 
         let path = self.server.as_ref().map(|(_, path)| path);
@@ -141,7 +153,7 @@ impl Live {
                 let noun = if count == 1 { "spike" } else { "spikes" };
                 format!("{count} lag {noun} {place} in the last minute")
             }
-            (None, _) if !target.is_game_server() => "Waiting for the game".into(),
+            (None, _) if target.waits_for_game() => "Waiting for the game".into(),
             (None, Some(_)) if !path.reached => "Steady up to the last hop that answers".into(),
             (None, Some(summary)) => format!("Steady at {}", ms(summary.median)),
             (None, None) => "Measuring".into(),

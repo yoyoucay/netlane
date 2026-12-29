@@ -5,7 +5,7 @@ use netlane::{
     error::Result,
     monitor::{Monitor, Source},
     profile::{self, Profile},
-    sys,
+    sys::{self, Program},
     target::Target,
 };
 use serde::{Deserialize, Serialize};
@@ -30,10 +30,19 @@ pub enum Page {
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Choice {
-    /// Empty means "another program", named by `process`.
+    /// Empty means a program that is not in the game list, named by `process`.
     pub game: String,
     pub process: String,
+    /// What to call `process`. Empty means its file name.
+    pub name: String,
     pub server: String,
+}
+
+impl Choice {
+    /// Tells games apart without the details that can be edited.
+    fn game_key(&self) -> (&str, &str) {
+        (&self.game, &self.process)
+    }
 }
 
 impl Default for Choice {
@@ -41,6 +50,7 @@ impl Default for Choice {
         Self {
             game: "poe2".into(),
             process: String::new(),
+            name: String::new(),
             server: String::new(),
         }
     }
@@ -54,13 +64,40 @@ struct Settings {
     fix: crate::fix::Form,
 }
 
+/// Lists for the pickers, refreshed whenever one opens.
+#[derive(Default)]
+pub struct Programs {
+    open: Vec<Program>,
+    all: Vec<String>,
+}
+
+impl Programs {
+    /// A failed listing just leaves the list empty; typing the name still works.
+    fn refresh(&mut self) {
+        self.open = sys::open_programs().unwrap_or_default();
+        self.all = sys::process_names().unwrap_or_default();
+        self.all.sort_by_key(|p| p.to_lowercase());
+        self.all.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    }
+
+    fn is_running(&self, profile: &Profile) -> bool {
+        profile
+            .processes
+            .iter()
+            .any(|exe| self.all.iter().any(|p| p.eq_ignore_ascii_case(exe)))
+    }
+}
+
 pub struct App {
     page: Page,
     choice: Choice,
     active: Choice,
     profiles: Vec<Profile>,
     profiles_file: Option<PathBuf>,
-    programs: Vec<String>,
+    /// Ids of games the user added, which can be removed again.
+    saved: Vec<String>,
+    list_error: Option<String>,
+    programs: Programs,
     monitor: Option<Monitor>,
     live: Live,
     test: Test,
@@ -79,13 +116,31 @@ impl App {
         if !choice.game.is_empty() && !profiles.iter().any(|p| p.id == choice.game) {
             choice = Choice::default();
         }
+        let mut programs = Programs::default();
+        programs.refresh();
+        // Open on the game being played, unless the last choice is running too.
+        let last_runs = match profiles.iter().find(|p| p.id == choice.game) {
+            Some(last) => programs.is_running(last),
+            None => programs
+                .all
+                .iter()
+                .any(|p| p.eq_ignore_ascii_case(choice.process.trim())),
+        };
+        if !last_runs && let Some(game) = profiles.iter().find(|p| programs.is_running(p)) {
+            choice = Choice {
+                game: game.id.clone(),
+                ..Choice::default()
+            };
+        }
         let mut app = Self {
             page: settings.page,
             active: choice.clone(),
             choice,
             profiles,
             profiles_file,
-            programs: Vec::new(),
+            saved: saved_ids(),
+            list_error: None,
+            programs,
             monitor: None,
             live: Live::default(),
             test: Test::default(),
@@ -97,22 +152,68 @@ impl App {
 
     fn profile(&self) -> Result<Profile> {
         if self.active.game.is_empty() {
-            Profile::ad_hoc(self.active.process.trim())
+            let process = self.active.process.trim();
+            let name = match self.active.name.trim() {
+                "" => process,
+                name => name,
+            };
+            Profile::ad_hoc(name, vec![process.into()])
         } else {
             profile::select(self.profiles.clone(), &self.active.game)
         }
     }
 
-    /// Command line form of the choice, for the elevated copy of this program.
+    /// Command line form of the choice, for the elevated copy of this program. Names the programs
+    /// instead of the game: that copy may run as another user, who has another game list.
     fn choice_args(&self) -> Vec<String> {
-        if self.active.game.is_empty() {
-            return vec!["--process".into(), self.active.process.trim().into()];
+        self.profile()
+            .map(|p| p.processes)
+            .unwrap_or_default()
+            .into_iter()
+            .flat_map(|exe| ["--process".to_owned(), exe])
+            .collect()
+    }
+
+    fn reload_games(&mut self) {
+        match profile::load(self.profiles_file.as_deref()) {
+            Ok(profiles) => self.profiles = profiles,
+            Err(error) => self.list_error = Some(error.to_string()),
         }
-        let mut args = vec!["--game".into(), self.active.game.clone()];
-        if let Some(file) = &self.profiles_file {
-            args.extend(["--profiles".into(), file.display().to_string()]);
+        self.saved = saved_ids();
+    }
+
+    fn save_game(&mut self) {
+        match profile::save(&self.choice.name, &self.choice.process) {
+            Ok(game) => {
+                self.list_error = None;
+                self.reload_games();
+                self.choice = Choice {
+                    game: game.id,
+                    server: self.choice.server.clone(),
+                    ..Choice::default()
+                };
+                self.accept_choice();
+            }
+            Err(error) => self.list_error = Some(error.to_string()),
         }
-        args
+    }
+
+    fn forget_game(&mut self) {
+        match profile::forget(&self.choice.game) {
+            Ok(game) => {
+                self.list_error = None;
+                self.reload_games();
+                // Keeps measuring the same program, so a wrong click costs nothing.
+                self.choice = Choice {
+                    game: String::new(),
+                    process: game.processes.into_iter().next().unwrap_or_default(),
+                    name: game.name,
+                    server: self.choice.server.clone(),
+                };
+                self.accept_choice();
+            }
+            Err(error) => self.list_error = Some(error.to_string()),
+        }
     }
 
     fn restart_monitor(&mut self) {
@@ -132,13 +233,17 @@ impl App {
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            for (page, label) in [
-                (Page::Live, "Live"),
-                (Page::Test, "Test"),
-                (Page::Fix, "Fix"),
+            for (page, label, hint) in [
+                (Page::Live, "Live", "Watch your connection while you play"),
+                (Page::Test, "Test", "Find out where the lag comes from"),
+                (Page::Fix, "Fix", "Change network settings, and undo them"),
             ] {
                 let text = RichText::new(label).font(theme::strong(theme::SECTION));
-                if ui.selectable_label(self.page == page, text).clicked() {
+                if ui
+                    .selectable_label(self.page == page, text)
+                    .on_hover_text(hint)
+                    .clicked()
+                {
                     self.page = page;
                 }
             }
@@ -146,59 +251,144 @@ impl App {
                 self.game_picker(ui);
             });
         });
-        if self.choice.game.is_empty() {
+        // Games with a log file name their server themselves.
+        let has_log = self
+            .profiles
+            .iter()
+            .any(|p| p.id == self.choice.game && p.log_file.is_some());
+        if !has_log {
             self.program_row(ui);
+        }
+        if let Some(error) = &self.list_error {
+            ui.label(error);
         }
     }
 
     fn game_picker(&mut self, ui: &mut egui::Ui) {
-        const OTHER: &str = "Another program";
         ui.add_enabled_ui(!self.test.running(), |ui| {
-            let mut done = false;
+            let mut picked = None;
             let selected = self
                 .profiles
                 .iter()
                 .find(|p| p.id == self.choice.game)
-                .map_or(OTHER, |p| p.name.as_str());
-            egui::ComboBox::from_id_salt("game")
+                .map(|p| p.name.as_str())
+                .or_else(|| Some(self.choice.name.trim()).filter(|n| !n.is_empty()))
+                .or_else(|| Some(self.choice.process.trim()).filter(|p| !p.is_empty()))
+                .unwrap_or("Pick a game")
+                .to_owned();
+            let menu = egui::ComboBox::from_id_salt("game")
+                .width(240.0)
+                .height(420.0)
+                .truncate()
                 .selected_text(selected)
                 .show_ui(ui, |ui| {
+                    ui.set_width(300.0);
+                    ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
+                    theme::muted(ui, "Games");
                     for profile in &self.profiles {
-                        done |= ui
-                            .selectable_value(
-                                &mut self.choice.game,
-                                profile.id.clone(),
-                                &profile.name,
-                            )
-                            .clicked();
+                        let label = if self.programs.is_running(profile) {
+                            format!("{} (running)", profile.name)
+                        } else {
+                            profile.name.clone()
+                        };
+                        let current = profile.id == self.choice.game;
+                        if ui.selectable_label(current, label).clicked() {
+                            picked = Some(Choice {
+                                game: profile.id.clone(),
+                                ..Choice::default()
+                            });
+                        }
                     }
-                    ui.selectable_value(&mut self.choice.game, String::new(), OTHER);
+                    ui.separator();
+                    theme::muted(ui, "Open now");
+                    for program in &self.programs.open {
+                        let known = self.profiles.iter().any(|p| {
+                            p.processes
+                                .iter()
+                                .any(|exe| exe.eq_ignore_ascii_case(&program.exe))
+                        });
+                        if !known
+                            && ui
+                                .selectable_label(false, &program.title)
+                                .on_hover_text(&program.exe)
+                                .clicked()
+                        {
+                            picked = Some(Choice {
+                                game: String::new(),
+                                process: program.exe.clone(),
+                                name: program.title.clone(),
+                                server: String::new(),
+                            });
+                        }
+                    }
+                    ui.separator();
+                    if ui.selectable_label(false, "Type a program name").clicked() {
+                        picked = Some(Choice {
+                            game: String::new(),
+                            ..Choice::default()
+                        });
+                    }
                 });
-            if done {
-                self.choice.server.clear();
-                self.accept_choice();
+            if menu.response.clicked() {
+                self.programs.refresh();
+            }
+            if let Some(choice) = picked
+                && choice.game_key() != self.choice.game_key()
+            {
+                self.list_error = None;
+                self.choice = choice;
+                if !self.choice.game.is_empty() || !self.choice.process.is_empty() {
+                    self.accept_choice();
+                }
             }
         });
     }
 
+    /// Details of a game whose server netlane may not find, and buttons to keep or remove it.
     fn program_row(&mut self, ui: &mut egui::Ui) {
+        let listed = !self.choice.game.is_empty();
         ui.add_enabled_ui(!self.test.running(), |ui| {
-            ui.horizontal(|ui| {
-                ui.label("Program");
-                let mut done =
-                    program_picker(ui, "game", &mut self.choice.process, &mut self.programs);
-                ui.add_space(12.0);
+            ui.horizontal_wrapped(|ui| {
+                let mut done = false;
+                if !listed {
+                    ui.label("Program");
+                    done |=
+                        program_picker(ui, "game", &mut self.choice.process, &mut self.programs);
+                    ui.label("Name");
+                    done |= ui
+                        .add(
+                            egui::TextEdit::singleline(&mut self.choice.name)
+                                .desired_width(150.0)
+                                .margin(FIELD)
+                                .hint_text("optional"),
+                        )
+                        .lost_focus();
+                }
                 ui.label("Server IP");
                 done |= ui
                     .add(
                         egui::TextEdit::singleline(&mut self.choice.server)
-                            .desired_width(170.0)
+                            .desired_width(150.0)
                             .margin(FIELD)
                             .hint_text("found automatically"),
                     )
+                    .on_hover_text("Leave empty unless the game hides its server")
                     .lost_focus();
-                if done && !self.choice.process.trim().is_empty() {
+                let has_program = listed || !self.choice.process.trim().is_empty();
+                if done && has_program {
                     self.accept_choice();
+                }
+                if listed {
+                    if self.saved.contains(&self.choice.game)
+                        && ui.button("Remove from my games").clicked()
+                    {
+                        self.forget_game();
+                    }
+                } else if ui
+                    .add_enabled(has_program, egui::Button::new("Add to my games"))
+                    .clicked()
+                {
+                    self.save_game();
                 }
             });
         });
@@ -213,12 +403,18 @@ impl App {
     }
 }
 
+/// A list that cannot be read has already been reported by `profile::load`.
+fn saved_ids() -> Vec<String> {
+    let saved = profile::saved().unwrap_or_default();
+    saved.into_iter().map(|p| p.id).collect()
+}
+
 /// Text box plus a list of what is running now. Returns true once a name is settled.
 pub fn program_picker(
     ui: &mut egui::Ui,
     salt: &str,
     value: &mut String,
-    programs: &mut Vec<String>,
+    programs: &mut Programs,
 ) -> bool {
     ui.push_id(salt, |ui| {
         let mut done = ui
@@ -236,7 +432,7 @@ pub fn program_picker(
                 .max_height(320.0)
                 .min_scrolled_height(320.0)
                 .show(ui, |ui| {
-                    for program in programs.iter() {
+                    for program in &programs.all {
                         if ui.button(program).clicked() {
                             value.clone_from(program);
                             done = true;
@@ -246,10 +442,7 @@ pub fn program_picker(
                 });
         });
         if menu.response.clicked() {
-            // A failed listing just leaves the list empty; typing the name still works.
-            *programs = sys::process_names().unwrap_or_default();
-            programs.sort_by_key(|p| p.to_lowercase());
-            programs.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+            programs.refresh();
         }
         done
     })

@@ -16,7 +16,7 @@ use std::{
 use windows_sys::Win32::{
     Foundation::{
         CloseHandle, ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
-        ERROR_NO_MORE_FILES, ERROR_PATH_NOT_FOUND, HANDLE, INVALID_HANDLE_VALUE,
+        ERROR_NO_MORE_FILES, ERROR_PATH_NOT_FOUND, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM,
     },
     NetworkManagement::IpHelper::{
         ConvertInterfaceIndexToLuid, ConvertInterfaceLuidToGuid, GetBestInterface,
@@ -46,11 +46,14 @@ use windows_sys::Win32::{
             FOLDERID_Documents, IsUserAnAdmin, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
             SHGetKnownFolderPath, ShellExecuteExW,
         },
-        WindowsAndMessaging::{MB_ICONERROR, MessageBoxW, SW_HIDE},
+        WindowsAndMessaging::{
+            EnumWindows, GetWindowTextW, GetWindowThreadProcessId, IsWindowVisible, MB_ICONERROR,
+            MessageBoxW, SW_HIDE,
+        },
     },
 };
 
-use super::{Process, Reply};
+use super::{Process, Program, Reply};
 use crate::{
     error::{Error, Result},
     profile::NetMode,
@@ -155,6 +158,58 @@ pub fn process_names() -> Result<Vec<String>> {
         .map(|(_, name)| name)
         .filter(|name| name.to_ascii_lowercase().ends_with(".exe"))
         .collect())
+}
+
+/// Programs with a visible window, by title. Reads window titles only.
+pub fn open_programs() -> Result<Vec<Program>> {
+    /// Parts of Windows that always own a window.
+    const SHELL: [&str; 4] = [
+        "explorer.exe",
+        "ApplicationFrameHost.exe",
+        "TextInputHost.exe",
+        "SystemSettings.exe",
+    ];
+
+    unsafe extern "system" fn collect(window: HWND, found: LPARAM) -> i32 {
+        let mut title = [0u16; 256];
+        let mut pid = 0u32;
+        // SAFETY: `window` is valid during the callback, the buffers are live locals, and `found`
+        // is the exclusive pointer that open_programs passes for the duration of EnumWindows.
+        unsafe {
+            if IsWindowVisible(window) != 0
+                && GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) > 0
+            {
+                GetWindowThreadProcessId(window, &raw mut pid);
+                (*(found as *mut Vec<(u32, String)>)).push((pid, from_wide(&title)));
+            }
+        }
+        1
+    }
+
+    let mut windows: Vec<(u32, String)> = Vec::new();
+    // SAFETY: the callback matches the expected signature and `windows` outlives the call.
+    if unsafe { EnumWindows(Some(collect), (&raw mut windows) as LPARAM) } == 0 {
+        return Err(Error::Os("window listing", io::Error::last_os_error()));
+    }
+    let processes = list_processes()?;
+    let mut programs: Vec<Program> = Vec::new();
+    for (pid, title) in windows {
+        let Some((_, exe)) = processes.iter().find(|(id, _)| *id == pid) else {
+            continue;
+        };
+        let skip = pid == std::process::id()
+            || title.trim().is_empty()
+            || SHELL.iter().any(|s| s.eq_ignore_ascii_case(exe))
+            || programs.iter().any(|p| p.exe.eq_ignore_ascii_case(exe));
+        if !skip {
+            programs.push(Program {
+                exe: exe.clone(),
+                title: title.trim().to_owned(),
+            });
+        }
+    }
+    programs.sort_by_key(|p| p.title.to_lowercase());
+    Ok(programs)
 }
 
 fn list_processes() -> Result<Vec<(u32, String)>> {
@@ -307,6 +362,10 @@ pub fn state_dir() -> PathBuf {
     std::env::var_os("ProgramData")
         .map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from)
         .join("netlane")
+}
+
+pub fn config_dir() -> Option<PathBuf> {
+    std::env::var_os("APPDATA").map(PathBuf::from)
 }
 
 /// Absolute, because a bare name would first match a file planted next to netlane.exe.

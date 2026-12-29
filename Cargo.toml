@@ -4,6 +4,7 @@ version = "0.2.0"
 edition = "2024"
 rust-version = "1.92"
 description = "Finds where game lag comes from and applies reversible network tuning"
+repository = "https://github.com/yoyoucay/netlane"
 
 [features]
 default = ["gui"]

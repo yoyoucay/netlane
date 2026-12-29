@@ -139,7 +139,7 @@ impl Test {
                 theme::heading(ui, "Find where the lag starts", theme::HEADLINE);
                 theme::muted(
                     ui,
-                    "Stay in a game zone while this runs, so the real server gets measured.",
+                    "Start this during a match or in a game zone, not in menus, so the real server gets measured.",
                 );
                 ui.add_space(8.0);
                 action = start_controls(ui, &mut self.with_load, "Run test");

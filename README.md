@@ -1,18 +1,20 @@
 # netlane
 
-Desktop app and CLI that finds where game lag comes from (local network, ISP line, or beyond) and applies reversible OS tuning. Windows 10/11 x64 and Linux. Built-in profile: Path of Exile 2. Any other game works by executable name.
+Desktop app and CLI that finds where game lag comes from (local network, ISP line, or beyond) and applies reversible OS tuning. Windows 10/11 x64 and Linux. Works with any game: pick it from the list of open programs. Path of Exile 2 is built in, with automatic server detection.
 
-It reads the process list, the TCP table and the game's log file. It does not read game memory, inject code, or modify packets.
+It reads the process list, window titles, the TCP table and the game's log file. It does not read game memory, inject code, or modify packets.
 
 ## Quick start
 
-Open `netlane-gui.exe`.
+1. Start your game, then open `netlane-gui.exe`. A game netlane knows is selected on its own.
+2. Playing something else? Open the picker at the top right and choose the game under "Open now". "Add to my games" keeps it for next time.
+3. Lag? Run Test during a match. It names the cause and what to do.
+
+The pages:
 
 - Live: the road from this PC to the game server. The stretch that causes lag lights up. Follows zone changes.
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
 - Fix: upload limits, Path of Exile 2 network mode, one-click undo.
-
-The top right picker switches to any other running program.
 
 The same engine as a command line, for scripts and servers:
 
@@ -37,14 +39,27 @@ The verdict decides the next step:
 
 ## Other games
 
+In the window, use the picker as described above. On the command line:
+
+```
+netlane games                             known games, and the programs open now
+netlane add cs2.exe "Counter-Strike 2"    add a game to your list
+netlane --game counter-strike-2           use it by id
+netlane forget counter-strike-2           remove it again
+```
+
+Without `--game`, netlane uses the known game that is running, or Path of Exile 2 if there is none. The window and the command line share the list, in `%APPDATA%\netlane\games.toml` or `~/.config/netlane/games.toml`. Removing a game rewrites that file without its comments.
+
+To use a game once without adding it:
+
 ```
 netlane --process Fallout76.exe
 netlane --process dota2.exe monitor --target <server ip>
 ```
 
-UDP games do not expose their server address to the OS. Without `--target`, netlane measures against 1.1.1.1, which still covers the local network and ISP line.
+UDP games do not expose their server address to the OS. Without `--target`, netlane measures against 1.1.1.1, which still covers the local network and ISP line. In the window, enter the address under "Server IP".
 
-For automatic server detection from a log file, add a profile and pass it with `--profiles games.toml`:
+For automatic server detection from a log file, put a profile like this in the game list, or in another file passed with `--profiles`:
 
 ```toml
 [[game]]
@@ -98,5 +113,13 @@ cargo test
 ```
 
 Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `cargo build --release --no-default-features`.
+
+## Development
+
+`./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
+
+- `docs/architecture.md`: how measuring, verdicts and undo work, and how to add a game or option
+- `AGENTS.md`: work routine, commit rules and code rules, for people and AI agents
+- `progress.md` and `feature_list.json`: current state and open tasks
 
 The Overpass typeface in `assets/` is under the SIL Open Font License, see `assets/OFL.txt`.
