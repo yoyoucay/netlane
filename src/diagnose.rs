@@ -87,6 +87,12 @@ pub fn run(
     let idle = sample(&path, options.idle, cancel)?;
 
     let mut warnings = Vec::new();
+    if !target.is_game_server() {
+        warnings.push(
+            "This tested your internet line, not the game server. If the game is running, enter its server IP to test the whole way."
+                .to_owned(),
+        );
+    }
     let mut loaded = |step, direction| {
         let Some(load) = &options.load else {
             return Ok(None);

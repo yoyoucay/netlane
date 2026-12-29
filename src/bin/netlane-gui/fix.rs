@@ -194,7 +194,7 @@ impl Fix {
             ui.checkbox(&mut self.form.fast_ack, "Confirm every packet immediately");
             theme::muted(
                 ui,
-                "For games that use TCP, such as Path of Exile 2. Microsoft advises testing before keeping it.",
+                "Only for games that use TCP, such as Path of Exile 2. Most shooters use UDP, where this does nothing. Leave it off if unsure.",
             );
         } else {
             ui.horizontal(|ui| {
