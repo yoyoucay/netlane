@@ -1,0 +1,12 @@
+[[game]]
+id = "poe2"
+name = "Path of Exile 2"
+processes = ["PathOfExileSteam.exe", "PathOfExile.exe", "PathOfExileEGS.exe"]
+log_file = "logs/Client.txt"
+log_marker = "Connecting to instance server at "
+
+[game.net_mode]
+documents_path = "My Games/Path of Exile 2/poe2_production_Config.ini"
+steam_app_id = 2694490
+key = "networking_type"
+values = ["auto", "lockstep", "predictive"]

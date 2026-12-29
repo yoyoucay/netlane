@@ -1,0 +1,431 @@
+use std::{
+    ffi::{OsStr, OsString},
+    io,
+    mem::{size_of, zeroed},
+    net::{Ipv4Addr, SocketAddrV4},
+    os::windows::{
+        ffi::{OsStrExt, OsStringExt},
+        process::CommandExt,
+    },
+    path::{Path, PathBuf},
+    process::Command,
+    ptr::null_mut,
+    time::Duration,
+};
+
+use windows_sys::Win32::{
+    Foundation::{
+        CloseHandle, ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
+        ERROR_NO_MORE_FILES, ERROR_PATH_NOT_FOUND, HANDLE, INVALID_HANDLE_VALUE,
+    },
+    NetworkManagement::IpHelper::{
+        ConvertInterfaceIndexToLuid, ConvertInterfaceLuidToGuid, GetBestInterface,
+        GetExtendedTcpTable, ICMP_ECHO_REPLY, IP_OPTION_INFORMATION, IcmpCloseHandle,
+        IcmpCreateFile, IcmpSendEcho, MIB_TCP_STATE_ESTAB, MIB_TCPROW_OWNER_PID,
+        MIB_TCPTABLE_OWNER_PID, TCP_TABLE_OWNER_PID_CONNECTIONS,
+    },
+    Networking::WinSock::AF_INET,
+    System::{
+        Com::CoTaskMemFree,
+        Console::GetConsoleProcessList,
+        Diagnostics::ToolHelp::{
+            CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+            TH32CS_SNAPPROCESS,
+        },
+        Registry::{
+            HKEY_LOCAL_MACHINE, REG_DWORD, RRF_RT_REG_DWORD, RegDeleteKeyValueW, RegGetValueW,
+            RegSetKeyValueW,
+        },
+        Threading::{
+            CREATE_NO_WINDOW, GetExitCodeProcess, INFINITE, OpenProcess,
+            PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW, WaitForSingleObject,
+        },
+    },
+    UI::{
+        Shell::{
+            FOLDERID_Documents, IsUserAnAdmin, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
+            SHGetKnownFolderPath, ShellExecuteExW,
+        },
+        WindowsAndMessaging::{MB_ICONERROR, MessageBoxW, SW_HIDE},
+    },
+};
+
+use super::{Process, Reply};
+use crate::{
+    error::{Error, Result},
+    profile::NetMode,
+};
+
+const IP_SUCCESS: u32 = 0;
+const IP_STATUS_BASE: u32 = 11000;
+const IP_TTL_EXPIRED_TRANSIT: u32 = 11013;
+const IP_GENERAL_FAILURE: u32 = 11050;
+
+struct Owned(HANDLE);
+
+impl Drop for Owned {
+    fn drop(&mut self) {
+        // SAFETY: the handle was returned by a successful open and is closed once.
+        unsafe { CloseHandle(self.0) };
+    }
+}
+
+struct IcmpHandle(HANDLE);
+
+impl Drop for IcmpHandle {
+    fn drop(&mut self) {
+        // SAFETY: the handle came from IcmpCreateFile and is closed once.
+        unsafe { IcmpCloseHandle(self.0) };
+    }
+}
+
+pub fn echo(dst: Ipv4Addr, ttl: u8, timeout: Duration) -> Result<Reply> {
+    // SAFETY: no arguments.
+    let handle = unsafe { IcmpCreateFile() };
+    if handle == INVALID_HANDLE_VALUE {
+        return Err(Error::IcmpUnavailable(io::Error::last_os_error()));
+    }
+    let handle = IcmpHandle(handle);
+    let payload = [0u8; 24];
+    let options = IP_OPTION_INFORMATION {
+        Ttl: ttl,
+        Tos: 0,
+        Flags: 0,
+        OptionsSize: 0,
+        OptionsData: null_mut(),
+    };
+    // u64 storage keeps the reply header aligned.
+    let mut reply = [0u64; 32];
+    // SAFETY: every pointer references a live local and the sizes passed match them.
+    let count = unsafe {
+        IcmpSendEcho(
+            handle.0,
+            u32::from(dst).to_be(),
+            payload.as_ptr().cast(),
+            payload.len() as u16,
+            &raw const options,
+            reply.as_mut_ptr().cast(),
+            size_of::<[u64; 32]>() as u32,
+            timeout.as_millis() as u32,
+        )
+    };
+    if count == 0 {
+        let error = io::Error::last_os_error();
+        return match error.raw_os_error().map(|code| code as u32) {
+            Some(IP_STATUS_BASE..=IP_GENERAL_FAILURE) => Ok(Reply::Timeout),
+            _ => Err(Error::Os("ICMP probe", error)),
+        };
+    }
+    // SAFETY: a non-zero count means the buffer starts with a filled ICMP_ECHO_REPLY.
+    let reply = unsafe { &*reply.as_ptr().cast::<ICMP_ECHO_REPLY>() };
+    let ms = f64::from(reply.RoundTripTime);
+    Ok(match reply.Status {
+        IP_SUCCESS => Reply::Echo { ms },
+        IP_TTL_EXPIRED_TRANSIT => Reply::Hop {
+            from: Ipv4Addr::from(u32::from_be(reply.Address)),
+            ms,
+        },
+        _ => Reply::Timeout,
+    })
+}
+
+/// Uses only the process list and image path. It never opens the game with memory access rights,
+/// so anti-cheat has nothing to object to.
+pub fn find_processes(names: &[String]) -> Result<Vec<Process>> {
+    Ok(list_processes()?
+        .into_iter()
+        .filter_map(|(pid, running)| {
+            let name = names.iter().find(|n| running.eq_ignore_ascii_case(n))?;
+            Some(Process {
+                pid,
+                name: name.clone(),
+                dirs: image_path(pid)
+                    .and_then(|p| p.parent().map(Path::to_path_buf))
+                    .into_iter()
+                    .collect(),
+            })
+        })
+        .collect())
+}
+
+/// Names of running programs, for pickers.
+pub fn process_names() -> Result<Vec<String>> {
+    Ok(list_processes()?
+        .into_iter()
+        .map(|(_, name)| name)
+        .filter(|name| name.to_ascii_lowercase().ends_with(".exe"))
+        .collect())
+}
+
+fn list_processes() -> Result<Vec<(u32, String)>> {
+    // SAFETY: plain call; the result is checked before use.
+    let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    if snapshot == INVALID_HANDLE_VALUE {
+        return Err(Error::Os("process listing", io::Error::last_os_error()));
+    }
+    let snapshot = Owned(snapshot);
+    // SAFETY: PROCESSENTRY32W is plain data for which zero is valid.
+    let mut entry: PROCESSENTRY32W = unsafe { zeroed() };
+    entry.dwSize = size_of::<PROCESSENTRY32W>() as u32;
+    let mut found = Vec::new();
+    // SAFETY: `entry` is initialised with its size as the API requires.
+    let mut more = unsafe { Process32FirstW(snapshot.0, &raw mut entry) };
+    while more != 0 {
+        found.push((entry.th32ProcessID, from_wide(&entry.szExeFile)));
+        // SAFETY: as above.
+        more = unsafe { Process32NextW(snapshot.0, &raw mut entry) };
+    }
+    let end = io::Error::last_os_error();
+    if end.raw_os_error() != Some(ERROR_NO_MORE_FILES as i32) {
+        return Err(Error::Os("process listing", end));
+    }
+    Ok(found)
+}
+
+fn image_path(pid: u32) -> Option<PathBuf> {
+    // SAFETY: plain call; null is checked.
+    let process = unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) };
+    if process.is_null() {
+        return None;
+    }
+    let process = Owned(process);
+    let mut buffer = [0u16; 1024];
+    let mut length = buffer.len() as u32;
+    // SAFETY: `length` holds the buffer's capacity.
+    let ok =
+        unsafe { QueryFullProcessImageNameW(process.0, 0, buffer.as_mut_ptr(), &raw mut length) };
+    (ok != 0).then(|| from_wide(&buffer[..length as usize]).into())
+}
+
+pub fn tcp_endpoints(pids: &[u32]) -> Result<Vec<SocketAddrV4>> {
+    let mut bytes = 32 * 1024u32;
+    loop {
+        // u32 storage keeps the table aligned.
+        let mut buffer = vec![0u32; bytes.div_ceil(4) as usize];
+        bytes = (buffer.len() * 4) as u32;
+        // SAFETY: `bytes` is the exact size of `buffer`.
+        let status = unsafe {
+            GetExtendedTcpTable(
+                buffer.as_mut_ptr().cast(),
+                &raw mut bytes,
+                0,
+                u32::from(AF_INET),
+                TCP_TABLE_OWNER_PID_CONNECTIONS,
+                0,
+            )
+        };
+        match status {
+            0 => {
+                // SAFETY: on success the buffer holds a table with dwNumEntries valid rows.
+                let rows = unsafe {
+                    let table = buffer.as_ptr().cast::<MIB_TCPTABLE_OWNER_PID>();
+                    std::slice::from_raw_parts(
+                        (&raw const (*table).table).cast::<MIB_TCPROW_OWNER_PID>(),
+                        (*table).dwNumEntries as usize,
+                    )
+                };
+                return Ok(rows
+                    .iter()
+                    .filter(|row| {
+                        row.dwState == MIB_TCP_STATE_ESTAB as u32 && pids.contains(&row.dwOwningPid)
+                    })
+                    .map(|row| {
+                        SocketAddrV4::new(
+                            Ipv4Addr::from(u32::from_be(row.dwRemoteAddr)),
+                            u16::from_be(row.dwRemotePort as u16),
+                        )
+                    })
+                    .collect());
+            }
+            ERROR_INSUFFICIENT_BUFFER => bytes += 4096,
+            code => return Err(win32("TCP table", code)),
+        }
+    }
+}
+
+pub fn init() {}
+
+pub fn message_box(title: &str, text: &str) {
+    // SAFETY: both strings are NUL-terminated and outlive the call.
+    unsafe {
+        MessageBoxW(
+            null_mut(),
+            wide(text).as_ptr(),
+            wide(title).as_ptr(),
+            MB_ICONERROR,
+        )
+    };
+}
+
+pub fn is_elevated() -> bool {
+    // SAFETY: no arguments.
+    unsafe { IsUserAnAdmin() != 0 }
+}
+
+/// Without the flag every PowerShell call would flash a console over the window or the game.
+pub fn command(program: &str) -> Command {
+    let mut command = Command::new(program);
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
+}
+
+pub(super) fn spawn_elevated(program: &Path, args: &[String]) -> Result<i32> {
+    let parameters = args
+        .iter()
+        .map(|arg| format!("\"{arg}\""))
+        .collect::<Vec<_>>()
+        .join(" ");
+    let (verb, parameters) = (wide("runas"), wide(&parameters));
+    let program: Vec<u16> = program.as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: SHELLEXECUTEINFOW is plain data for which zero is valid.
+    let mut info: SHELLEXECUTEINFOW = unsafe { zeroed() };
+    info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+    info.fMask = SEE_MASK_NOCLOSEPROCESS;
+    info.lpVerb = verb.as_ptr();
+    info.lpFile = program.as_ptr();
+    info.lpParameters = parameters.as_ptr();
+    info.nShow = SW_HIDE;
+    // SAFETY: all strings are NUL-terminated and outlive the call.
+    if unsafe { ShellExecuteExW(&raw mut info) } == 0 {
+        let error = io::Error::last_os_error();
+        return Err(match error.raw_os_error() {
+            Some(code) if code == ERROR_CANCELLED as i32 => Error::ElevationDeclined,
+            _ => Error::Os("elevation", error),
+        });
+    }
+    let process = Owned(info.hProcess);
+    let mut code = 1u32;
+    // SAFETY: the handle is valid until `process` drops; `code` is a live local.
+    unsafe {
+        WaitForSingleObject(process.0, INFINITE);
+        GetExitCodeProcess(process.0, &raw mut code);
+    }
+    Ok(code as i32)
+}
+
+pub fn state_dir() -> PathBuf {
+    std::env::var_os("ProgramData")
+        .map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from)
+        .join("netlane")
+}
+
+/// Absolute, because a bare name would first match a file planted next to netlane.exe.
+pub fn powershell_path() -> String {
+    let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
+    format!(r"{root}\System32\WindowsPowerShell\v1.0\powershell.exe")
+}
+
+/// True when started by double-click: the window closes as soon as the process exits.
+pub fn owns_console() -> bool {
+    let mut pids = [0u32; 2];
+    // SAFETY: the buffer length is passed.
+    unsafe { GetConsoleProcessList(pids.as_mut_ptr(), pids.len() as u32) == 1 }
+}
+
+/// Asks the shell instead of using %USERPROFILE% because OneDrive often relocates Documents.
+pub fn net_mode_path(mode: &NetMode) -> Option<PathBuf> {
+    let mut raw = null_mut();
+    // SAFETY: `raw` receives a NUL-terminated string that must be freed even on failure.
+    let documents = unsafe {
+        let status = SHGetKnownFolderPath(&FOLDERID_Documents, 0, null_mut(), &raw mut raw);
+        let path = (status == 0).then(|| {
+            let length = (0..).take_while(|&i| *raw.add(i) != 0).count();
+            PathBuf::from(OsString::from_wide(std::slice::from_raw_parts(raw, length)))
+        });
+        CoTaskMemFree(raw.cast());
+        path?
+    };
+    let path: PathBuf = documents.join(&mode.documents_path).components().collect();
+    path.is_file().then_some(path)
+}
+
+/// Registry GUID of the adapter that carries internet traffic, in `{...}` form.
+pub fn default_interface() -> Result<String> {
+    let mut index = 0;
+    // SAFETY: out-pointers reference live locals; each step runs only if the previous succeeded.
+    let guid = unsafe {
+        let status = GetBestInterface(u32::from(Ipv4Addr::new(1, 1, 1, 1)).to_be(), &raw mut index);
+        if status != 0 {
+            return Err(win32("route lookup", status));
+        }
+        let mut luid = zeroed();
+        let status = ConvertInterfaceIndexToLuid(index, &raw mut luid);
+        if status != 0 {
+            return Err(win32("adapter lookup", status));
+        }
+        let mut guid = zeroed();
+        let status = ConvertInterfaceLuidToGuid(&raw const luid, &raw mut guid);
+        if status != 0 {
+            return Err(win32("adapter lookup", status));
+        }
+        guid
+    };
+    let tail = guid.data4.map(|b| format!("{b:02X}")).concat();
+    Ok(format!(
+        "{{{:08X}-{:04X}-{:04X}-{}-{}}}",
+        guid.data1,
+        guid.data2,
+        guid.data3,
+        &tail[..4],
+        &tail[4..]
+    ))
+}
+
+pub fn registry_read(key: &str, name: &str) -> Result<Option<u32>> {
+    let mut value = 0u32;
+    let mut size = size_of::<u32>() as u32;
+    // SAFETY: the strings are NUL-terminated and `value` has `size` bytes.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            wide(key).as_ptr(),
+            wide(name).as_ptr(),
+            RRF_RT_REG_DWORD,
+            null_mut(),
+            (&raw mut value).cast(),
+            &raw mut size,
+        )
+    };
+    match status {
+        0 => Ok(Some(value)),
+        ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND => Ok(None),
+        code => Err(win32("registry read", code)),
+    }
+}
+
+/// `None` deletes the value.
+pub fn registry_write(key: &str, name: &str, value: Option<u32>) -> Result<()> {
+    let (key, name) = (wide(key), wide(name));
+    // SAFETY: the strings are NUL-terminated and live for the call; the value size is passed.
+    let status = unsafe {
+        match value {
+            Some(value) => RegSetKeyValueW(
+                HKEY_LOCAL_MACHINE,
+                key.as_ptr(),
+                name.as_ptr(),
+                REG_DWORD,
+                (&raw const value).cast(),
+                size_of::<u32>() as u32,
+            ),
+            None => RegDeleteKeyValueW(HKEY_LOCAL_MACHINE, key.as_ptr(), name.as_ptr()),
+        }
+    };
+    match status {
+        0 => Ok(()),
+        ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND if value.is_none() => Ok(()),
+        code => Err(win32("registry write", code)),
+    }
+}
+
+fn win32(action: &'static str, code: u32) -> Error {
+    Error::Os(action, io::Error::from_raw_os_error(code as i32))
+}
+
+fn wide(text: &str) -> Vec<u16> {
+    OsStr::new(text).encode_wide().chain([0]).collect()
+}
+
+fn from_wide(buffer: &[u16]) -> String {
+    let end = buffer.iter().position(|&c| c == 0).unwrap_or(buffer.len());
+    String::from_utf16_lossy(&buffer[..end])
+}

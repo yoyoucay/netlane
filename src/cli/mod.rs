@@ -1,0 +1,275 @@
+mod live;
+mod tui;
+
+use std::{io, path::PathBuf, process::ExitCode, sync::atomic::AtomicBool, time::Duration};
+
+use clap::{Args, Parser, Subcommand};
+
+use crate::{
+    diagnose,
+    error::Result,
+    monitor, netmode,
+    profile::{self, Profile},
+    sys,
+    target::Target,
+    tune,
+};
+
+/// Finds where game lag comes from and applies reversible network tuning.
+/// Without a command it opens the live monitor.
+#[derive(Parser)]
+#[command(version, about)]
+struct Cli {
+    #[command(flatten)]
+    game: GameArgs,
+    #[command(subcommand)]
+    command: Option<Action>,
+}
+
+#[derive(Args)]
+struct GameArgs {
+    /// Game profile id
+    #[arg(long, global = true, default_value = "poe2")]
+    game: String,
+    /// Any other game, by executable name, e.g. Fallout76.exe
+    #[arg(long, global = true, conflicts_with = "game")]
+    process: Option<String>,
+    /// TOML file with extra game profiles
+    #[arg(long, global = true, env = "NETLANE_PROFILES")]
+    profiles: Option<PathBuf>,
+}
+
+#[derive(Subcommand)]
+enum Action {
+    /// Trace, sample and explain where the lag is
+    Diagnose {
+        /// Host or IPv4 to test instead of the detected game server
+        #[arg(long)]
+        target: Option<String>,
+        /// Sampling time
+        #[arg(long, default_value_t = 30, value_parser = clap::value_parser!(u64).range(5..=3600))]
+        seconds: u64,
+        /// Also measure lag while the line is saturated. Uses a lot of data
+        #[arg(long)]
+        load: bool,
+        /// Speed test server with /__down and /__up endpoints
+        #[arg(long, default_value = diagnose::DEFAULT_LOAD_URL)]
+        load_url: String,
+    },
+    /// Watch latency live while playing
+    Monitor(MonitorArgs),
+    /// Show planned OS tuning; --apply activates it
+    Tune {
+        /// Windows: limit upload of an app in Mbit/s. Repeatable
+        #[arg(long = "cap", value_name = "APP.exe=MBIT")]
+        caps: Vec<tune::Cap>,
+        /// Windows: acknowledge every TCP packet immediately. Only for TCP games
+        #[arg(long)]
+        fast_ack: bool,
+        /// Linux: shape total upload to this rate with CAKE
+        #[arg(long, value_name = "MBIT", value_parser = parse_uplink)]
+        uplink: Option<f64>,
+        /// Make the changes. Needs administrator/root
+        #[arg(long)]
+        apply: bool,
+    },
+    /// Undo everything `tune --apply` changed
+    Restore,
+    /// Show or set the game's own network mode in its config file
+    Netmode {
+        value: Option<String>,
+        /// Config file, when it is not in the default location
+        #[arg(long)]
+        config: Option<PathBuf>,
+    },
+    /// List known games
+    Games,
+}
+
+#[derive(Args)]
+struct MonitorArgs {
+    /// Host or IPv4 to watch instead of the detected game server
+    #[arg(long)]
+    target: Option<String>,
+    /// Milliseconds between samples
+    #[arg(long, default_value_t = 500, value_parser = clap::value_parser!(u64).range(100..=10_000))]
+    interval: u64,
+    /// Stop after this many seconds
+    #[arg(long)]
+    seconds: Option<u64>,
+    /// Write every sample to a new CSV file
+    #[arg(long)]
+    csv: Option<PathBuf>,
+    /// Line output instead of the dashboard
+    #[arg(long)]
+    plain: bool,
+}
+
+impl Default for MonitorArgs {
+    fn default() -> Self {
+        Self {
+            target: None,
+            interval: 500,
+            seconds: None,
+            csv: None,
+            plain: false,
+        }
+    }
+}
+
+fn parse_uplink(text: &str) -> std::result::Result<f64, String> {
+    match text.parse::<f64>() {
+        Ok(mbit) if (0.1..=100_000.0).contains(&mbit) => Ok(mbit),
+        _ => Err("must be a number between 0.1 and 100000".into()),
+    }
+}
+
+impl GameArgs {
+    fn profile(&self) -> Result<Profile> {
+        match &self.process {
+            Some(process) => Profile::ad_hoc(process),
+            None => profile::select(profile::load(self.profiles.as_deref())?, &self.game),
+        }
+    }
+}
+
+pub fn main() -> ExitCode {
+    sys::init();
+    let cli = Cli::parse();
+    let code = match run(cli) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("error: {error}");
+            // The window starts this program elevated and cannot read its output directly.
+            sys::save_last_error(&error);
+            ExitCode::from(error.exit_code())
+        }
+    };
+    if sys::owns_console() {
+        println!("\nPress Enter to close.");
+        let _ = io::stdin().read_line(&mut String::new());
+    }
+    code
+}
+
+fn run(cli: Cli) -> Result<()> {
+    match cli
+        .command
+        .unwrap_or(Action::Monitor(MonitorArgs::default()))
+    {
+        Action::Diagnose {
+            target,
+            seconds,
+            load,
+            load_url,
+        } => {
+            let target = match target {
+                Some(host) => Target::manual(&host)?,
+                None => Target::from_game(&cli.game.profile()?)?,
+            };
+            let options = diagnose::Options {
+                idle: Duration::from_secs(seconds),
+                load: load.then(|| diagnose::LoadOptions {
+                    url: load_url,
+                    duration: Duration::from_secs(8),
+                }),
+            };
+            let report = diagnose::run(&target, &options, &AtomicBool::new(false), &|step| {
+                eprintln!("{step}");
+            })?;
+            println!("{report}");
+            if !load {
+                println!(
+                    "Add --load to also test lag while the line is busy (uses a lot of data)."
+                );
+            }
+            Ok(())
+        }
+        Action::Monitor(args) => {
+            let source = match args.target {
+                Some(host) => monitor::Source::Fixed(Target::manual(&host)?),
+                None => monitor::Source::Game(cli.game.profile()?),
+            };
+            let options = live::Options {
+                interval: Duration::from_millis(args.interval),
+                duration: args.seconds.map(Duration::from_secs),
+                csv: args.csv,
+                plain: args.plain,
+            };
+            live::run(source, &options)
+        }
+        Action::Tune {
+            caps,
+            fast_ack,
+            uplink,
+            apply,
+        } => {
+            let plan = tune::plan(
+                &cli.game.profile()?,
+                &tune::Options {
+                    caps,
+                    fast_ack,
+                    uplink_mbit: uplink,
+                },
+            )?;
+            println!("Planned changes");
+            for change in &plan {
+                println!("  - {}", change.describe());
+            }
+            if !apply {
+                println!("\nNothing changed yet. Repeat with --apply to use it.");
+                return Ok(());
+            }
+            tune::apply(&plan)?;
+            println!("\nApplied. Undo with `netlane restore`.");
+            if tune::needs_restart(&plan) {
+                println!("Restart Windows for the registry changes to take effect.");
+            }
+            Ok(())
+        }
+        Action::Restore => {
+            let reverted = tune::restore()?;
+            if reverted.is_empty() {
+                println!("Nothing to restore.");
+            }
+            for change in &reverted {
+                println!("  - reverted: {}", change.describe());
+            }
+            Ok(())
+        }
+        Action::Netmode { value, config } => {
+            let profile = cli.game.profile()?;
+            let current = netmode::read(&profile, config)?;
+            let Some(value) = value else {
+                println!(
+                    "{} = {}  ({})",
+                    current.key,
+                    current.value,
+                    current.path.display()
+                );
+                return Ok(());
+            };
+            match netmode::write(&profile, &current, &value)? {
+                Some(backup) => println!(
+                    "{}: {} -> {value}\nOriginal kept at {}",
+                    current.key,
+                    current.value,
+                    backup.display()
+                ),
+                None => println!("{} is already {value}", current.key),
+            }
+            Ok(())
+        }
+        Action::Games => {
+            for game in profile::load(cli.game.profiles.as_deref())? {
+                println!(
+                    "{:<10} {}  [{}]",
+                    game.id,
+                    game.name,
+                    game.processes.join(", ")
+                );
+            }
+            Ok(())
+        }
+    }
+}

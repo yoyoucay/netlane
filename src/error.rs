@@ -1,0 +1,103 @@
+use std::{io, net::Ipv4Addr, path::PathBuf};
+
+#[cfg(target_os = "linux")]
+const ICMP_HINT: &str =
+    ". Run with sudo, or once: sudo sysctl -w net.ipv4.ping_group_range=\"0 2147483647\"";
+#[cfg(windows)]
+const ICMP_HINT: &str = "";
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("{action} {path}: {source}")]
+    File {
+        action: &'static str,
+        path: PathBuf,
+        source: io::Error,
+    },
+    #[error("profile file {path}: {source}")]
+    ProfileSyntax {
+        path: PathBuf,
+        source: Box<toml::de::Error>,
+    },
+    #[error("invalid profile '{id}': {reason}")]
+    ProfileInvalid { id: String, reason: String },
+    #[error("unknown game '{id}'. Known: {known}")]
+    UnknownGame { id: String, known: String },
+    #[error("cannot resolve '{host}' to an IPv4 address: {reason}")]
+    Resolve { host: String, reason: String },
+    #[error("invalid executable name '{0}': use a bare file name such as steam.exe")]
+    InvalidExecutable(String),
+    #[error("ICMP probing is unavailable: {0}{ICMP_HINT}")]
+    IcmpUnavailable(io::Error),
+    #[error("no hop on the path to {0} answered. ICMP is blocked or the machine is offline")]
+    NoRoute(Ipv4Addr),
+    #[error("{0} failed: {1}")]
+    Os(&'static str, io::Error),
+    #[error("`{command}` failed: {detail}")]
+    Command { command: String, detail: String },
+    #[error("administrator/root rights are required for this command")]
+    NotElevated,
+    #[error("tuning is already applied. Run `netlane restore` first")]
+    AlreadyTuned,
+    #[error("tuning state {path} is unreadable: {source}")]
+    CorruptState {
+        path: PathBuf,
+        source: serde_json::Error,
+    },
+    #[error("tuning state {0} contains entries netlane does not write. Not running it")]
+    UntrustedState(PathBuf),
+    #[error("nothing to tune: {0}")]
+    NothingToTune(&'static str),
+    #[error("{cause}. Rollback also failed: {rollback}. Run `netlane restore` to retry")]
+    RollbackFailed {
+        cause: Box<Error>,
+        rollback: Box<Error>,
+    },
+    #[cfg(target_os = "linux")]
+    #[error("{iface} already has a custom qdisc ({current}); not overwriting it")]
+    CustomQdisc { iface: String, current: String },
+    #[error("{0} is running. Close it first: the game rewrites its config on exit")]
+    GameRunning(String),
+    #[error("profile '{0}' has no network mode setting")]
+    NoNetMode(String),
+    #[error("'{value}' is not valid here. Allowed: {allowed}")]
+    InvalidNetMode { value: String, allowed: String },
+    #[error("key '{key}' not found in {path}")]
+    ConfigKeyMissing { key: String, path: PathBuf },
+    #[error("cannot locate the game config. Pass it with --config")]
+    ConfigNotFound,
+    #[error("cancelled")]
+    Cancelled,
+    #[error("permission request was declined. Nothing changed")]
+    ElevationDeclined,
+    #[error("{0}")]
+    Elevated(String),
+    #[error("load test could not reach {url}: {reason}")]
+    LoadUnavailable { url: String, reason: String },
+}
+
+impl Error {
+    pub fn file(action: &'static str, path: impl Into<PathBuf>) -> impl FnOnce(io::Error) -> Self {
+        let path = path.into();
+        move |source| Self::File {
+            action,
+            path,
+            source,
+        }
+    }
+
+    pub fn exit_code(&self) -> u8 {
+        match self {
+            Self::ProfileSyntax { .. }
+            | Self::ProfileInvalid { .. }
+            | Self::UnknownGame { .. }
+            | Self::InvalidExecutable(_)
+            | Self::InvalidNetMode { .. }
+            | Self::NothingToTune(_) => 2,
+            Self::NotElevated => 3,
+            _ => 1,
+        }
+    }
+}

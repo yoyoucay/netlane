@@ -1,0 +1,65 @@
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+mod app;
+mod chart;
+mod fix;
+mod live;
+mod route;
+mod test;
+mod theme;
+
+use std::process::ExitCode;
+
+use eframe::egui::{self, ViewportBuilder};
+
+const TITLE: &str = "netlane";
+
+fn main() -> ExitCode {
+    // The Fix page restarts this program elevated with command line arguments.
+    if std::env::args_os().len() > 1 {
+        return netlane::cli::main();
+    }
+    let options = eframe::NativeOptions {
+        viewport: ViewportBuilder::default()
+            .with_title(TITLE)
+            .with_inner_size([1040.0, 700.0])
+            .with_min_inner_size([760.0, 520.0]),
+        ..Default::default()
+    };
+    let started = eframe::run_native(
+        TITLE,
+        options,
+        Box::new(|context| {
+            theme::install(&context.egui_ctx);
+            Ok(Box::new(app::App::new(context)?))
+        }),
+    );
+    match started {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            show_fatal(&error.to_string());
+            ExitCode::FAILURE
+        }
+    }
+}
+
+/// A windowed program has no console, so a failed start would otherwise be silent.
+#[cfg(windows)]
+fn show_fatal(message: &str) {
+    netlane::sys::message_box(TITLE, message);
+}
+
+#[cfg(not(windows))]
+fn show_fatal(message: &str) {
+    eprintln!("error: {message}");
+}
+
+/// Keeps text lines readable on wide windows.
+fn column(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.set_max_width(ui.available_width().min(720.0));
+            add(ui);
+        });
+}

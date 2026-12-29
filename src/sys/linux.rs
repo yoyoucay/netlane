@@ -1,0 +1,376 @@
+use std::{
+    collections::HashSet,
+    fs, io,
+    mem::{size_of, zeroed},
+    net::{Ipv4Addr, SocketAddrV4},
+    os::fd::{AsRawFd, FromRawFd, OwnedFd},
+    path::{Path, PathBuf},
+    process::Command,
+    sync::atomic::{AtomicU16, Ordering},
+    time::{Duration, Instant},
+};
+
+use super::{Process, Reply};
+use crate::{
+    error::{Error, Result},
+    profile::NetMode,
+};
+
+const ICMP_ECHO_REPLY: u8 = 0;
+const ICMP_ECHO_REQUEST: u8 = 8;
+const ICMP_TIME_EXCEEDED: u8 = 11;
+static SEQUENCE: AtomicU16 = AtomicU16::new(1);
+
+pub fn echo(dst: Ipv4Addr, ttl: u8, timeout: Duration) -> Result<Reply> {
+    let (socket, raw) = open_icmp().map_err(Error::IcmpUnavailable)?;
+    let fail = |e| Error::Os("ICMP probe", e);
+    set_option(&socket, libc::IP_TTL, i32::from(ttl)).map_err(fail)?;
+    set_option(&socket, libc::IP_RECVERR, 1).map_err(fail)?;
+
+    let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
+    let packet = echo_request(std::process::id() as u16, sequence);
+    let address = libc::sockaddr_in {
+        sin_family: libc::AF_INET as u16,
+        sin_port: 0,
+        sin_addr: libc::in_addr {
+            s_addr: u32::from(dst).to_be(),
+        },
+        sin_zero: [0; 8],
+    };
+    let sent = Instant::now();
+    // SAFETY: both pointers reference live locals and the lengths match them.
+    let written = unsafe {
+        libc::sendto(
+            socket.as_raw_fd(),
+            packet.as_ptr().cast(),
+            packet.len(),
+            0,
+            (&raw const address).cast(),
+            size_of::<libc::sockaddr_in>() as u32,
+        )
+    };
+    if written < 0 {
+        let error = io::Error::last_os_error();
+        return match error.raw_os_error() {
+            Some(libc::ENETUNREACH | libc::EHOSTUNREACH | libc::ENETDOWN | libc::ENOBUFS) => {
+                Ok(Reply::Timeout)
+            }
+            _ => Err(fail(error)),
+        };
+    }
+
+    loop {
+        let Some(left) = timeout.checked_sub(sent.elapsed()) else {
+            return Ok(Reply::Timeout);
+        };
+        let mut poll = libc::pollfd {
+            fd: socket.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: `poll` is one valid pollfd.
+        if unsafe { libc::poll(&raw mut poll, 1, left.as_millis() as i32 + 1) } <= 0 {
+            continue;
+        }
+        let ms = sent.elapsed().as_secs_f64() * 1e3;
+        if poll.revents & libc::POLLERR != 0
+            && let Some(from) = read_error_queue(&socket, sequence)
+        {
+            return Ok(Reply::Hop { from, ms });
+        }
+        if poll.revents & libc::POLLIN != 0 && read_reply(&socket, raw, dst, sequence) {
+            return Ok(Reply::Echo { ms });
+        }
+    }
+}
+
+/// Unprivileged ping sockets depend on `net.ipv4.ping_group_range`; raw sockets need root.
+fn open_icmp() -> io::Result<(OwnedFd, bool)> {
+    let open = |kind| {
+        // SAFETY: plain syscall; a non-negative result is a descriptor we own.
+        unsafe {
+            let fd = libc::socket(
+                libc::AF_INET,
+                kind | libc::SOCK_CLOEXEC | libc::SOCK_NONBLOCK,
+                libc::IPPROTO_ICMP,
+            );
+            if fd < 0 {
+                Err(io::Error::last_os_error())
+            } else {
+                Ok(OwnedFd::from_raw_fd(fd))
+            }
+        }
+    };
+    open(libc::SOCK_DGRAM)
+        .map(|fd| (fd, false))
+        .or_else(|_| open(libc::SOCK_RAW).map(|fd| (fd, true)))
+}
+
+fn set_option(socket: &OwnedFd, option: i32, value: i32) -> io::Result<()> {
+    // SAFETY: `value` outlives the call and its size is passed.
+    let status = unsafe {
+        libc::setsockopt(
+            socket.as_raw_fd(),
+            libc::IPPROTO_IP,
+            option,
+            (&raw const value).cast(),
+            size_of::<i32>() as u32,
+        )
+    };
+    if status < 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
+fn echo_request(id: u16, sequence: u16) -> [u8; 32] {
+    let mut packet = [0u8; 32];
+    packet[0] = ICMP_ECHO_REQUEST;
+    packet[4..6].copy_from_slice(&id.to_be_bytes());
+    packet[6..8].copy_from_slice(&sequence.to_be_bytes());
+    let mut sum: u32 = packet
+        .chunks(2)
+        .map(|pair| u32::from(u16::from_be_bytes([pair[0], pair[1]])))
+        .sum();
+    while sum > 0xffff {
+        sum = (sum & 0xffff) + (sum >> 16);
+    }
+    packet[2..4].copy_from_slice(&(!(sum as u16)).to_be_bytes());
+    packet
+}
+
+/// Raw sockets see every ICMP packet on the machine, so replies are matched by source and sequence.
+fn read_reply(socket: &OwnedFd, raw: bool, dst: Ipv4Addr, sequence: u16) -> bool {
+    let mut buffer = [0u8; 1500];
+    // SAFETY: the buffer is writable for its full length.
+    let read = unsafe {
+        libc::recv(
+            socket.as_raw_fd(),
+            buffer.as_mut_ptr().cast(),
+            buffer.len(),
+            0,
+        )
+    };
+    let Ok(read) = usize::try_from(read) else {
+        return false;
+    };
+    let mut packet = &buffer[..read];
+    if raw {
+        let header = packet.first().map_or(0, |b| usize::from(b & 0x0f) * 4);
+        if header < 20 || packet.len() < header || packet[12..16] != dst.octets() {
+            return false;
+        }
+        packet = &packet[header..];
+    }
+    packet.len() >= 8 && packet[0] == ICMP_ECHO_REPLY && packet[6..8] == sequence.to_be_bytes()
+}
+
+fn read_error_queue(socket: &OwnedFd, sequence: u16) -> Option<Ipv4Addr> {
+    let mut data = [0u8; 64];
+    let mut control = [0u64; 64];
+    let mut iov = libc::iovec {
+        iov_base: data.as_mut_ptr().cast(),
+        iov_len: data.len(),
+    };
+    // SAFETY: the message points at live, correctly sized buffers. The control buffer is
+    // 8-byte aligned, and an extended error is followed by the offender's sockaddr_in.
+    unsafe {
+        let mut message: libc::msghdr = zeroed();
+        message.msg_iov = &raw mut iov;
+        message.msg_iovlen = 1;
+        message.msg_control = control.as_mut_ptr().cast();
+        message.msg_controllen = size_of::<[u64; 64]>();
+        let read = libc::recvmsg(socket.as_raw_fd(), &raw mut message, libc::MSG_ERRQUEUE);
+        if read < 8 || data[6..8] != sequence.to_be_bytes() {
+            return None;
+        }
+        let mut header = libc::CMSG_FIRSTHDR(&raw const message);
+        while !header.is_null() {
+            if (*header).cmsg_level == libc::IPPROTO_IP && (*header).cmsg_type == libc::IP_RECVERR {
+                let error = libc::CMSG_DATA(header).cast::<libc::sock_extended_err>();
+                if (*error).ee_origin == libc::SO_EE_ORIGIN_ICMP
+                    && (*error).ee_type == ICMP_TIME_EXCEEDED
+                {
+                    let offender = error.add(1).cast::<libc::sockaddr_in>();
+                    return Some(Ipv4Addr::from(u32::from_be((*offender).sin_addr.s_addr)));
+                }
+            }
+            header = libc::CMSG_NXTHDR(&raw const message, header);
+        }
+    }
+    None
+}
+
+pub fn find_processes(names: &[String]) -> Result<Vec<Process>> {
+    let entries = fs::read_dir("/proc").map_err(Error::file("read", "/proc"))?;
+    Ok(entries
+        .flatten()
+        .filter_map(|entry| {
+            let pid: u32 = entry.file_name().to_str()?.parse().ok()?;
+            let root = entry.path();
+            let file_name = program_name(&root)?;
+            let name = names.iter().find(|n| n.eq_ignore_ascii_case(&file_name))?;
+            let exe_dir = fs::read_link(root.join("exe"))
+                .ok()
+                .and_then(|p| p.parent().map(Path::to_path_buf));
+            Some(Process {
+                pid,
+                name: name.clone(),
+                dirs: fs::read_link(root.join("cwd"))
+                    .ok()
+                    .into_iter()
+                    .chain(exe_dir)
+                    .collect(),
+            })
+        })
+        .collect())
+}
+
+pub fn tcp_endpoints(pids: &[u32]) -> Result<Vec<SocketAddrV4>> {
+    let inodes: HashSet<u64> = pids
+        .iter()
+        .filter_map(|pid| fs::read_dir(format!("/proc/{pid}/fd")).ok())
+        .flat_map(|dir| dir.flatten())
+        .filter_map(|fd| {
+            let link = fs::read_link(fd.path()).ok()?;
+            link.to_str()?
+                .strip_prefix("socket:[")?
+                .strip_suffix(']')?
+                .parse()
+                .ok()
+        })
+        .collect();
+    let table =
+        fs::read_to_string("/proc/net/tcp").map_err(Error::file("read", "/proc/net/tcp"))?;
+    Ok(table
+        .lines()
+        .skip(1)
+        .filter_map(|line| parse_tcp_row(line, &inodes))
+        .collect())
+}
+
+fn parse_tcp_row(line: &str, inodes: &HashSet<u64>) -> Option<SocketAddrV4> {
+    const ESTABLISHED: &str = "01";
+    let columns: Vec<&str> = line.split_whitespace().collect();
+    if *columns.get(3)? != ESTABLISHED || !inodes.contains(&columns.get(9)?.parse().ok()?) {
+        return None;
+    }
+    let (address, port) = columns[2].split_once(':')?;
+    // The kernel prints the address as a native-endian integer holding network-order bytes.
+    let address = u32::from_be(u32::from_str_radix(address, 16).ok()?);
+    Some(SocketAddrV4::new(
+        Ipv4Addr::from(address),
+        u16::from_str_radix(port, 16).ok()?,
+    ))
+}
+
+/// Rust ignores SIGPIPE, which turns `netlane ... | head` into a panic.
+pub fn init() {
+    // SAFETY: resets one signal to its default before any thread starts.
+    unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
+}
+
+pub fn is_elevated() -> bool {
+    // SAFETY: no arguments, cannot fail.
+    unsafe { libc::geteuid() == 0 }
+}
+
+pub fn command(program: &str) -> Command {
+    Command::new(program)
+}
+
+pub(super) fn spawn_elevated(program: &Path, args: &[String]) -> Result<i32> {
+    const DECLINED: [i32; 2] = [126, 127];
+    let status = Command::new("pkexec")
+        .arg(program)
+        .args(args)
+        .status()
+        .map_err(|e| Error::Os("pkexec", e))?;
+    match status.code() {
+        Some(code) if DECLINED.contains(&code) => Err(Error::ElevationDeclined),
+        code => Ok(code.unwrap_or(1)),
+    }
+}
+
+/// Names of running programs that have a file on disk, for pickers.
+pub fn process_names() -> Result<Vec<String>> {
+    let entries = fs::read_dir("/proc").map_err(Error::file("read", "/proc"))?;
+    Ok(entries
+        .flatten()
+        .filter_map(|entry| program_name(&entry.path()))
+        .collect())
+}
+
+/// Proton passes the Windows path as argv[0], while /proc/<pid>/exe points at wine.
+fn program_name(process: &Path) -> Option<String> {
+    let command = fs::read(process.join("cmdline")).ok()?;
+    let first = String::from_utf8_lossy(command.split(|&b| b == 0).next()?).into_owned();
+    let name = first.rsplit(['/', '\\']).next()?;
+    (!name.is_empty()).then(|| name.to_owned())
+}
+
+pub fn state_dir() -> PathBuf {
+    "/var/lib/netlane".into()
+}
+
+pub fn owns_console() -> bool {
+    false
+}
+
+pub fn net_mode_path(mode: &NetMode) -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let prefix = format!(
+        "steamapps/compatdata/{}/pfx/drive_c/users/steamuser/Documents",
+        mode.steam_app_id?
+    );
+    [".local/share/Steam", ".steam/steam"]
+        .into_iter()
+        .map(|root| home.join(root).join(&prefix).join(&mode.documents_path))
+        .find(|path| path.is_file())
+}
+
+pub fn default_interface() -> Result<String> {
+    let table =
+        fs::read_to_string("/proc/net/route").map_err(Error::file("read", "/proc/net/route"))?;
+    table
+        .lines()
+        .skip(1)
+        .find_map(|line| {
+            let mut columns = line.split_whitespace();
+            let interface = columns.next()?;
+            (columns.next()? == "00000000").then(|| interface.to_owned())
+        })
+        .ok_or(Error::NothingToTune("no default route"))
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_established_rows_of_owned_sockets_only() {
+        let row = |state: &str, inode: u64| {
+            format!(
+                "0: 0100007F:1F90 0102000A:17E0 {state} 00000000:00000000 00:00000000 00000000 0 0 {inode} 1"
+            )
+        };
+        let inodes = HashSet::from([42]);
+        assert_eq!(
+            parse_tcp_row(&row("01", 42), &inodes),
+            Some("10.0.2.1:6112".parse().unwrap())
+        );
+        assert_eq!(parse_tcp_row(&row("06", 42), &inodes), None);
+        assert_eq!(parse_tcp_row(&row("01", 7), &inodes), None);
+    }
+
+    #[test]
+    fn echo_request_checksum_validates() {
+        let packet = echo_request(0xbeef, 0x1234);
+        let sum: u32 = packet
+            .chunks(2)
+            .map(|p| u32::from(u16::from_be_bytes([p[0], p[1]])))
+            .sum();
+        assert_eq!((sum & 0xffff) + (sum >> 16), 0xffff);
+    }
+}

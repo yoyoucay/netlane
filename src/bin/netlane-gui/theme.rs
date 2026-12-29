@@ -1,0 +1,178 @@
+use std::sync::Arc;
+
+use eframe::egui::{
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Pos2, Shape,
+    Stroke, TextStyle, Vec2, Visuals,
+};
+use netlane::analysis::Segment;
+
+pub const BACKGROUND: Color32 = Color32::from_rgb(0x12, 0x21, 0x2a);
+pub const SURFACE: Color32 = Color32::from_rgb(0x18, 0x2a, 0x33);
+pub const RAISED: Color32 = Color32::from_rgb(0x24, 0x3b, 0x47);
+pub const LINE: Color32 = Color32::from_rgb(0x3d, 0x5a, 0x68);
+pub const TEXT: Color32 = Color32::from_rgb(0xe6, 0xee, 0xf0);
+pub const MUTED: Color32 = Color32::from_rgb(0xa3, 0xb7, 0xbf);
+
+pub const SMALL: f32 = 13.0;
+pub const BODY: f32 = 15.0;
+pub const SECTION: f32 = 18.0;
+pub const HEADLINE: f32 = 26.0;
+
+const STRONG_FAMILY: &str = "strong";
+
+/// Validated as distinguishable for colour-blind viewers on `SURFACE`. Shapes repeat the meaning.
+pub fn color(segment: Segment) -> Color32 {
+    match segment {
+        Segment::Lan => Color32::from_rgb(0xc9, 0x85, 0x00),
+        Segment::Isp => Color32::from_rgb(0xd5, 0x51, 0x81),
+        Segment::Remote => Color32::from_rgb(0x39, 0x87, 0xe5),
+    }
+}
+
+pub fn name(segment: Segment) -> &'static str {
+    match segment {
+        Segment::Lan => "Local network",
+        Segment::Isp => "ISP line",
+        Segment::Remote => "Beyond ISP",
+    }
+}
+
+pub fn marker(segment: Segment, center: Pos2, radius: f32) -> Shape {
+    let fill = color(segment);
+    let ring = Stroke::new(2.0, SURFACE);
+    match segment {
+        Segment::Lan => Shape::Circle(egui::epaint::CircleShape {
+            center,
+            radius,
+            fill,
+            stroke: ring,
+        }),
+        Segment::Isp => {
+            let r = radius * 0.9;
+            Shape::convex_polygon(
+                vec![
+                    center + Vec2::new(-r, -r),
+                    center + Vec2::new(r, -r),
+                    center + Vec2::new(r, r),
+                    center + Vec2::new(-r, r),
+                ],
+                fill,
+                ring,
+            )
+        }
+        Segment::Remote => Shape::convex_polygon(
+            vec![
+                center + Vec2::new(0.0, -radius * 1.2),
+                center + Vec2::new(radius * 1.1, radius * 0.8),
+                center + Vec2::new(-radius * 1.1, radius * 0.8),
+            ],
+            fill,
+            ring,
+        ),
+    }
+}
+
+pub fn strong(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name(STRONG_FAMILY.into()))
+}
+
+pub fn regular(size: f32) -> FontId {
+    FontId::proportional(size)
+}
+
+pub fn install(ctx: &egui::Context) {
+    let mut fonts = FontDefinitions::default();
+    for (key, bytes) in [
+        (
+            "overpass",
+            &include_bytes!("../../../assets/Overpass-Regular.ttf")[..],
+        ),
+        (
+            "overpass-strong",
+            &include_bytes!("../../../assets/Overpass-SemiBold.ttf")[..],
+        ),
+    ] {
+        fonts
+            .font_data
+            .insert(key.into(), Arc::new(FontData::from_static(bytes)));
+    }
+    let fallback = fonts
+        .families
+        .get(&FontFamily::Proportional)
+        .cloned()
+        .unwrap_or_default();
+    let with_fallback = |first: &str| {
+        let mut list = vec![first.to_owned()];
+        list.extend(fallback.iter().cloned());
+        list
+    };
+    fonts
+        .families
+        .insert(FontFamily::Proportional, with_fallback("overpass"));
+    fonts.families.insert(
+        FontFamily::Name(STRONG_FAMILY.into()),
+        with_fallback("overpass-strong"),
+    );
+    ctx.set_fonts(fonts);
+
+    ctx.set_theme(egui::Theme::Dark);
+    ctx.all_styles_mut(|style| {
+        style.text_styles = [
+            (TextStyle::Small, regular(SMALL)),
+            (TextStyle::Body, regular(BODY)),
+            (TextStyle::Button, regular(BODY)),
+            (TextStyle::Heading, strong(SECTION)),
+            (TextStyle::Monospace, FontId::monospace(SMALL)),
+        ]
+        .into();
+        style.spacing.item_spacing = Vec2::new(10.0, 8.0);
+        style.spacing.button_padding = Vec2::new(12.0, 6.0);
+        style.spacing.interact_size.y = 30.0;
+        style.visuals = visuals();
+    });
+}
+
+fn visuals() -> Visuals {
+    let mut visuals = Visuals::dark();
+    visuals.panel_fill = BACKGROUND;
+    visuals.window_fill = RAISED;
+    visuals.window_stroke = Stroke::new(1.0, LINE);
+    visuals.extreme_bg_color = SURFACE;
+    visuals.faint_bg_color = SURFACE;
+    visuals.override_text_color = Some(TEXT);
+    visuals.weak_text_color = Some(MUTED);
+    visuals.selection.bg_fill = LINE;
+    visuals.selection.stroke = Stroke::new(2.0, TEXT);
+    let corner = CornerRadius::same(4);
+    let widgets = &mut visuals.widgets;
+    for (state, fill, edge) in [
+        (&mut widgets.noninteractive, BACKGROUND, LINE),
+        (&mut widgets.inactive, RAISED, LINE),
+        (&mut widgets.hovered, LINE, MUTED),
+        (&mut widgets.active, LINE, TEXT),
+        (&mut widgets.open, RAISED, MUTED),
+    ] {
+        state.bg_fill = fill;
+        state.weak_bg_fill = fill;
+        state.bg_stroke = Stroke::new(1.0, edge);
+        state.corner_radius = corner;
+    }
+    visuals
+}
+
+pub fn primary(text: &str) -> egui::Button<'_> {
+    egui::Button::new(
+        egui::RichText::new(text)
+            .font(strong(BODY))
+            .color(BACKGROUND),
+    )
+    .fill(TEXT)
+}
+
+pub fn muted(ui: &mut egui::Ui, text: impl Into<String>) {
+    ui.add(egui::Label::new(egui::RichText::new(text).color(MUTED)).wrap());
+}
+
+pub fn heading(ui: &mut egui::Ui, text: &str, size: f32) {
+    ui.add(egui::Label::new(egui::RichText::new(text).font(strong(size))).wrap());
+}

@@ -1,0 +1,200 @@
+use std::collections::VecDeque;
+
+use chrono::{DateTime, Duration, Local};
+use eframe::egui::{self, Align, Layout, RichText};
+use netlane::{
+    analysis::{Analyzer, Segment, Spike, Tick, ms},
+    monitor::{Event, spike_size},
+    path::NetPath,
+    target::Target,
+};
+
+use crate::{chart, route, theme};
+
+const KEEP: usize = 1300;
+const SPIKE_LIST_WIDTH: f32 = 280.0;
+
+#[derive(Clone, Copy)]
+pub struct Sample {
+    pub at: DateTime<Local>,
+    pub tick: Tick,
+    pub spike: Option<Spike>,
+    /// Changes with every new server, so the chart does not join unrelated measurements.
+    pub route: usize,
+}
+
+#[derive(Default)]
+pub struct Live {
+    analyzer: Analyzer,
+    samples: VecDeque<Sample>,
+    spikes: VecDeque<(DateTime<Local>, Spike)>,
+    server: Option<(Target, NetPath)>,
+    route: usize,
+    totals: [usize; 3],
+    notice: Option<String>,
+    long_range: bool,
+}
+
+impl Live {
+    pub fn stop_with(&mut self, error: String) {
+        self.notice = Some(error);
+    }
+
+    pub fn handle(&mut self, event: Event) {
+        match event {
+            Event::Path(target, path) => {
+                // Figures describe the current server only. Spike counts cover the session.
+                self.analyzer = Analyzer::default();
+                self.server = Some((target, path));
+                self.route += 1;
+                self.notice = None;
+            }
+            Event::Tick(at, tick) => {
+                let spike = self.analyzer.push(tick);
+                self.samples.push_back(Sample {
+                    at,
+                    tick,
+                    spike,
+                    route: self.route,
+                });
+                if self.samples.len() > KEEP {
+                    self.samples.pop_front();
+                }
+                if let Some(spike) = spike {
+                    self.totals[spike.cause as usize] += 1;
+                    self.spikes.push_front((at, spike));
+                    self.spikes.truncate(KEEP);
+                }
+            }
+            Event::Notice(text) => self.notice = Some(text),
+            Event::Fatal(error) => self.notice = Some(error.to_string()),
+        }
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui, testing: bool) {
+        let recent = self.recent_spikes();
+        theme::heading(ui, &self.headline(recent, testing), theme::HEADLINE);
+        let detail = match (&self.notice, &self.server) {
+            (Some(notice), _) => notice.clone(),
+            (None, Some((target, _))) => target.to_string(),
+            (None, None) => String::new(),
+        };
+        theme::muted(ui, detail);
+        ui.add_space(10.0);
+
+        let path = self.server.as_ref().map(|(_, path)| path);
+        let on_game = self
+            .server
+            .as_ref()
+            .is_some_and(|(t, _)| t.is_game_server());
+        route::show(ui, &self.analyzer, path, on_game, recent, self.totals);
+        ui.add_space(14.0);
+
+        let height = ui.available_height();
+        ui.horizontal_top(|ui| {
+            let chart_width = (ui.available_width() - SPIKE_LIST_WIDTH - 24.0).max(300.0);
+            ui.allocate_ui_with_layout(
+                egui::vec2(chart_width, height),
+                Layout::top_down(Align::Min),
+                |ui| self.history(ui),
+            );
+            ui.add_space(14.0);
+            ui.allocate_ui_with_layout(
+                egui::vec2(SPIKE_LIST_WIDTH, height),
+                Layout::top_down(Align::Min),
+                |ui| self.spike_list(ui),
+            );
+        });
+    }
+
+    fn recent_spikes(&self) -> [usize; 3] {
+        let since = Local::now() - Duration::minutes(1);
+        let mut counts = [0; 3];
+        for (_, spike) in self.spikes.iter().take_while(|(at, _)| *at >= since) {
+            counts[spike.cause as usize] += 1;
+        }
+        counts
+    }
+
+    fn headline(&self, recent: [usize; 3], testing: bool) -> String {
+        if testing {
+            return "Paused while the test runs".into();
+        }
+        let Some((target, path)) = &self.server else {
+            return match self.notice {
+                Some(_) => "Cannot measure yet".into(),
+                None => "Finding the server".into(),
+            };
+        };
+        let worst = Segment::ALL
+            .into_iter()
+            .max_by_key(|&s| (recent[s as usize], std::cmp::Reverse(s as usize)))
+            .filter(|&s| recent[s as usize] > 0);
+        match (worst, self.analyzer.summary(Segment::Remote)) {
+            (Some(segment), _) => {
+                let count = recent[segment as usize];
+                let place = match segment {
+                    Segment::Lan => "from your local network",
+                    Segment::Isp => "from your ISP line",
+                    Segment::Remote => "beyond your ISP",
+                };
+                let noun = if count == 1 { "spike" } else { "spikes" };
+                format!("{count} lag {noun} {place} in the last minute")
+            }
+            (None, _) if !target.is_game_server() => "Waiting for the game".into(),
+            (None, Some(_)) if !path.reached => "Steady up to the last hop that answers".into(),
+            (None, Some(summary)) => format!("Steady at {}", ms(summary.median)),
+            (None, None) => "Measuring".into(),
+        }
+    }
+
+    fn history(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            theme::heading(ui, "Latency", theme::SECTION);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                ui.selectable_value(&mut self.long_range, true, "10 min");
+                ui.selectable_value(&mut self.long_range, false, "2 min");
+            });
+        });
+        let span = Duration::minutes(if self.long_range { 10 } else { 2 });
+        chart::show(ui, &self.samples, span);
+    }
+
+    fn spike_list(&self, ui: &mut egui::Ui) {
+        ui.horizontal(|ui| {
+            theme::heading(ui, "Spikes", theme::SECTION);
+        });
+        if self.spikes.is_empty() {
+            theme::muted(ui, "None yet. Keep this open while you play.");
+            return;
+        }
+        let row_height = 40.0;
+        egui::ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .show_rows(ui, row_height, self.spikes.len(), |ui, rows| {
+                for (at, spike) in rows.filter_map(|i| self.spikes.get(i)) {
+                    ui.horizontal(|ui| {
+                        let (rect, _) = ui.allocate_exact_size(
+                            egui::vec2(14.0, row_height),
+                            egui::Sense::hover(),
+                        );
+                        ui.painter()
+                            .add(theme::marker(spike.cause, rect.center(), 6.0));
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 0.0;
+                            ui.label(spike_size(*spike));
+                            ui.label(
+                                RichText::new(format!(
+                                    "{}  {}",
+                                    at.format("%H:%M:%S"),
+                                    theme::name(spike.cause)
+                                ))
+                                .small()
+                                .color(theme::MUTED),
+                            );
+                        });
+                    });
+                }
+            });
+    }
+}
