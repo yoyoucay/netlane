@@ -3,8 +3,10 @@
 mod app;
 mod chart;
 mod fix;
+mod icons;
 mod live;
 mod route;
+mod servers;
 mod test;
 mod theme;
 
@@ -22,6 +24,7 @@ fn main() -> ExitCode {
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_title(TITLE)
+            .with_icon(icon())
             .with_inner_size([1040.0, 700.0])
             .with_min_inner_size([760.0, 520.0]),
         ..Default::default()
@@ -40,6 +43,15 @@ fn main() -> ExitCode {
             show_fatal(&error.to_string());
             ExitCode::FAILURE
         }
+    }
+}
+
+/// Raw 64x64 RGBA pixels, so no image decoder is needed.
+fn icon() -> egui::IconData {
+    egui::IconData {
+        rgba: include_bytes!("../../../assets/icon.rgba").to_vec(),
+        width: 64,
+        height: 64,
     }
 }
 

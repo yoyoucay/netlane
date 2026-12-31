@@ -4,7 +4,7 @@ use eframe::egui::{
     self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Pos2, Shape,
     Stroke, TextStyle, Vec2, Visuals,
 };
-use netlane::analysis::Segment;
+use netlane::{analysis::Segment, verdict::Quality};
 
 pub const BACKGROUND: Color32 = Color32::from_rgb(0x12, 0x21, 0x2a);
 pub const SURFACE: Color32 = Color32::from_rgb(0x18, 0x2a, 0x33);
@@ -26,6 +26,15 @@ pub fn color(segment: Segment) -> Color32 {
         Segment::Lan => Color32::from_rgb(0xc9, 0x85, 0x00),
         Segment::Isp => Color32::from_rgb(0xd5, 0x51, 0x81),
         Segment::Remote => Color32::from_rgb(0x39, 0x87, 0xe5),
+    }
+}
+
+/// Always shown next to the word or the height of the line, never as the only sign.
+pub fn quality(quality: Quality) -> Color32 {
+    match quality {
+        Quality::Good => Color32::from_rgb(0x5f, 0xc4, 0x8f),
+        Quality::Slow => Color32::from_rgb(0xf0, 0xcf, 0x5a),
+        Quality::Bad => Color32::from_rgb(0xff, 0x7a, 0x66),
     }
 }
 

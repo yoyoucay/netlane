@@ -8,7 +8,7 @@ netlane finds where game lag comes from and applies reversible network tuning. R
 2. Run `./init.sh`. If it fails before you changed anything, fix that first, in its own commit.
 3. Take one task: the one you were given, or one `todo` from `feature_list.json`.
 4. Change only what that task needs. Write other finds under "Next" in `progress.md`.
-5. Run `./init.sh`. For changes to the window, also open it and look: `cargo run --bin netlane-gui`.
+5. Run `./init.sh` and the scenarios in `docs/testing.md` that the change touches. Update their results there. For changes to the window, also open it and look: `cargo run --bin netlane-gui`.
 6. Commit as described below.
 7. Update `feature_list.json` and `progress.md` when the state changed.
 
@@ -33,6 +33,7 @@ git config --local commit.gpgsign false
 
 - netlane reads process names, window titles, the TCP table and log files. Never read game memory, inject code or change packets: anti-cheat systems ban players for that.
 - Every system change is a `tune::Change` with a working `revert`, and is in the journal before it is applied.
+- The exception are settings that Windows drops together with the program, such as game mode. They need a guard type whose `Drop` undoes them.
 - Names that reach PowerShell pass `profile::check_executable`. Journal entries pass `Change::is_ours`.
 - System calls live in `src/sys`. A function used by shared code exists in both `linux.rs` and `windows.rs`.
 - `src/cli` and `src/bin/netlane-gui` only show results. Measuring and judging belong in the engine.

@@ -22,7 +22,7 @@ const REDISCOVER: Duration = Duration::from_secs(5);
 
 pub enum Source {
     Fixed(Target),
-    Game(Profile),
+    Game(Box<Profile>),
 }
 
 pub enum Event {

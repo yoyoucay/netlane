@@ -4,9 +4,46 @@ name = "Path of Exile 2"
 processes = ["PathOfExileSteam.exe", "PathOfExile.exe", "PathOfExileEGS.exe"]
 log_file = "logs/Client.txt"
 log_marker = "Connecting to instance server at "
+servers = "poe"
+server_setting = "Choose it as gateway on the login screen."
 
 [game.net_mode]
 documents_path = "My Games/Path of Exile 2/poe2_production_Config.ini"
 steam_app_id = 2694490
 key = "networking_type"
 values = ["auto", "lockstep", "predictive"]
+
+[[game]]
+id = "cs2"
+name = "Counter-Strike 2"
+processes = ["cs2.exe", "cs2"]
+servers = "valve"
+server_setting = "The game picks the server itself. A lower maximum matchmaking ping in its settings keeps you on near ones."
+
+[[game]]
+id = "dota2"
+name = "Dota 2"
+processes = ["dota2.exe", "dota2"]
+servers = "valve"
+server_setting = "Choose the region nearest to it before you search for a match."
+
+[[game]]
+id = "tf2"
+name = "Team Fortress 2"
+processes = ["tf_win64.exe", "tf.exe", "tf_linux64"]
+servers = "valve"
+server_setting = "The game picks the server itself. A lower ping limit in its matchmaking settings keeps you on near ones."
+
+[[game]]
+id = "deadlock"
+name = "Deadlock"
+processes = ["deadlock.exe", "project8.exe"]
+servers = "valve"
+server_setting = "Choose the region nearest to it before you search for a match."
+
+[[game]]
+id = "fortnite"
+name = "Fortnite"
+processes = ["FortniteClient-Win64-Shipping.exe"]
+servers = "fortnite"
+server_setting = "Choose the region under Settings, Game, Language and Region."

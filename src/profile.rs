@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     error::{Error, Result},
+    servers,
     sys::{self, write_atomic},
 };
 
@@ -22,6 +23,10 @@ pub struct Profile {
     pub log_file: Option<String>,
     /// Text in the log directly before `ip:port`.
     pub log_marker: Option<String>,
+    /// Name of a list in `profiles/servers.toml`.
+    pub servers: Option<String>,
+    /// Tells the player how to use the nearest server in this game.
+    pub server_setting: Option<String>,
     pub net_mode: Option<NetMode>,
 }
 
@@ -54,6 +59,8 @@ impl Profile {
             processes,
             log_file: None,
             log_marker: None,
+            servers: None,
+            server_setting: None,
             net_mode: None,
         };
         profile.validate()?;
@@ -69,6 +76,9 @@ impl Profile {
         }
         if self.log_file.is_some() != self.log_marker.is_some() {
             return Err(self.invalid("log_file and log_marker must be set together"));
+        }
+        if self.servers.as_ref().is_some_and(|s| !servers::is_known(s)) {
+            return Err(self.invalid("servers names a list that netlane does not have"));
         }
         self.processes.iter().try_for_each(|p| check_executable(p))
     }

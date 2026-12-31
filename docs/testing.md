@@ -1,0 +1,59 @@
+# End-to-end tests
+
+Each scenario follows what a player does, from start to result. Command line scenarios run by themselves with `cargo test`. Window scenarios are done by hand. None of C1 to C7 changes a setting of the machine.
+
+## Command line
+
+Code: `tests/cli.rs`.
+
+| Id | Scenario | Expected |
+|---|---|---|
+| C1 | Add a game that is open, list games, add it again, remove it | Listed as running. The second add is refused. Gone after removal |
+| C2 | Enter a harmful program name, an unknown game, a game without server list | Exit code 2 and a message that says what is wrong |
+| C3 | Start with a broken game list | Exit code 2 and the path of the file |
+| C4 | Test a steady connection | "Network path is clean" |
+| C5 | Record to a CSV file, then again to the same file | Samples in the file. The second run refuses to overwrite |
+| C6 | Change the network mode of a game | Only that value changes, the original is kept, unknown values are refused |
+| C7 | Show the tuning plan on Windows | Names each change, changes nothing, refuses to limit the game itself |
+
+## Window
+
+| Id | Scenario | Steps | Expected |
+|---|---|---|---|
+| W1 | First start with a game open | Open a game from Steam, then netlane | The game is selected. Live shows the ping |
+| W2 | Start without a game | Open netlane | "Waiting for the game" and a hint where to pick one |
+| W3 | Keep a game | Pick a program from the list, "Add to my games", close and open netlane | It is under "Games netlane knows" and still selected |
+| W4 | Remove a game | "Remove from my games" | Gone from the list, still being measured |
+| W5 | Find the nearest server | Servers, "Find nearest", "Watch" | List sorted by ping. Live measures the chosen server |
+| W6 | Game without server list | Pick such a game, open Servers | Says that there is none, and what to do instead |
+| W7 | Run a test twice | Test, "Run test", then "Run test again" | A verdict, then a comparison with the first run |
+| W8 | Cancel a test | "Run test", "Cancel" | Back to the start. Live measures again |
+| W9 | Game mode | Optimize, tick "Keep Wi-Fi quiet while I play", open and close the game | "Ready", then "Active" on Wi-Fi or "Not needed" on cable, then "Ready" |
+| W10 | Find uploading programs | Optimize, "Find uploading programs" with OneDrive or Steam open | They are added with a limit of 2 Mbit/s |
+| W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Tuning is active" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
+| W12 | Refuse the administrator question | "Apply changes", then "No" | "Not applied. Your settings are as they were." |
+| W13 | Return from a watched server | After W5, "Back to automatic" | The address is gone. Live follows the game again |
+
+W9 to W12 need Windows. W11 changes the machine until it is undone.
+
+## Results
+
+Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under Wine 9.0. Games were stand-in programs. The container blocks pings to the internet. Real Windows was run by the owner on 2026-12-31 with the packaged zip and Path of Exile 2 selected.
+
+| Id | Linux | Wine | Real Windows |
+|---|---|---|---|
+| C1 to C6 | Passed | Passed | Not run |
+| C7 | Windows only | Passed | Not run |
+| W1, W2, W3, W4, W6 | Passed | Not run | Not run |
+| W5 | Passed with local addresses in place of the real servers | Not run | Singapore chosen and measured at 4 ms. The sorted list itself was not recorded |
+| W7 | Passed | Not run | First run gave a verdict, 0.0% lost over 120 samples. Second run not recorded |
+| W8 | Passed | Not run | Not run |
+| W9 | Windows only | Passed for "Ready" and "Not needed". Wine has no Wi-Fi, so "Active" was not seen | Not run |
+| W10 | Windows only | Passed | Not run |
+| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Tuning is active" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
+| W12 | Windows only | Not possible, Wine has no administrator question | Not run |
+| W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
+
+In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
+
+Open before a public release: C1 to C7 and the other window scenarios on real Windows, W9 on Wi-Fi. The owner's PC is on cable.

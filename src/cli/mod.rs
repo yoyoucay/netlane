@@ -6,11 +6,12 @@ use std::{io, path::PathBuf, process::ExitCode, sync::atomic::AtomicBool, time::
 use clap::{Args, Parser, Subcommand};
 
 use crate::{
+    analysis::ms,
     diagnose,
     error::Result,
     monitor, netmode,
     profile::{self, Profile},
-    sys,
+    servers, sys,
     target::Target,
     tune,
 };
@@ -84,6 +85,8 @@ enum Action {
         #[arg(long)]
         config: Option<PathBuf>,
     },
+    /// Ping the game's listed server locations and show the nearest
+    Servers,
     /// List known games and the programs open now
     Games,
     /// Add a game to your list, e.g. netlane add cs2.exe "Counter-Strike 2"
@@ -214,7 +217,7 @@ fn run(cli: Cli) -> Result<()> {
         Action::Monitor(args) => {
             let source = match args.target {
                 Some(host) => monitor::Source::Fixed(Target::manual(&host)?),
-                None => monitor::Source::Game(cli.game.profile()?),
+                None => monitor::Source::Game(Box::new(cli.game.profile()?)),
             };
             let options = live::Options {
                 interval: Duration::from_millis(args.interval),
@@ -286,6 +289,19 @@ fn run(cli: Cli) -> Result<()> {
             }
             Ok(())
         }
+        Action::Servers => {
+            let profile = cli.game.profile()?;
+            let locations = servers::nearest(&profile)?;
+            println!("{} servers, nearest first", profile.name);
+            for location in locations {
+                let time = location.ms.map_or_else(|| "no answer".into(), ms);
+                println!("  {:<34} {time:<10} {}", location.name, location.address);
+            }
+            if let Some(setting) = &profile.server_setting {
+                println!("\n{setting}");
+            }
+            Ok(())
+        }
         Action::Games => {
             let games = profile::load(cli.game.profiles.as_deref())?;
             let running = profile::running(&games)?;
@@ -305,7 +321,8 @@ fn run(cli: Cli) -> Result<()> {
             }
             println!("\nOpen now (add one with: netlane add PROGRAM \"NAME\")");
             for program in sys::open_programs()? {
-                println!("  {:<34} {}", program.exe, program.title);
+                let mark = if program.is_game { "  game" } else { "" };
+                println!("  {:<34} {}{mark}", program.exe, program.title);
             }
             Ok(())
         }

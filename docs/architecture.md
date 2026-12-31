@@ -9,12 +9,14 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/profile.rs` | Known games: built-in, saved by the user, or from `--profiles` |
 | `src/discover.rs` | Finds the server a running game is connected to |
 | `src/target.rs` | What to measure: the game server, a given host, or 1.1.1.1 |
+| `src/servers.rs` | Pings the published server locations of a game, nearest first |
 | `src/path.rs` | Traces the route and probes the end of each segment |
 | `src/analysis.rs` | Finds spikes and names the segment that caused each one |
 | `src/monitor.rs` | Background threads for live measuring |
 | `src/load.rs` | Fills the line with transfers for the busy-line test |
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
+| `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
 | `src/tune.rs` | Plans, applies and undoes system changes |
 | `src/netmode.rs` | Reads and writes the network mode in a game's config file |
 | `src/sys/` | System calls, one file per operating system |
@@ -62,9 +64,14 @@ The limits for findings are constants at the top of `src/verdict.rs`.
 
 On Windows, programs without administrator rights can write to ProgramData. A planted journal could otherwise make an elevated `restore` run foreign commands, so `Change::is_ours` accepts only the keys and names that netlane writes. Program names pass `check_executable` because they end up in a PowerShell command.
 
+## Game mode
+
+`GameMode` runs one thread that checks every 5 s whether the game is open. While it is, `sys::QuietWifi` holds a session with the Windows WLAN service in which background scans are off and streaming mode is on. Windows keeps both per session: other programs are not affected, and a crash of netlane ends them. That is why this needs no journal. A reconnect of the Wi-Fi resets both, so every check sets them again.
+
 ## How to extend
 
 - **A game:** add a `[[game]]` block to `profiles/builtin.toml`. Fields are in the README under "Other games". `net_mode` describes a setting in the game's own config file.
+- **A server list:** add it to `tools/update-servers.py` with its source, run the script, and name the list as `servers` in the game's profile. Only use addresses the publisher stands behind.
 - **A system call:** add it to `src/sys/windows.rs` and `src/sys/linux.rs` with the same signature.
 - **A tuning option:** add a `Change` variant with `describe`, `apply`, `revert` and a rule in `is_ours`.
 - **A finding:** add a `verdict::Kind` with title and advice, and a test in `verdict.rs`.

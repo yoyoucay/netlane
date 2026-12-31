@@ -2,7 +2,10 @@ use std::collections::VecDeque;
 
 use chrono::{DateTime, Duration, Local};
 use eframe::egui::{self, Align2, Pos2, Rect, Sense, Shape, Stroke, vec2};
-use netlane::analysis::{Probe, Segment, ms};
+use netlane::{
+    analysis::{Probe, Segment, ms},
+    verdict::Quality,
+};
 
 use crate::{
     live::Sample,
@@ -43,25 +46,35 @@ pub fn show(ui: &mut egui::Ui, samples: &VecDeque<Sample>, span: Duration) {
     };
     draw_axes(&painter, &scale, step);
 
+    // Parts of the line with the same quality are drawn as one shape.
     let mut run: Vec<Pos2> = Vec::new();
-    let flush = |run: &mut Vec<Pos2>| {
+    let mut quality = Quality::Good;
+    let flush = |run: &mut Vec<Pos2>, quality| {
         painter.add(Shape::line(
             std::mem::take(run),
-            Stroke::new(2.0, theme::TEXT),
+            Stroke::new(2.5, theme::quality(quality)),
         ));
     };
     let mut route = None;
     for sample in &visible {
         if route.replace(sample.route) != Some(sample.route) {
-            flush(&mut run);
+            flush(&mut run, quality);
         }
-        match sample.tick.get(Segment::Remote) {
-            Probe::Ms(value) => run.push(scale.at(sample.at, value)),
+        let Probe::Ms(value) = sample.tick.get(Segment::Remote) else {
             // Lost probes break the line instead of being drawn as a value.
-            _ => flush(&mut run),
+            flush(&mut run, quality);
+            continue;
+        };
+        let next = Quality::of(value);
+        if next != quality {
+            let joint = run.last().copied();
+            flush(&mut run, quality);
+            run.extend(joint);
+            quality = next;
         }
+        run.push(scale.at(sample.at, value));
     }
-    flush(&mut run);
+    flush(&mut run, quality);
 
     for sample in &visible {
         let Some(spike) = sample.spike else { continue };
@@ -179,9 +192,9 @@ fn draw_axes(painter: &egui::Painter, scale: &Scale, step: f64) {
     }
 }
 
-/// Largest of 1, 2, 5 times a power of ten that yields about four grid lines.
+/// Largest of 1, 2, 5 times a power of ten that yields about two grid lines above zero.
 fn nice_step(top: f64) -> f64 {
-    let rough = top / 4.0;
+    let rough = top / 2.0;
     let power = 10f64.powf(rough.log10().floor());
     [5.0, 2.0, 1.0]
         .into_iter()
@@ -196,8 +209,8 @@ mod tests {
 
     #[test]
     fn grid_steps_are_round() {
-        assert_eq!(nice_step(40.0), 10.0);
-        assert_eq!(nice_step(130.0), 20.0);
+        assert_eq!(nice_step(40.0), 20.0);
+        assert_eq!(nice_step(130.0), 50.0);
         assert_eq!(nice_step(900.0), 200.0);
     }
 }

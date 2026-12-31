@@ -10,7 +10,7 @@ use netlane::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{fix::Fix, live::Live, test::Test, theme};
+use crate::{fix::Fix, live::Live, servers::Servers, test::Test, theme};
 
 const SAMPLE_EVERY: Duration = Duration::from_millis(500);
 const REPAINT_EVERY: Duration = Duration::from_millis(200);
@@ -22,6 +22,7 @@ const SETTINGS: &str = "settings";
 pub enum Page {
     #[default]
     Live,
+    Servers,
     Test,
     Fix,
 }
@@ -42,6 +43,17 @@ impl Choice {
     /// Tells games apart without the details that can be edited.
     fn game_key(&self) -> (&str, &str) {
         (&self.game, &self.process)
+    }
+}
+
+impl From<&Program> for Choice {
+    fn from(program: &Program) -> Self {
+        Self {
+            game: String::new(),
+            process: program.exe.clone(),
+            name: program.title.clone(),
+            server: String::new(),
+        }
     }
 }
 
@@ -68,12 +80,12 @@ struct Settings {
 #[derive(Default)]
 pub struct Programs {
     open: Vec<Program>,
-    all: Vec<String>,
+    pub all: Vec<String>,
 }
 
 impl Programs {
     /// A failed listing just leaves the list empty; typing the name still works.
-    fn refresh(&mut self) {
+    pub fn refresh(&mut self) {
         self.open = sys::open_programs().unwrap_or_default();
         self.all = sys::process_names().unwrap_or_default();
         self.all.sort_by_key(|p| p.to_lowercase());
@@ -97,9 +109,12 @@ pub struct App {
     /// Ids of games the user added, which can be removed again.
     saved: Vec<String>,
     list_error: Option<String>,
+    /// Shows the fields for program and name.
+    editing: bool,
     programs: Programs,
     monitor: Option<Monitor>,
     live: Live,
+    servers: Servers,
     test: Test,
     fix: Fix,
 }
@@ -126,11 +141,15 @@ impl App {
                 .iter()
                 .any(|p| p.eq_ignore_ascii_case(choice.process.trim())),
         };
-        if !last_runs && let Some(game) = profiles.iter().find(|p| programs.is_running(p)) {
-            choice = Choice {
-                game: game.id.clone(),
-                ..Choice::default()
-            };
+        if !last_runs {
+            if let Some(game) = profiles.iter().find(|p| programs.is_running(p)) {
+                choice = Choice {
+                    game: game.id.clone(),
+                    ..Choice::default()
+                };
+            } else if let Some(game) = programs.open.iter().find(|p| p.is_game) {
+                choice = Choice::from(game);
+            }
         }
         let mut app = Self {
             page: settings.page,
@@ -140,12 +159,15 @@ impl App {
             profiles_file,
             saved: saved_ids(),
             list_error: None,
+            editing: false,
             programs,
             monitor: None,
             live: Live::default(),
+            servers: Servers::default(),
             test: Test::default(),
             fix: Fix::new(settings.fix),
         };
+        app.fix.follow_game(app.profile());
         app.restart_monitor();
         Ok(app)
     }
@@ -221,7 +243,7 @@ impl App {
         self.monitor = None;
         let server = self.active.server.trim();
         let source = if server.is_empty() {
-            self.profile().map(Source::Game)
+            self.profile().map(|p| Source::Game(Box::new(p)))
         } else {
             Target::manual(server).map(Source::Fixed)
         };
@@ -235,8 +257,9 @@ impl App {
         ui.horizontal(|ui| {
             for (page, label, hint) in [
                 (Page::Live, "Live", "Watch your connection while you play"),
+                (Page::Servers, "Servers", "Find the server nearest to you"),
                 (Page::Test, "Test", "Find out where the lag comes from"),
-                (Page::Fix, "Fix", "Change network settings, and undo them"),
+                (Page::Fix, "Optimize", "Give the game priority on this PC"),
             ] {
                 let text = RichText::new(label).font(theme::strong(theme::SECTION));
                 if ui
@@ -256,7 +279,7 @@ impl App {
             .profiles
             .iter()
             .any(|p| p.id == self.choice.game && p.log_file.is_some());
-        if !has_log {
+        if !has_log || !self.choice.server.is_empty() {
             self.program_row(ui);
         }
         if let Some(error) = &self.list_error {
@@ -284,7 +307,7 @@ impl App {
                 .show_ui(ui, |ui| {
                     ui.set_width(300.0);
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                    theme::muted(ui, "Games");
+                    theme::muted(ui, "Games netlane knows");
                     for profile in &self.profiles {
                         let label = if self.programs.is_running(profile) {
                             format!("{} (running)", profile.name)
@@ -299,26 +322,37 @@ impl App {
                             });
                         }
                     }
-                    ui.separator();
-                    theme::muted(ui, "Open now");
-                    for program in &self.programs.open {
-                        let known = self.profiles.iter().any(|p| {
+                    let is_new = |program: &&Program| {
+                        !self.profiles.iter().any(|p| {
                             p.processes
                                 .iter()
                                 .any(|exe| exe.eq_ignore_ascii_case(&program.exe))
-                        });
-                        if !known
-                            && ui
-                                .selectable_label(false, &program.title)
+                        })
+                    };
+                    let (games, others): (Vec<_>, Vec<_>) = self
+                        .programs
+                        .open
+                        .iter()
+                        .filter(is_new)
+                        .partition(|p| p.is_game);
+                    for (title, programs) in
+                        [("Games open now", games), ("Other open programs", others)]
+                    {
+                        if programs.is_empty() {
+                            continue;
+                        }
+                        ui.separator();
+                        theme::muted(ui, title);
+                        for program in programs {
+                            let current = self.choice.game.is_empty()
+                                && self.choice.process.eq_ignore_ascii_case(&program.exe);
+                            if ui
+                                .selectable_label(current, &program.title)
                                 .on_hover_text(&program.exe)
                                 .clicked()
-                        {
-                            picked = Some(Choice {
-                                game: String::new(),
-                                process: program.exe.clone(),
-                                name: program.title.clone(),
-                                server: String::new(),
-                            });
+                            {
+                                picked = Some(Choice::from(program));
+                            }
                         }
                     }
                     ui.separator();
@@ -336,6 +370,7 @@ impl App {
                 && choice.game_key() != self.choice.game_key()
             {
                 self.list_error = None;
+                self.editing = false;
                 self.choice = choice;
                 if !self.choice.game.is_empty() || !self.choice.process.is_empty() {
                     self.accept_choice();
@@ -347,10 +382,12 @@ impl App {
     /// Details of a game whose server netlane may not find, and buttons to keep or remove it.
     fn program_row(&mut self, ui: &mut egui::Ui) {
         let listed = !self.choice.game.is_empty();
+        // Without a program there is nothing to show but the fields.
+        self.editing |= !listed && self.choice.process.trim().is_empty();
         ui.add_enabled_ui(!self.test.running(), |ui| {
             ui.horizontal_wrapped(|ui| {
                 let mut done = false;
-                if !listed {
+                if !listed && self.editing {
                     ui.label("Program");
                     done |=
                         program_picker(ui, "game", &mut self.choice.process, &mut self.programs);
@@ -374,6 +411,17 @@ impl App {
                     )
                     .on_hover_text("Leave empty unless the game hides its server")
                     .lost_focus();
+                if !self.active.server.trim().is_empty()
+                    && ui
+                        .button("Back to automatic")
+                        .on_hover_text(
+                            "Only this address is measured, not the server you play on. Click to follow the game again.",
+                        )
+                        .clicked()
+                {
+                    self.choice.server.clear();
+                    done = true;
+                }
                 let has_program = listed || !self.choice.process.trim().is_empty();
                 if done && has_program {
                     self.accept_choice();
@@ -384,11 +432,14 @@ impl App {
                     {
                         self.forget_game();
                     }
-                } else if ui
-                    .add_enabled(has_program, egui::Button::new("Add to my games"))
-                    .clicked()
-                {
-                    self.save_game();
+                } else {
+                    let add = egui::Button::new("Add to my games");
+                    if ui.add_enabled(has_program, add).clicked() {
+                        self.save_game();
+                    }
+                    if !self.editing && ui.button("Change name").clicked() {
+                        self.editing = true;
+                    }
                 }
             });
         });
@@ -396,8 +447,13 @@ impl App {
 
     fn accept_choice(&mut self) {
         if self.choice != self.active {
-            self.active = self.choice.clone();
+            let previous = std::mem::replace(&mut self.active, self.choice.clone());
+            if self.choice.game_key() != previous.game_key() {
+                self.servers.game_changed();
+            }
             self.fix.game_changed();
+            let profile = self.profile();
+            self.fix.follow_game(profile);
             self.restart_monitor();
         }
     }
@@ -461,6 +517,7 @@ impl eframe::App for App {
             self.restart_monitor();
         }
         self.fix.poll();
+        self.servers.poll();
         ctx.request_repaint_after(REPAINT_EVERY);
     }
 
@@ -479,7 +536,22 @@ impl eframe::App for App {
         egui::CentralPanel::no_frame()
             .frame(content)
             .show(ui, |ui| match self.page {
-                Page::Live => self.live.show(ui, self.test.running()),
+                Page::Live => {
+                    let has_servers = self.profile().is_ok_and(|p| p.servers.is_some());
+                    if self.live.show(ui, self.test.running(), has_servers) {
+                        self.page = Page::Test;
+                    }
+                }
+                Page::Servers => {
+                    let profile = self.profile();
+                    if let Some(address) = self.servers.show(ui, profile)
+                        && !self.test.running()
+                    {
+                        self.choice.server = address;
+                        self.accept_choice();
+                        self.page = Page::Live;
+                    }
+                }
                 Page::Test => {
                     let has_mode = self.profile().is_ok_and(|p| p.net_mode.is_some());
                     let action = self.test.show(ui, has_mode);

@@ -1,26 +1,40 @@
 # netlane
 
-Desktop app and CLI that finds where game lag comes from (local network, ISP line, or beyond) and applies reversible OS tuning. Windows 10/11 x64 and Linux. Works with any game: pick it from the list of open programs. Path of Exile 2 is built in, with automatic server detection.
+Desktop app and CLI that finds where game lag comes from (local network, ISP line, or beyond) and applies reversible OS tuning. Windows 10/11 x64 and Linux. Works with any game: pick it from the list of open programs. Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite come with a server list, and Path of Exile 2 also with automatic server detection.
 
 It reads the process list, window titles, the TCP table and the game's log file. It does not read game memory, inject code, or modify packets.
 
 ## Quick start
 
-1. Start your game, then open `netlane-gui.exe`. A game netlane knows is selected on its own.
-2. Playing something else? Open the picker at the top right and choose the game under "Open now". "Add to my games" keeps it for next time.
+Get `netlane-windows-x64.zip` from the [releases](https://github.com/yoyoucay/netlane/releases) or build it, see Build below. Unpack it anywhere and open `netlane-gui.exe`. Nothing has to be installed. The program is not signed yet, so Windows may ask before the first start: choose "More info", then "Run anyway".
+
+1. Start your game, then open `netlane-gui.exe`. It selects the game on its own if the game is in your list or was installed by Steam, Epic, Riot, GOG, Xbox, EA or Ubisoft into its usual folder.
+2. Wrong or no game? Open the picker at the top right. A game from elsewhere is under "Other open programs". "Add to my games" keeps it for next time.
 3. Lag? Run Test during a match. It names the cause and what to do.
 
 The pages:
 
 - Live: the road from this PC to the game server. The stretch that causes lag lights up. Follows zone changes.
+- Servers: pings the published server locations of your game and names the nearest one, for the games listed above. "Watch" measures one of them until you click "Back to automatic".
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
-- Fix: upload limits, Path of Exile 2 network mode, one-click undo.
+- Optimize: game mode, upload limits, Path of Exile 2 network mode, one-click undo.
+
+What Optimize does, and when it helps:
+
+| Setting | Helps when | Needs |
+|---|---|---|
+| Game mode | You play on Wi-Fi and see lag spikes at regular intervals. Windows only, while netlane is open | Nothing |
+| Upload limits | Cloud storage, launchers or torrents upload while you play | Administrator rights |
+| Game priority (DSCP) | Several devices share the Wi-Fi, or the router honours it | Administrator rights, restart |
+
+netlane does not send your game through servers of its own, as paid services such as ExitLag do. It cannot shorten the route between your ISP and the game server. If the test says "beyond your ISP", choose a nearer server on the Servers page or try such a service.
 
 The same engine as a command line, for scripts and servers:
 
 ```
 netlane                                   live monitor in the terminal
 netlane diagnose                          30 s test with verdict; run it while in a zone
+netlane --game cs2 servers                nearest server locations of a game
 netlane diagnose --load                   also tests lag while the line is busy
 ```
 
@@ -68,9 +82,22 @@ name = "My Game"
 processes = ["MyGame.exe"]
 log_file = "logs/client.log"        # relative to the install directory
 log_marker = "Connecting to "       # text directly before ip:port
+servers = "valve"                    # optional, a list in profiles/servers.toml
 ```
 
 Then `netlane --game mygame`.
+
+## Server lists
+
+`profiles/servers.toml` is part of the program, so finding the nearest server needs no lookup, only pings. The nearest is the one with the lowest ping from your PC, not the shortest distance on a map.
+
+| Games | Source | What the address is |
+|---|---|---|
+| Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock | Valve's API | Valve relay in that city, through which matches run |
+| Fortnite | Host names from Epic's support page | Epic's ping host in that region |
+| Path of Exile 2 | Path of Exile's speed test hosts | Speed test host in the gateway's city. That Path of Exile 2 plays from the same place is likely, but not confirmed by the maker |
+
+Addresses change over time, those of Epic most often. If many show "no answer", run `python3 tools/update-servers.py` and build again. Games whose makers publish no addresses, such as League of Legends, VALORANT and Overwatch 2, have no list.
 
 ## Tuning
 
@@ -116,8 +143,11 @@ Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `c
 
 ## Development
 
+`tools/package-windows.sh` builds the Windows zip on Linux. Upload it by hand when you create a release on GitHub. There are no automatic checks on GitHub, so run `./init.sh` before every push.
+
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 
+- `docs/testing.md`: end-to-end scenarios and their latest results
 - `docs/architecture.md`: how measuring, verdicts and undo work, and how to add a game or option
 - `AGENTS.md`: work routine, commit rules and code rules, for people and AI agents
 - `progress.md` and `feature_list.json`: current state and open tasks

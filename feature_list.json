@@ -1,5 +1,9 @@
 {
-  "statuses": ["todo", "in_progress", "done"],
+  "statuses": [
+    "todo",
+    "in_progress",
+    "done"
+  ],
   "features": [
     {
       "id": "any-game",
@@ -20,22 +24,64 @@
       "evidence": "Hint seen on the Live page on Linux and under Wine."
     },
     {
+      "id": "detect-games",
+      "title": "Recognise open games by install folder and hide helper windows",
+      "status": "done",
+      "evidence": "Test in src/sys/mod.rs. Window on Linux and under Wine with stand-in games."
+    },
+    {
+      "id": "next-step",
+      "title": "Say on the Live page what to do next",
+      "status": "done",
+      "evidence": "Seen on Linux with a steady line and with made-up lag."
+    },
+    {
+      "id": "nearest-server",
+      "title": "Find the nearest published server of a game and watch it",
+      "status": "done",
+      "evidence": "Tests in src/servers.rs. Search and Watch run on Linux against loopback addresses. On real Windows, Singapore from the Path of Exile list was watched and tested at 4 ms."
+    },
+    {
+      "id": "icons-graph",
+      "title": "Icons on the road, large ping and a graph coloured by quality",
+      "status": "done",
+      "evidence": "Seen on Linux with made-up pings for all three colours."
+    },
+    {
       "id": "real-windows",
       "title": "Check the MSVC build and the window on real Windows with a real game",
-      "status": "todo",
-      "evidence": ""
+      "status": "in_progress",
+      "evidence": "The owner built it and opened the window on Windows; the Live page measured the line at 19 ms. No game was open yet."
     },
     {
       "id": "tune-windows",
-      "title": "Check apply and undo on the Fix page on real Windows",
-      "status": "todo",
-      "evidence": ""
+      "title": "Check apply and undo on the Optimize page on real Windows (W11)",
+      "status": "done",
+      "evidence": "Applied and undone by the owner on real Windows with Path of Exile 2 selected. W12, refusing the administrator question, was not run."
     },
     {
-      "id": "ci",
-      "title": "Run the checks on GitHub for Windows and Linux",
-      "status": "todo",
-      "evidence": ""
+      "id": "game-mode",
+      "title": "Pause Wi-Fi scans while the game runs",
+      "status": "in_progress",
+      "evidence": "W9 under Wine without Wi-Fi. Not yet seen on a PC with Wi-Fi."
+    },
+    {
+      "id": "uploaders",
+      "title": "Find open programs that upload",
+      "status": "done",
+      "evidence": "W10 under Wine, test in src/tune.rs."
+    },
+    {
+      "id": "compare",
+      "title": "Compare a test with the one before",
+      "status": "done",
+      "evidence": "W7 on Linux."
+    },
+    {
+      "id": "package",
+      "title": "Windows zip that needs no installation",
+      "status": "done",
+      "evidence": "Built with tools/package-windows.sh. Started and used on real Windows by the owner. Not signed."
     }
   ]
 }
