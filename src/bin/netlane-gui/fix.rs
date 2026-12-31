@@ -4,6 +4,7 @@ use netlane::{
     error::{Error, Result},
     netmode::{self, Setting},
     profile::Profile,
+    tips::{Step, Tip},
     tune::{self, Area, Change, Options},
 };
 use serde::{Deserialize, Serialize};
@@ -172,20 +173,21 @@ impl Fix {
         game_args: &[String],
         programs: &mut Programs,
         background: &mut Background,
-    ) {
+        tips: &[Tip],
+    ) -> Option<Step> {
+        let mut step = None;
         column(ui, |ui| {
-            background.show(ui);
+            step = show_tips(ui, tips);
+            ui.add_space(26.0);
             let profile = match profile {
                 Ok(profile) => profile,
                 Err(error) => {
                     ui.label(error.to_string());
+                    ui.add_space(26.0);
+                    background.show(ui);
                     return;
                 }
             };
-            if cfg!(windows) {
-                self.show_game_mode(ui, &profile);
-                ui.add_space(26.0);
-            }
             match &self.applied {
                 Err(error) => {
                     theme::heading(ui, "Cannot read what was changed", theme::HEADLINE);
@@ -210,7 +212,14 @@ impl Fix {
                 ui.add_space(26.0);
                 self.show_mode(ui, &profile);
             }
+            ui.add_space(26.0);
+            if cfg!(windows) {
+                self.show_game_mode(ui, &profile);
+                ui.add_space(26.0);
+            }
+            background.show(ui);
         });
+        step
     }
 
     fn show_game_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
@@ -456,6 +465,40 @@ impl Fix {
             ui.add(egui::Label::new(outcome).wrap());
         }
     }
+}
+
+/// Returns the page that the player wants to go to.
+fn show_tips(ui: &mut egui::Ui, tips: &[Tip]) -> Option<Step> {
+    let mut picked = None;
+    theme::heading(ui, "Lower your ping", theme::HEADLINE);
+    let open = tips.iter().filter(|tip| !tip.fine).count();
+    theme::muted(
+        ui,
+        match open {
+            0 => "All of this is fine already.".to_owned(),
+            1 => "One thing can make it better.".into(),
+            count => format!("{count} things can make it better, the most useful ones first."),
+        },
+    );
+    ui.add_space(4.0);
+    widgets::card(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 10.0;
+        for tip in tips {
+            widgets::step(ui, "", &widgets::Step::Done(&tip.text, tip.fine));
+            let label = match tip.step {
+                Some(Step::FindServer) => "Open Servers",
+                Some(Step::Test) => "Open Test",
+                None => continue,
+            };
+            ui.horizontal(|ui| {
+                ui.add_space(34.0);
+                if ui.button(label).clicked() {
+                    picked = tip.step;
+                }
+            });
+        }
+    });
+    picked
 }
 
 fn mbit_box(value: &mut f64) -> egui::DragValue<'_> {

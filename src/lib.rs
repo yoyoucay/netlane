@@ -20,6 +20,7 @@ pub mod servers;
 pub mod session;
 pub mod sys;
 pub mod target;
+pub mod tips;
 pub mod tune;
 pub mod update;
 pub mod verdict;

@@ -12,6 +12,7 @@ use netlane::{
     report,
     sys::{self, Program},
     target::Target,
+    tips, tune,
 };
 use serde::{Deserialize, Serialize};
 
@@ -469,8 +470,25 @@ impl App {
             }
             Page::Fix => {
                 let (profile, args) = (self.profile(), self.choice_args());
-                self.fix
-                    .show(ui, profile, &args, &mut self.programs, &mut self.background);
+                let tips = tips::tips(&tips::Known {
+                    connection: self.live.connection(),
+                    has_servers: profile.as_ref().is_ok_and(|p| p.servers.is_some()),
+                    nearest: self.servers.nearest(),
+                    uploaders: tune::running_uploaders(&self.programs.all),
+                });
+                let step = self.fix.show(
+                    ui,
+                    profile,
+                    &args,
+                    &mut self.programs,
+                    &mut self.background,
+                    &tips,
+                );
+                match step {
+                    Some(tips::Step::FindServer) => self.open(Page::Servers),
+                    Some(tips::Step::Test) => self.open(Page::Test),
+                    None => {}
+                }
             }
         }
     }

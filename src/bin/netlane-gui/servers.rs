@@ -46,6 +46,15 @@ impl Servers {
         };
     }
 
+    /// Name and ping of the nearest one, after a search.
+    pub fn nearest(&self) -> Option<(&str, f64)> {
+        let State::Done(locations) = &self.state else {
+            return None;
+        };
+        let best = locations.first()?;
+        Some((&best.name, best.ms?))
+    }
+
     fn start(&mut self, profile: Profile) {
         let (sender, result) = mpsc::channel();
         thread::spawn(move || {
