@@ -37,19 +37,20 @@ W9 to W12 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
-Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under Wine 9.0. Games were stand-in programs. The container blocks pings to the internet.
+Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under Wine 9.0. Games were stand-in programs. The container blocks pings to the internet. Real Windows was run by the owner on 2026-12-31 with the packaged zip and Path of Exile 2 selected.
 
 | Id | Linux | Wine | Real Windows |
 |---|---|---|---|
 | C1 to C6 | Passed | Passed | Not run |
 | C7 | Windows only | Passed | Not run |
 | W1, W2, W3, W4, W6 | Passed | Not run | Not run |
-| W5 | Passed with local addresses in place of the real servers | Not run | Not run |
-| W7, W8 | Passed | Not run | Not run |
+| W5 | Passed with local addresses in place of the real servers | Not run | Singapore chosen and measured at 4 ms. The sorted list itself was not recorded |
+| W7 | Passed | Not run | First run gave a verdict, 0.0% lost over 120 samples. Second run not recorded |
+| W8 | Passed | Not run | Not run |
 | W9 | Windows only | Passed for "Ready" and "Not needed". Wine has no Wi-Fi, so "Active" was not seen | Not run |
 | W10 | Windows only | Passed | Not run |
 | W11, W12 | Windows only | Not possible, Wine has no QoS policies or administrator question | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 
-Open before a public release: C1 to C7 and W1 to W12 on real Windows, W5 with real servers, W9 on Wi-Fi.
+Open before a public release: C1 to C7 and the other window scenarios on real Windows, W9 on Wi-Fi.

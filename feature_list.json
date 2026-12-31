@@ -39,7 +39,7 @@
       "id": "nearest-server",
       "title": "Find the nearest published server of a game and watch it",
       "status": "in_progress",
-      "evidence": "Tests in src/servers.rs. Search and Watch run on Linux against loopback addresses. The real addresses were not pinged, because the build machine blocks pings."
+      "evidence": "Tests in src/servers.rs. Search and Watch run on Linux against loopback addresses. On real Windows, Singapore from the Path of Exile list was watched and tested at 4 ms."
     },
     {
       "id": "icons-graph",
@@ -86,8 +86,8 @@
     {
       "id": "package",
       "title": "Windows zip that needs no installation",
-      "status": "in_progress",
-      "evidence": "Built with tools/package-windows.sh and started under Wine. Not yet started on real Windows. Not signed."
+      "status": "done",
+      "evidence": "Built with tools/package-windows.sh. Started and used on real Windows by the owner. Not signed."
     }
   ]
 }
