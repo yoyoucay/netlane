@@ -14,6 +14,7 @@ mod route;
 mod servers;
 mod test;
 mod theme;
+mod update;
 mod welcome;
 mod widgets;
 

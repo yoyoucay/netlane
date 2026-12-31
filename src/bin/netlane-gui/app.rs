@@ -25,6 +25,7 @@ use crate::{
     servers::Servers,
     test::Test,
     theme,
+    update::Updater,
     welcome::{Facts, Next, Welcome},
     widgets,
 };
@@ -36,6 +37,7 @@ const FIELD: Margin = Margin::symmetric(8, 6);
 const REPAINT_HIDDEN_EVERY: Duration = Duration::from_secs(1);
 const LOOK_FOR_GAMES: Duration = Duration::from_secs(5);
 const SETTINGS: &str = "settings";
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum Page {
@@ -122,6 +124,10 @@ struct Settings {
     background: crate::background::Form,
     /// Shows the welcome after a start.
     greet: bool,
+    /// When netlane looked for updates, in seconds since 1970.
+    looked_for_updates: i64,
+    /// The version that ran last, to tell about an update.
+    version: String,
 }
 
 impl Default for Settings {
@@ -132,6 +138,8 @@ impl Default for Settings {
             fix: crate::fix::Form::default(),
             background: crate::background::Form::default(),
             greet: true,
+            looked_for_updates: 0,
+            version: String::new(),
         }
     }
 }
@@ -186,6 +194,7 @@ pub struct App {
     background: Background,
     history: History,
     help: Help,
+    updater: Updater,
     follower: Follower,
     looked: Instant,
 }
@@ -235,11 +244,16 @@ impl App {
             background: Background::new(&context.egui_ctx, settings.background, in_background),
             history: History::default(),
             help: Help::default(),
+            updater: Updater::new(settings.looked_for_updates),
             follower: Follower::default(),
             looked: Instant::now(),
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
+        if !settings.version.is_empty() && settings.version != VERSION {
+            let text = format!("netlane is now version {VERSION}");
+            widgets::toast(&context.egui_ctx, text);
+        }
         Ok(app)
     }
 
@@ -776,6 +790,7 @@ impl eframe::App for App {
         self.fix.poll(ctx);
         self.gpu.poll(ctx);
         self.servers.poll();
+        self.updater.poll(ctx, self.background.form.updates);
         self.background.start_hidden(ctx);
         self.background.handle_close(ctx);
         let hidden = self.background.hidden();
@@ -817,7 +832,7 @@ impl eframe::App for App {
         egui::Panel::bottom("help")
             .frame(bar.inner_margin(Margin::symmetric(20, 2)))
             .show_separator_line(false)
-            .show(ui, |ui| self.help.show_line(ui));
+            .show(ui, |ui| self.help.show_line(ui, &mut self.updater));
         self.show_help(ui.ctx());
 
         egui::CentralPanel::no_frame()
@@ -841,6 +856,8 @@ impl eframe::App for App {
             fix: self.fix.form.clone(),
             background: self.background.form.clone(),
             greet: self.greet,
+            looked_for_updates: self.updater.looked,
+            version: VERSION.into(),
         };
         eframe::set_value(storage, SETTINGS, &settings);
     }

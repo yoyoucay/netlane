@@ -17,6 +17,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
 | `src/report.rs` | Text for someone who helps the player, and the problems since the start |
+| `src/update.rs` | Looks for a newer release on GitHub and installs it |
 | `src/vpn.rs` | Notices when the way to a server leads through a VPN |
 | `src/follow.rs` | Decides when to move on to another game |
 | `src/alerts.rs` | Decides when to tell the player about lag or heat |
@@ -97,6 +98,8 @@ While the GPU page is closed, `gpu::Monitor` reads the card every 10 s and close
 ## Setup
 
 `tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.
+
+For an update, `src/update.rs` starts the setup with `/S /OPEN`: it runs without its window and opens netlane afterwards. The setup keeps earlier choices, see `.onInit`. An update is only used if it comes from this repository's releases and has the SHA-256 that GitHub names. That finds damaged downloads. It does not protect against someone who can publish releases here: only signed programs would. `NETLANE_UPDATE_URL` replaces GitHub in debug builds, for W33.
 
 "Start with Windows" is a value under `HKCU\...\Run`, set by the setup or the window. The registry is the only place that holds it, so both always agree. With `--background`, the window program shows only its icon.
 

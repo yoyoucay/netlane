@@ -109,6 +109,12 @@ While the game is open, a message tells you about:
 
 There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.
 
+## Updates
+
+On Windows, netlane asks GitHub once a day whether a newer version is out, and shows "Update to ..." at the bottom of the window. Click it, and netlane downloads the setup, compares its checksum with the one GitHub names, installs it and opens again. Games, settings, history and "Start with Windows" stay as they were. "Look for updates" next to the version asks at once. Optimize has a switch that ends the daily question.
+
+This needs releases that everybody can see. While the repository is private, netlane finds none and says so when asked. Then run a newer `netlane-setup-x64.exe` by hand: it updates the installed netlane in the same way.
+
 ## Something not working?
 
 Click "Something not working?" at the bottom right, then "Copy", and send the text to the person who helps you. It holds the version, your system, what netlane measures, your graphics card, what netlane changed, and what went wrong since you opened it. Network addresses and the name of your user folder are left out. Read it before you send it: names of games and programs are in it. netlane sends nothing by itself. On the command line, `netlane report` prints it without the live values.
@@ -207,7 +213,7 @@ Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `c
 
 ## Development
 
-`tools/package-windows.sh` builds the Windows setup and zip on Linux. Upload both by hand when you create a release on GitHub. There are no automatic checks on GitHub, so run `./init.sh` before every push.
+`tools/package-windows.sh` builds the Windows setup and zip on Linux. For a release, upload both with the tag `vX.Y.Z`, the version in `Cargo.toml`. Installed copies look for the newest release that is neither a draft nor a pre-release, and for the file name `netlane-setup-x64.exe` in it. There are no automatic checks on GitHub, so run `./init.sh` before every push.
 
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 

@@ -33,6 +33,8 @@ pub struct Form {
     keep_running: bool,
     /// Says how it went when the game was closed.
     summary: bool,
+    /// Looks for a newer version once a day.
+    pub updates: bool,
     /// The player has been told once where the window went.
     explained: bool,
 }
@@ -44,6 +46,7 @@ impl Default for Form {
             sound: true,
             keep_running: true,
             summary: true,
+            updates: true,
             explained: false,
         }
     }
@@ -117,6 +120,7 @@ impl Background {
             ("Sound", self.form.sound),
             ("Message after a game", self.form.summary),
             ("Keep running", self.form.keep_running),
+            ("Look for updates", self.form.updates),
             ("Start with Windows", self.autostart),
         ]
         .map(|(name, on)| (name, if on { "on" } else { "off" }.to_owned()))
@@ -313,6 +317,12 @@ impl Background {
             ui.label("Windows did not allow it.");
             theme::muted(ui, problem);
         }
+        ui.add_space(6.0);
+        widgets::switch(ui, &mut self.form.updates, "Look for updates once a day");
+        theme::muted(
+            ui,
+            "Asks GitHub for the newest version. netlane only installs it when you click Update at the bottom.",
+        );
         ui.add_space(26.0);
     }
 }

@@ -106,6 +106,14 @@ pub enum Error {
         lowest: i32,
         step: i32,
     },
+    #[error("netlane cannot update itself: {0}")]
+    Update(String),
+    #[error("the download was damaged, so it was not used. Please try again")]
+    UpdateDamaged,
+    #[error(
+        "no public release of netlane was found. Get the newest setup from the person who gave you netlane"
+    )]
+    NoRelease,
     #[error(
         "the part with downloads and uploads was left out, because {url} could not be reached: {reason}"
     )]

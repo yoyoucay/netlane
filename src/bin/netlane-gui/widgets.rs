@@ -219,7 +219,7 @@ pub fn show_toasts(ctx: &egui::Context) {
     }
     egui::Area::new(toasts_id())
         .order(egui::Order::Foreground)
-        .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -24.0))
+        .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -48.0))
         .interactable(false)
         .default_width(560.0)
         .show(ctx, |ui| {

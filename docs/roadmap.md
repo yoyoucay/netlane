@@ -13,9 +13,8 @@ What to improve, most useful first. The status of each entry is in `feature_list
 | Id | What | Why | Done when | Size |
 |---|---|---|---|---|
 | `licence` | Choose a licence. Owner's decision | Without one, nobody else may use or change the code | `LICENSE` is in the repository and in the zip | S |
-| `release` | Publish the zip on GitHub. Owner's step | There is no download yet | A release with the zip and its checksum exists | S |
+| `public-releases` | Make the releases visible to everybody. Owner's decision | The update button finds nothing while the repository is private | The repository is public, which needs a licence first, or a second public repository holds only the releases | S |
 | `signing` | Sign the programs. Costs money | Windows warns at the first start | No warning on a fresh PC | M |
-| `update-notice` | Say when a newer version exists | Server addresses and fixes get old | Looks once a day at most, can be turned off, and never installs by itself. Needs a public place for releases | S |
 | `languages` | Window in other languages | Not every player reads English | All texts are in one place, and a second language is complete | L |
 
 ## 3. More games and hardware

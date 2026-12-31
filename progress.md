@@ -4,13 +4,13 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.10.0, no release published yet. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.11.0, the first one with a release on GitHub. It can update itself, but only once the releases are public: the repository is private. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
 ## Not verified
 
-- The setup, the welcome and the new list of programs on real Windows (W27 to W31).
+- The setup, the welcome, the list of programs, the text for a helper and the update on real Windows (W27 to W34).
 - The VPN notice with a real VPN on Windows (W26). The owner has Cloudflare WARP.
 - The message and history after a real game (W23, W24).
 - Temperature, power and fan on real NVIDIA and Intel cards. Wine lists such a card, but gives no sensor values.

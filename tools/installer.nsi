@@ -3,6 +3,8 @@
 Target amd64-unicode
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
+!include "FileFunc.nsh"
+!include "Sections.nsh"
 
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\netlane"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
@@ -84,13 +86,38 @@ Section "netlane"
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
 SectionEnd
 
-Section "Start with Windows"
+Section "Start with Windows" AUTOSTART
   WriteRegStr HKCU "${RUN_KEY}" "netlane" '"$INSTDIR\netlane-gui.exe" --background'
 SectionEnd
 
-Section /o "Icon on the desktop"
+Section /o "Icon on the desktop" DESKTOP_ICON
   CreateShortcut "$DESKTOP\netlane.lnk" "$INSTDIR\netlane-gui.exe"
 SectionEnd
+
+; An update keeps what the player has chosen before, also in the window of netlane.
+Function .onInit
+  ReadRegStr $0 HKCU "${UNINSTALL_KEY}" "DisplayVersion"
+  ${If} $0 == ""
+    Return
+  ${EndIf}
+  ReadRegStr $0 HKCU "${RUN_KEY}" "netlane"
+  ${If} $0 == ""
+    !insertmacro UnselectSection ${AUTOSTART}
+  ${EndIf}
+  ${If} ${FileExists} "$DESKTOP\netlane.lnk"
+    !insertmacro SelectSection ${DESKTOP_ICON}
+  ${EndIf}
+FunctionEnd
+
+; netlane passes /OPEN when it updates itself, see src/update.rs.
+Function .onInstSuccess
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/OPEN" $1
+  ${IfNot} ${Errors}
+    Exec '"$INSTDIR\netlane-gui.exe"'
+  ${EndIf}
+FunctionEnd
 
 Section "un.netlane"
   SectionIn RO

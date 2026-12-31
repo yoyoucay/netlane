@@ -144,9 +144,15 @@
       "evidence": ""
     },
     {
-      "id": "release",
-      "title": "Publish the zip on GitHub",
+      "id": "public-releases",
+      "title": "Releases that everybody can see",
       "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "release",
+      "title": "Publish the setup on GitHub",
+      "status": "in_progress",
       "evidence": ""
     },
     {
@@ -163,9 +169,9 @@
     },
     {
       "id": "update-notice",
-      "title": "Say when a newer version exists",
-      "status": "todo",
-      "evidence": ""
+      "title": "Find and install a newer version",
+      "status": "in_progress",
+      "evidence": "W33 on Wine with a stand-in for GitHub, tests in src/update.rs. Needs public releases to work for players."
     },
     {
       "id": "languages",
