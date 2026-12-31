@@ -4,7 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.11.0, the first one with a release on GitHub. It can update itself, but only once the releases are public: the repository is private. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.11.0, no release published yet. Cloud sessions of an agent may not create releases, so the owner does it. netlane can update itself, but only once the releases are public: the repository is private. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
@@ -24,8 +24,9 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
+- The owner creates the release v0.11.0 from `master` with the setup and the zip.
 - W20 and W21 on real Windows, when it happens to lag.
-- Pull request 4 brings everything since 0.4.2 into `master`. The owner wants large changes together in one pull request.
+- Pull request 4 with everything up to 0.11.0 is merged. The owner wants large changes together in one pull request.
 - W23 on real Windows, then set `session-report` to done.
 - Then the next entry of `docs/roadmap.md`. That file has everything planned, in order.
 - `gpu-limit`, `gpu-programs` and `game-mode` in `feature_list.json` still need a run on real Windows, see `docs/testing.md`.
