@@ -22,14 +22,15 @@ Code: `tests/cli.rs`.
 
 | Id | Case | Expected |
 |---|---|---|
-| G1 | No driver, `nocard` | "no AMD graphics card" and no change |
+| G1 | No Radeon driver, `nocard`, `fail` | The card as Windows describes it. The limit cannot be changed |
 | G2 | Normal | All values. The limit is applied, survives `restore --only network`, and is undone by `restore` |
 | G3 | `integrated`, `locked` | Missing sensors are "not known". The limit cannot be changed |
 | G4 | A limit above 0%, below the range, or the present one | Refused with exit code 2 |
-| G5 | `auto`, `ignore`, `fail` | Says why. Nothing stays applied |
+| G5 | `auto`, `ignore` | Says why. Nothing stays applied |
 | G6 | The card went back to normal by itself, then `restore` | Works |
 | G7 | Programs, with `tests/fake_pdh.c` | Listed by usage. Without it the counters are missing and the message says so |
 | G8 | `cached`, in the window: apply, switch pages quickly, undo | Applied without "This is not active any more". After undo the present limit is 0% and can be applied again |
+| G9 | A card of another brand: set `VideoPciVendorID` and `VideoPciDeviceID` under `HKCU\Software\Wine\Direct3D` to 0x10de and 0x06cd, for G1 to G8 to 0x1002 and 0x687f | The name of the card, without a limit |
 
 ## Window
 
@@ -48,7 +49,7 @@ Code: `tests/cli.rs`.
 | W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Your game comes first" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
 | W12 | Refuse the administrator question | "Apply changes", then "No" | "Not applied. Your settings are as they were." |
 | W13 | Return from a watched server | After W5, "Back to automatic" | The address is gone. Live follows the game again |
-| W14 | Temperature and power | GPU | Name, temperatures, power and fan of the card, changing once a second |
+| W14 | Temperature and power | GPU, with a card of each brand | Name, temperature, power and fan, as far as the driver tells them, and the same temperature as in Task Manager |
 | W15 | Lower the power limit and undo it | GPU, choose a value, "Use less power", allow it, then "Back to normal power" | The limit is shown as active, power falls under load, then the slider returns and the limit is as before |
 | W16 | Card refuses the limit | W15 with automatic tuning on in AMD Software | Says to change that first. Nothing stays applied |
 | W17 | Programs that use the card | GPU, with a game and a browser playing a video open. "Close", then "Close all its windows" for the browser | Numbers close to those in Task Manager. No button for the game. Only the browser closes |
@@ -76,10 +77,11 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W10 | Windows only | Passed | Not run |
 | W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Your game comes first" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
 | W12 | Windows only | Not possible, Wine has no administrator question | Not run |
-| G1 to G7 | Windows only | Passed with version 0.4.0 | Not run, W14 to W17 instead |
+| G1 to G6, G9 | Windows only | Passed with version 0.5.0 | Not run, W14 to W17 instead |
+| G7 | Windows only | Passed with version 0.4.0 | Not run, W17 instead |
 | G8 | Windows only | Failed with 0.4.0, passed with 0.4.1 | Not run, W15 instead |
 | W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
-| W14 | Windows only | Passed with the stand-in | All values read on a Radeon RX 7600 XT with driver 32.0.31041.1004, through `netlane gpu`. Not compared with AMD Software |
+| W14 | Windows only | Passed with the stand-in | All values read on a Radeon RX 7600 XT with driver 32.0.31041.1004, through `netlane gpu`. Not compared with AMD Software. NVIDIA and Intel cards not run |
 | W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, but wrongly said that the card was back at another limit. The owner reports that undo works. 0.4.1 not run |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |

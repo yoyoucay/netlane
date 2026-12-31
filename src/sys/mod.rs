@@ -8,6 +8,8 @@ use std::{
 use crate::error::{Error, Result};
 
 #[cfg(windows)]
+mod adapters;
+#[cfg(windows)]
 mod gpu_load;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -20,6 +22,8 @@ mod wifi;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(windows)]
+pub use adapters::graphics_adapters;
 #[cfg(windows)]
 pub use gpu_load::GpuLoad;
 #[cfg(target_os = "linux")]

@@ -201,7 +201,10 @@ fn show_gpu(card: &gpu::Reading) {
     println!("{}", card.name);
     println!("  Hottest point  {}", show(card.hotspot, "C"));
     println!("  Chip           {}", show(card.temperature, "C"));
-    println!("  Power          {}", show(card.watts, "W"));
+    match card.power_percent {
+        Some(percent) => println!("  Power          {percent:.0}% of the maximum"),
+        None => println!("  Power          {}", show(card.watts, "W")),
+    }
     println!(
         "  Fan            {}",
         show(card.fan_rpm.map(f64::from), "rpm")

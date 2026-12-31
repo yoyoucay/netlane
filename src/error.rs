@@ -86,7 +86,7 @@ pub enum Error {
     ElevationDeclined,
     #[error("{0}")]
     Elevated(String),
-    #[error("no AMD graphics card with its driver found. NVIDIA and Intel are not supported yet")]
+    #[error("no graphics card found. Install the newest driver from its maker")]
     NoGpu,
     #[error("the graphics driver failed at {action} (code {code})")]
     Gpu { action: &'static str, code: i32 },

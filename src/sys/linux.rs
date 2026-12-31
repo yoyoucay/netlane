@@ -13,7 +13,7 @@ use std::{
 use super::{Process, Program, Reply, TrayEvent, in_game_folder};
 use crate::{
     error::{Error, Result},
-    gpu::Reading,
+    gpu::{Adapter, Reading},
     profile::NetMode,
 };
 
@@ -358,6 +358,10 @@ impl Gpu {
     pub fn read(&self) -> Result<Reading> {
         Err(Error::NoGpu)
     }
+}
+
+pub fn graphics_adapters() -> Result<Vec<Adapter>> {
+    Ok(Vec::new())
 }
 
 pub struct GpuLoad;

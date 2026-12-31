@@ -10,6 +10,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Not verified
 
+- Temperature, power and fan on real NVIDIA and Intel cards. Wine lists such a card, but gives no sensor values.
 - The icon, messages and sound on real Windows, above all during a full-screen game (W19 to W22).
 - That 0.4.1 shows an applied limit correctly on a real card, and closing a program from the GPU page. Reading, applying and undoing work on the owner's Radeon RX 7600 XT, which allows -6% at most.
 - Whether the addresses in `profiles/servers.toml` answer pings, except Singapore in the Path of Exile list.

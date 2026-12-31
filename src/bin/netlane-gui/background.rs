@@ -12,7 +12,7 @@ use eframe::egui::{self, ViewportCommand, ViewportId};
 use netlane::{
     alerts::{Alert, Alerts},
     analysis::Segment,
-    gpu::Snapshot,
+    gpu::{Heat, Snapshot},
     profile::Profile,
     sys::{self, Tray, TrayEvent},
 };
@@ -154,8 +154,12 @@ impl Background {
             return;
         }
         if let Some(Snapshot { card, .. }) = card {
-            let hotspot = card.ok().flatten().and_then(|reading| reading.hotspot);
-            self.alerts.heat(now, hotspot);
+            let hot = card
+                .ok()
+                .flatten()
+                .filter(|reading| reading.heat() == Some(Heat::Hot))
+                .and_then(|reading| reading.hottest());
+            self.alerts.heat(now, hot);
         }
         if let Some(Alert { title, text }) = self.alerts.due(now) {
             tray.notify(title, &text, self.form.sound);

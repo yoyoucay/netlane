@@ -79,6 +79,8 @@ eframe calls `App::logic` while the window is hidden, so measuring goes on. `bac
 
 ## Graphics card
 
+`src/sys/adapters.rs` works for every brand. DXGI lists the cards, and `D3DKMTQueryAdapterInfo` gives the temperature, fan and power that the driver reports to Windows, together with the temperature at which the card slows down. `gpu::Adapter` picks the card with the most memory of its own. If that is an AMD card, the richer interface below is asked first, and this one is what remains if it fails.
+
 `src/sys/radeon.rs` uses ADLX, the interface that comes with AMD's driver. ADLX objects are tables of functions, and the file lists the positions it needs from AMD's headers. It starts ADLX as version 1.0, so that older drivers accept it too.
 
 `gpu::Monitor` reads the card once a second on its own thread, only while the GPU page is open. An open interface does not notice a power limit that another program sets, so it is opened again after every change and every few readings. The driver has one interface per program, so a lock in `radeon.rs` allows only one at a time. The power limit is a `tune::Change`, so it goes through the elevated copy and the journal. The driver's range is checked when planning and again when setting, because the journal could have been changed.

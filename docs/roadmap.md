@@ -29,7 +29,7 @@ What to improve, most useful first. The status of each entry is in `feature_list
 | `try-games` | Try the listed games for real: Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock, Fortnite | Only Path of Exile 2 has been tried | Each is recognised, and its nearest servers answer | S |
 | `more-servers` | More server lists | Riot and Blizzard games have none | Only addresses the maker stands behind, with their source | M |
 | `fresh-servers` | Newer server addresses without a new version | Addresses change, those of Epic most often | A newer list can be loaded on request, and the built-in one stays as a fallback | M |
-| `other-gpus` | Temperature on NVIDIA and Intel cards, power limit on NVIDIA | The GPU page shows them only the programs | Tried on a real card of each kind | L |
+| `other-gpus` | Lower power limit on NVIDIA cards, and trying the GPU page on real NVIDIA and Intel cards | Temperature is read for all brands, but was only seen on AMD | Tried on a real card of each kind | M |
 | `ipv6` | Measure over IPv6 | Some providers and games use it, and netlane only sees IPv4 | Route, ping and server detection work with both | L |
 
 ## 4. Safety net

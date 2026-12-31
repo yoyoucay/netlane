@@ -30,9 +30,83 @@ pub struct Reading {
     /// Hottest point of the chip. This one decides when the card slows down.
     pub hotspot: Option<f64>,
     pub watts: Option<f64>,
+    /// Of the most the card may use. Known where watts are not.
+    pub power_percent: Option<f64>,
     pub fan_rpm: Option<i32>,
+    /// Temperature at which the card starts to slow itself down.
+    pub slows_down_at: Option<f64>,
     /// `None` when the driver does not allow changing it.
     pub limit: Option<PowerLimit>,
+}
+
+impl Reading {
+    /// The highest temperature known.
+    pub fn hottest(&self) -> Option<f64> {
+        self.hotspot.or(self.temperature)
+    }
+
+    pub fn heat(&self) -> Option<Heat> {
+        if let Some(hotspot) = self.hotspot {
+            return Some(Heat::of(hotspot));
+        }
+        let limit = self
+            .slows_down_at
+            .filter(|limit| PLAUSIBLE_LIMITS.contains(limit))
+            .unwrap_or(USUAL_LIMIT);
+        self.temperature
+            .map(|t| Heat::below(t, limit - 20.0, limit - 5.0))
+    }
+}
+
+/// Where cards slow down that only tell one temperature, if they do not say it themselves.
+const USUAL_LIMIT: f64 = 90.0;
+const PLAUSIBLE_LIMITS: std::ops::RangeInclusive<f64> = 70.0..=110.0;
+
+/// A card as Windows describes it. Temperatures are in tenths of a degree and power in tenths of
+/// a percent. Zero means that the driver says nothing.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Adapter {
+    pub name: String,
+    pub vendor: u32,
+    pub own_memory: u64,
+    pub temperature: u32,
+    pub slows_down_at: u32,
+    pub power: u32,
+    pub fan_rpm: u32,
+    pub highest_fan_rpm: u32,
+}
+
+impl Adapter {
+    const AMD: u32 = 0x1002;
+
+    /// Games run on the card with the most memory of its own, also in laptops with two.
+    fn strongest(adapters: Vec<Self>) -> Option<Self> {
+        adapters.into_iter().max_by_key(|a| a.own_memory)
+    }
+}
+
+impl From<Adapter> for Reading {
+    fn from(adapter: Adapter) -> Self {
+        // A few drivers send nonsense while the card sleeps.
+        let degrees = |tenths: u32| {
+            (1..1500)
+                .contains(&tenths)
+                .then(|| f64::from(tenths) / 10.0)
+        };
+        let has_fan = adapter.fan_rpm > 0 || adapter.highest_fan_rpm > 0;
+        Self {
+            // Only needed for the power limit, which these cards do not offer.
+            id: String::new(),
+            name: adapter.name.trim().to_owned(),
+            temperature: degrees(adapter.temperature),
+            hotspot: None,
+            watts: None,
+            power_percent: (adapter.power > 0).then(|| f64::from(adapter.power) / 10.0),
+            fan_rpm: has_fan.then(|| i32::try_from(adapter.fan_rpm).unwrap_or(i32::MAX)),
+            slows_down_at: degrees(adapter.slows_down_at),
+            limit: None,
+        }
+    }
 }
 
 /// In percent above or below what the maker set, so 0 is normal.
@@ -73,9 +147,13 @@ pub enum Heat {
 impl Heat {
     /// Judges the hottest point. Current cards slow down somewhere around 100 to 110 degrees.
     pub fn of(hotspot: f64) -> Self {
-        if hotspot < 80.0 {
+        Self::below(hotspot, 80.0, 95.0)
+    }
+
+    fn below(degrees: f64, warm: f64, hot: f64) -> Self {
+        if degrees < warm {
             Self::Cool
-        } else if hotspot < 95.0 {
+        } else if degrees < hot {
             Self::Warm
         } else {
             Self::Hot
@@ -91,9 +169,9 @@ impl Heat {
     }
 }
 
-/// `None` without a supported card.
+/// `None` without a graphics card.
 pub fn read() -> Result<Option<Reading>> {
-    sys::Gpu::open()?.map(|gpu| gpu.read()).transpose()
+    read_with(&mut None)
 }
 
 /// A program that uses the graphics card.
@@ -250,6 +328,23 @@ impl Monitor {
 }
 
 fn read_with(gpu: &mut Option<sys::Gpu>) -> Result<Option<Reading>> {
+    let strongest = sys::graphics_adapters().map(Adapter::strongest);
+    if let Ok(Some(adapter)) = &strongest
+        && adapter.vendor != Adapter::AMD
+    {
+        return Ok(Some(adapter.clone().into()));
+    }
+    // AMD's own interface knows more: the hottest point, watts and the power limit.
+    match radeon(gpu) {
+        Ok(Some(reading)) => Ok(Some(reading)),
+        without => match strongest {
+            Ok(Some(adapter)) => Ok(Some(adapter.into())),
+            _ => without,
+        },
+    }
+}
+
+fn radeon(gpu: &mut Option<sys::Gpu>) -> Result<Option<Reading>> {
     if gpu.is_none() {
         *gpu = sys::Gpu::open()?;
     }
@@ -300,6 +395,61 @@ mod tests {
         assert_eq!(Heat::of(79.9), Heat::Cool);
         assert_eq!(Heat::of(80.0), Heat::Warm);
         assert_eq!(Heat::of(95.0), Heat::Hot);
+    }
+
+    #[test]
+    fn a_card_of_any_brand_is_read() {
+        let nvidia = Adapter {
+            name: "NVIDIA GeForce RTX 4060 ".into(),
+            vendor: 0x10de,
+            own_memory: 8 << 30,
+            temperature: 712,
+            slows_down_at: 900,
+            power: 854,
+            fan_rpm: 0,
+            highest_fan_rpm: 3000,
+        };
+        let intel = Adapter {
+            name: "Intel(R) UHD Graphics 770".into(),
+            vendor: 0x8086,
+            own_memory: 128 << 20,
+            ..Adapter::default()
+        };
+        let strongest = Adapter::strongest(vec![intel.clone(), nvidia]);
+        let reading = strongest.map(Reading::from);
+        let reading = reading.as_ref();
+        assert_eq!(
+            reading.map(|r| r.name.as_str()),
+            Some("NVIDIA GeForce RTX 4060")
+        );
+        assert_eq!(reading.and_then(Reading::hottest), Some(71.2));
+        assert_eq!(reading.and_then(Reading::heat), Some(Heat::Warm));
+        assert_eq!(reading.and_then(|r| r.power_percent), Some(85.4));
+        assert_eq!(
+            reading.and_then(|r| r.fan_rpm),
+            Some(0),
+            "a fan that stands still"
+        );
+
+        let alone = Reading::from(intel);
+        assert_eq!((alone.temperature, alone.heat()), (None, None));
+        assert_eq!((alone.power_percent, alone.fan_rpm), (None, None));
+    }
+
+    #[test]
+    fn heat_depends_on_where_the_card_slows_down() {
+        let heat = |temperature, slows_down_at| {
+            Reading::from(Adapter {
+                temperature,
+                slows_down_at,
+                ..Adapter::default()
+            })
+            .heat()
+        };
+        assert_eq!(heat(840, 0), Some(Heat::Warm));
+        assert_eq!(heat(850, 0), Some(Heat::Hot));
+        assert_eq!(heat(850, 1000), Some(Heat::Warm));
+        assert_eq!(heat(850, 20), Some(Heat::Hot), "a useless limit is ignored");
     }
 
     #[test]

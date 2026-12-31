@@ -1,6 +1,6 @@
 use eframe::egui::{self, RichText};
 use netlane::{
-    gpu::{self, App, Detail, Heat, Monitor, PowerLimit, Reading, Snapshot},
+    gpu::{self, App, Detail, Monitor, PowerLimit, Reading, Snapshot},
     tune::{self, Area, Change},
 };
 
@@ -80,14 +80,14 @@ impl Gpu {
         match card {
             Err(error) => {
                 theme::heading(ui, "Cannot read the graphics card", theme::HEADLINE);
-                ui.label("Install AMD Software from amd.com again, then restart netlane.");
+                ui.label("Install the driver of your card again, then restart netlane.");
                 theme::muted(ui, error);
             }
             Ok(None) => {
-                theme::heading(ui, "No AMD graphics card found", theme::HEADLINE);
+                theme::heading(ui, "No graphics card found", theme::HEADLINE);
                 theme::muted(
                     ui,
-                    "netlane can show the temperature of AMD Radeon cards only, with AMD Software from amd.com installed. NVIDIA and Intel will follow.",
+                    "Install the newest driver from the maker of your card: NVIDIA, AMD or Intel.",
                 );
             }
             Ok(Some(reading)) => {
@@ -170,7 +170,7 @@ impl Gpu {
         theme::heading(ui, "Make it cooler", theme::HEADLINE);
         theme::muted(
             ui,
-            "Best way: set an FPS limit in the graphics settings of the game, the same as your monitor's Hz. Here you can also let the card use less power. It gets cooler and quieter, and a little slower.",
+            "Best way: set an FPS limit in the graphics settings of the game, the same as your monitor's Hz.",
         );
         ui.add_space(8.0);
         match &self.applied {
@@ -182,7 +182,10 @@ impl Gpu {
             Ok(_) => match limit {
                 Some(limit) if limit.can_be_lowered() => self.show_slider(ui, limit),
                 _ => {
-                    ui.label("This card does not allow less power.");
+                    theme::muted(
+                        ui,
+                        "netlane can also lower the power of many AMD Radeon cards, but not of this card.",
+                    );
                 }
             },
         }
@@ -194,6 +197,7 @@ impl Gpu {
     }
 
     fn show_slider(&mut self, ui: &mut egui::Ui, limit: PowerLimit) {
+        ui.label("You can also let the card use less power. It gets cooler and quieter, and a little slower.");
         let wanted = self.wanted.get_or_insert(limit.lowest);
         ui.horizontal(|ui| {
             ui.label("Power");
@@ -268,9 +272,8 @@ fn applied() -> std::result::Result<Vec<Change>, String> {
 }
 
 fn show_sensors(ui: &mut egui::Ui, reading: &Reading) {
-    ui.horizontal(|ui| match reading.hotspot.or(reading.temperature) {
-        Some(hottest) => {
-            let heat = Heat::of(hottest);
+    ui.horizontal(|ui| match reading.hottest().zip(reading.heat()) {
+        Some((hottest, heat)) => {
             theme::heading(ui, &format!("{hottest:.0} °C"), theme::HEADLINE);
             ui.label(
                 RichText::new(heat.label())
@@ -279,24 +282,42 @@ fn show_sensors(ui: &mut egui::Ui, reading: &Reading) {
             );
         }
         None => {
-            theme::heading(ui, "Temperature not known", theme::HEADLINE);
+            theme::heading(
+                ui,
+                "Your card does not tell its temperature",
+                theme::HEADLINE,
+            );
         }
     });
     theme::muted(ui, &reading.name);
     ui.add_space(8.0);
-    let row = |ui: &mut egui::Ui, name: &str, value: Option<String>| {
-        ui.label(RichText::new(name).color(theme::MUTED));
-        ui.label(value.unwrap_or_else(|| "not known".into()));
-        ui.end_row();
-    };
+    let degrees = |value: Option<f64>| value.map(|v| format!("{v:.0} °C"));
+    let power = reading.watts.map(|w| format!("{w:.0} W")).or_else(|| {
+        reading
+            .power_percent
+            .map(|p| format!("{p:.0}% of the maximum"))
+    });
+    // What a card does not tell is left out.
+    let rows = [
+        ("Hottest point", degrees(reading.hotspot)),
+        // The only temperature is already in the headline.
+        (
+            "Average",
+            degrees(reading.temperature.filter(|_| reading.hotspot.is_some())),
+        ),
+        ("Power", power),
+        ("Fan", reading.fan_rpm.map(|rpm| format!("{rpm} rpm"))),
+    ];
     egui::Grid::new("sensors")
         .num_columns(2)
         .spacing([28.0, 6.0])
         .show(ui, |ui| {
-            let degrees = |value: Option<f64>| value.map(|v| format!("{v:.0} °C"));
-            row(ui, "Hottest point", degrees(reading.hotspot));
-            row(ui, "Average", degrees(reading.temperature));
-            row(ui, "Power", reading.watts.map(|w| format!("{w:.0} W")));
-            row(ui, "Fan", reading.fan_rpm.map(|rpm| format!("{rpm} rpm")));
+            for (name, value) in rows {
+                if let Some(value) = value {
+                    ui.label(RichText::new(name).color(theme::MUTED));
+                    ui.label(value);
+                    ui.end_row();
+                }
+            }
         });
 }

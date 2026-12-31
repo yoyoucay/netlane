@@ -19,7 +19,7 @@ The pages:
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
 - Optimize: alerts while you play, game mode, upload limits, Path of Exile 2 network mode, one-click undo.
 
-- GPU: temperature, power and fan of an AMD Radeon card, a lower power limit with one-click undo, and the programs that use the card, on any card. Windows only.
+- GPU: temperature, power and fan of your graphics card, whatever its brand, and the programs that use it. AMD Radeon cards can also be set to use less power, with one-click undo. Windows only.
 
 What Optimize does, and when it helps:
 
@@ -98,7 +98,7 @@ Windows only. Closing the window leaves an icon beside the clock, and netlane ke
 While the game is open, a message tells you about:
 
 - Lag: three times from the same place within a minute. It says whether that is your home network, your internet or the game server.
-- Heat: the graphics card's hottest point at 95 °C or more for 30 seconds. AMD Radeon cards only.
+- Heat: the graphics card is hot for 30 seconds. See "Graphics card" below for what counts as hot.
 
 There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.
 
@@ -129,7 +129,16 @@ Addresses change over time, those of Epic most often. If many show "no answer", 
 
 ## Graphics card
 
-Temperature and power limit need an AMD Radeon card with AMD's driver on Windows. NVIDIA and Intel are not supported yet.
+Windows only, for cards of every brand:
+
+| | AMD Radeon | NVIDIA, Intel and others |
+|---|---|---|
+| Temperature | Hottest point and average | One value |
+| Power | Watts | Percent of the maximum |
+| Lower the power limit | If the card allows it | No |
+| Programs that use the card | Yes | Yes |
+
+What a driver does not tell is left out. Graphics inside the processor often give no temperature. With two cards, netlane shows the one with more memory of its own.
 
 - The power limit can only go down, within the range the driver allows for the card. That range is often small, for example 10%. A frame limit in the game usually cools more.
 - Fans, voltage and clock speeds are never touched.
@@ -138,7 +147,7 @@ Temperature and power limit need an AMD Radeon card with AMD's driver on Windows
 - The driver can go back to normal by itself, for example after a restart or an update. The GPU page says so.
 - If AMD Software tunes the card automatically, the limit is refused. Set tuning to default or custom there first.
 
-The word next to the temperature describes the hottest point of the chip: cool below 80 °C, warm below 95 °C, hot from there. Cards slow themselves down somewhere around 100 to 110 °C.
+The word next to the temperature: for the hottest point of a Radeon card, cool below 80 °C, warm below 95 °C, hot from there. For other cards, hot begins 5 °C below the point where the card slows itself down, or at 85 °C if the driver does not name it, and warm 15 °C before that.
 
 ## Configuration
 

@@ -187,9 +187,9 @@
     },
     {
       "id": "other-gpus",
-      "title": "Temperature on NVIDIA and Intel cards, power limit on NVIDIA",
-      "status": "todo",
-      "evidence": ""
+      "title": "Lower power limit on NVIDIA cards, and trying the GPU page on real NVIDIA and Intel cards",
+      "status": "in_progress",
+      "evidence": "Temperature, power and fan are read for every brand. Tests in src/gpu.rs and G9. Not yet seen on a real NVIDIA or Intel card."
     },
     {
       "id": "ipv6",

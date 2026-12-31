@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::{analysis::Segment, gpu::Heat};
+use crate::analysis::Segment;
 
 /// One spike can happen on any line. This many from the same place are felt as lag.
 const SPIKES: usize = 3;
@@ -41,10 +41,9 @@ impl Alerts {
         self.spikes.clear();
     }
 
-    pub fn heat(&mut self, at: Instant, hotspot: Option<f64>) {
-        self.hot = hotspot
-            .filter(|&degrees| Heat::of(degrees) == Heat::Hot)
-            .map(|degrees| (self.hot.map_or(at, |(since, _)| since), degrees));
+    /// `hot` is the temperature if the card is too hot, else `None`.
+    pub fn heat(&mut self, at: Instant, hot: Option<f64>) {
+        self.hot = hot.map(|degrees| (self.hot.map_or(at, |(since, _)| since), degrees));
     }
 
     /// The message to show now, if any. Call it regularly.
@@ -168,7 +167,7 @@ mod tests {
         let start = Instant::now();
         let mut alerts = Alerts::default();
         alerts.heat(start, Some(97.0));
-        alerts.heat(after(start, 20), Some(80.0));
+        alerts.heat(after(start, 20), None);
         alerts.heat(after(start, 25), Some(97.0));
         assert_eq!(alerts.due(after(start, 40)), None);
         alerts.heat(after(start, 56), Some(96.0));
