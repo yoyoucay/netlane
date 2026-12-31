@@ -4,9 +4,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     error::{Error, Result},
+    gpu::PowerLimit,
     profile::{Profile, check_executable},
     sys::{self, write_atomic},
 };
+
+#[cfg(windows)]
+use crate::gpu;
 
 #[cfg(windows)]
 const POLICY_PREFIX: &str = "netlane-";
@@ -87,8 +91,37 @@ pub enum Change {
         exe: String,
         action: PolicyAction,
     },
+    /// Limits are in percent above or below normal.
+    #[cfg(windows)]
+    GpuPower {
+        id: String,
+        card: String,
+        percent: i32,
+        previous: i32,
+    },
     #[cfg(target_os = "linux")]
     Shaper { interface: String, mbit: f64 },
+}
+
+/// Things that are applied and undone separately, each with a journal of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, clap::ValueEnum)]
+pub enum Area {
+    Network,
+    Gpu,
+}
+
+impl Area {
+    pub const ALL: [Self; 2] = [Self::Network, Self::Gpu];
+
+    fn journal(self) -> Journal {
+        let file = match self {
+            Self::Network => "applied.json",
+            Self::Gpu => "gpu.json",
+        };
+        Journal {
+            path: sys::state_dir().join(file),
+        }
+    }
 }
 
 #[cfg(windows)]
@@ -99,11 +132,11 @@ pub enum PolicyAction {
     BitsPerSecond(u64),
 }
 
-pub fn apply(changes: &[Change]) -> Result<()> {
+pub fn apply(area: Area, changes: &[Change]) -> Result<()> {
     if !sys::is_elevated() {
         return Err(Error::NotElevated);
     }
-    let journal = Journal::default();
+    let journal = area.journal();
     if journal.path.exists() {
         return Err(Error::AlreadyTuned);
     }
@@ -111,13 +144,13 @@ pub fn apply(changes: &[Change]) -> Result<()> {
 }
 
 /// Changes currently in effect. Empty when nothing is applied.
-pub fn applied() -> Result<Vec<Change>> {
-    Ok(Journal::default().load()?.unwrap_or_default())
+pub fn applied(area: Area) -> Result<Vec<Change>> {
+    Ok(area.journal().load()?.unwrap_or_default())
 }
 
 /// Returns what was reverted. Empty when nothing was applied.
-pub fn restore() -> Result<Vec<Change>> {
-    let journal = Journal::default();
+pub fn restore(area: Area) -> Result<Vec<Change>> {
+    let journal = area.journal();
     let Some(changes) = journal.load()? else {
         return Ok(Vec::new());
     };
@@ -161,14 +194,6 @@ fn revert_all(journal: &Journal, changes: &[Change]) -> Result<()> {
 
 struct Journal {
     path: PathBuf,
-}
-
-impl Default for Journal {
-    fn default() -> Self {
-        Self {
-            path: sys::state_dir().join("applied.json"),
-        }
-    }
 }
 
 impl Journal {
@@ -262,6 +287,45 @@ pub fn plan(profile: &Profile, options: &Options) -> Result<Vec<Change>> {
     Ok(changes)
 }
 
+/// Lowers the power limit of the graphics card. `percent` is 0 or less.
+#[cfg(windows)]
+pub fn plan_gpu(percent: i32) -> Result<Vec<Change>> {
+    let card = gpu::read()?.ok_or(Error::NoGpu)?;
+    let limit = card.limit.ok_or(Error::NothingToTune(
+        "the driver does not allow changing the power limit of this card",
+    ))?;
+    limit.check(percent)?;
+    if limit.percent == percent {
+        return Err(Error::NothingToTune("the card already has this limit"));
+    }
+    Ok(vec![Change::GpuPower {
+        id: card.id,
+        card: card.name,
+        percent,
+        previous: limit.percent,
+    }])
+}
+
+#[cfg(target_os = "linux")]
+pub fn plan_gpu(_: i32) -> Result<Vec<Change>> {
+    Err(Error::NoGpu)
+}
+
+/// False when the card no longer has the limit that was applied.
+#[cfg(windows)]
+pub fn gpu_limit_holds(changes: &[Change], now: Option<PowerLimit>) -> bool {
+    changes.iter().all(|change| match change {
+        // A limit that cannot be read is no proof that it changed.
+        Change::GpuPower { percent, .. } => now.is_none_or(|limit| limit.percent == *percent),
+        _ => true,
+    })
+}
+
+#[cfg(target_os = "linux")]
+pub fn gpu_limit_holds(_: &[Change], _: Option<PowerLimit>) -> bool {
+    true
+}
+
 #[cfg(windows)]
 fn registry_change(key: &str, name: &str, value: u32) -> Result<Option<Change>> {
     let previous = sys::registry_read(key, name)?;
@@ -293,6 +357,12 @@ impl Change {
                     && check_executable(name).is_ok()
                     && check_executable(exe).is_ok()
             }
+            // The driver's own range is checked when the value is set.
+            Self::GpuPower {
+                percent, previous, ..
+            } => [percent, previous]
+                .into_iter()
+                .all(|p| (-100..=100).contains(p)),
         }
     }
 
@@ -307,6 +377,12 @@ impl Change {
                 r"Registry HKLM\{key}\{name}: {} -> {value}",
                 previous.map_or_else(|| "not set".into(), |v| v.to_string())
             ),
+            Self::GpuPower {
+                card,
+                percent,
+                previous,
+                ..
+            } => format!("Power limit of {card}: {previous}% -> {percent}%"),
             Self::Policy { exe, action, .. } => match action {
                 PolicyAction::Dscp(dscp) => format!("Mark {exe} traffic as priority (DSCP {dscp})"),
                 PolicyAction::BitsPerSecond(bits) => {
@@ -321,6 +397,13 @@ impl Change {
             Self::Registry {
                 key, name, value, ..
             } => sys::registry_write(key, name, Some(*value)),
+            Self::GpuPower { id, percent, .. } => {
+                match sys::Gpu::open()?.map(|gpu| gpu.set_power_limit(id, *percent)) {
+                    Some(Ok(true)) => Ok(()),
+                    Some(Err(error)) => Err(error),
+                    Some(Ok(false)) | None => Err(Error::NoGpu),
+                }
+            }
             Self::Policy { name, exe, action } => {
                 let action = match action {
                     PolicyAction::Dscp(dscp) => format!("-DSCPAction {dscp}"),
@@ -343,6 +426,10 @@ impl Change {
                 previous,
                 ..
             } => sys::registry_write(key, name, *previous),
+            // Without the card or its driver the limit is gone too.
+            Self::GpuPower { id, previous, .. } => sys::Gpu::open()?
+                .map_or(Ok(false), |gpu| gpu.set_power_limit(id, *previous))
+                .map(drop),
             Self::Policy { name, .. } => powershell(&format!(
                 "if (Get-NetQosPolicy | Where-Object Name -eq '{name}') {{ Remove-NetQosPolicy -Name '{name}' -Confirm:$false }}"
             )),
@@ -490,5 +577,13 @@ mod windows_tests {
             action: PolicyAction::Dscp(46),
         };
         assert!(!policy.is_ours());
+        let power = |previous| Change::GpuPower {
+            id: "card".into(),
+            card: "Card".into(),
+            percent: -6,
+            previous,
+        };
+        assert!(power(0).is_ours());
+        assert!(!power(400).is_ours());
     }
 }

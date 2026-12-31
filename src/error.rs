@@ -84,6 +84,26 @@ pub enum Error {
     ElevationDeclined,
     #[error("{0}")]
     Elevated(String),
+    #[error("no AMD graphics card with its driver found. NVIDIA and Intel are not supported yet")]
+    NoGpu,
+    #[error("the graphics driver failed at {action} (code {code})")]
+    Gpu { action: &'static str, code: i32 },
+    #[error(
+        "Windows did not tell how much the graphics card is used: {action} failed (code {code:#x})"
+    )]
+    GpuLoad { action: &'static str, code: u32 },
+    #[error("{0} has no window that can be closed")]
+    NothingToClose(String),
+    #[error("automatic tuning is on in AMD Software. Set tuning to default or custom there first")]
+    GpuAutoTuning,
+    #[error("the driver accepted the power limit but did not use it. Nothing changed")]
+    GpuLimitIgnored,
+    #[error("{percent}% is not possible. Allowed is {lowest}% to 0% in steps of {step}")]
+    GpuLimit {
+        percent: i32,
+        lowest: i32,
+        step: i32,
+    },
     #[error("load test could not reach {url}: {reason}")]
     LoadUnavailable { url: String, reason: String },
 }
@@ -108,6 +128,7 @@ impl Error {
             | Self::NoServerList(_)
             | Self::InvalidExecutable(_)
             | Self::InvalidNetMode { .. }
+            | Self::GpuLimit { .. }
             | Self::NothingToTune(_) => 2,
             Self::NotElevated => 3,
             _ => 1,

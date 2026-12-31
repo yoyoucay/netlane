@@ -1,0 +1,289 @@
+use eframe::egui::{self, RichText};
+use netlane::{
+    gpu::{self, App, Heat, Monitor, PowerLimit, Reading},
+    tune::{self, Area, Change},
+};
+
+use crate::{column, elevated::Job, theme};
+
+pub struct Gpu {
+    monitor: Option<Monitor>,
+    applied: std::result::Result<Vec<Change>, String>,
+    /// What the slider shows. `None` until the card was read.
+    wanted: Option<i32>,
+    job: Job,
+    problem: Option<String>,
+    /// Program whose "Close" was clicked once.
+    closing: Option<String>,
+    close_note: Option<String>,
+}
+
+impl Gpu {
+    pub fn new() -> Self {
+        Self {
+            monitor: None,
+            applied: applied(),
+            wanted: None,
+            job: Job::default(),
+            problem: None,
+            closing: None,
+            close_note: None,
+        }
+    }
+
+    /// Sensors are only read while somebody looks at them.
+    pub fn hide(&mut self) {
+        self.monitor = None;
+        self.closing = None;
+        self.close_note = None;
+    }
+
+    pub fn poll(&mut self) {
+        if let Some(result) = self.job.poll() {
+            self.applied = applied();
+            self.problem = result.err().map(|e| e.to_string());
+            // A new one sees the change at once.
+            self.monitor = None;
+            self.wanted = None;
+        }
+    }
+
+    /// `games` are program names that must not be offered for closing.
+    pub fn show(&mut self, ui: &mut egui::Ui, games: Vec<String>) {
+        let latest = self
+            .monitor
+            .get_or_insert_with(|| Monitor::start(games))
+            .latest();
+        column(ui, |ui| {
+            let Some(snapshot) = latest else {
+                theme::heading(ui, "Reading the graphics card", theme::HEADLINE);
+                ui.spinner();
+                return;
+            };
+            self.show_card(ui, snapshot.card);
+            ui.add_space(26.0);
+            self.show_apps(ui, snapshot.apps);
+        });
+    }
+
+    fn show_card(&mut self, ui: &mut egui::Ui, card: std::result::Result<Option<Reading>, String>) {
+        match card {
+            Err(error) => {
+                theme::heading(ui, "Cannot read the graphics card", theme::HEADLINE);
+                ui.label("Install or repair AMD Software from amd.com, then open netlane again.");
+                theme::muted(ui, error);
+            }
+            Ok(None) => {
+                theme::heading(ui, "No AMD graphics card found", theme::HEADLINE);
+                theme::muted(
+                    ui,
+                    "Temperature and power need an AMD Radeon card with its driver from amd.com. NVIDIA and Intel are not supported yet.",
+                );
+            }
+            Ok(Some(reading)) => {
+                show_sensors(ui, &reading);
+                ui.add_space(26.0);
+                self.show_limit(ui, reading.limit);
+            }
+        }
+    }
+
+    fn show_apps(&mut self, ui: &mut egui::Ui, apps: std::result::Result<Vec<App>, String>) {
+        theme::heading(ui, "Programs that use the card", theme::HEADLINE);
+        theme::muted(
+            ui,
+            "Closing what you do not need while you play leaves more for the game and makes less heat.",
+        );
+        ui.add_space(8.0);
+        match apps {
+            Err(error) => {
+                ui.label("Windows does not show it on this PC.");
+                theme::muted(ui, error);
+            }
+            Ok(apps) if apps.is_empty() => {
+                ui.label("None right now.");
+            }
+            Ok(apps) => {
+                egui::Grid::new("apps")
+                    .num_columns(3)
+                    .spacing([28.0, 6.0])
+                    .show(ui, |ui| {
+                        for app in &apps {
+                            self.app_row(ui, app);
+                            ui.end_row();
+                        }
+                    });
+            }
+        }
+        if let Some(note) = &self.close_note {
+            theme::muted(ui, note);
+        }
+    }
+
+    fn app_row(&mut self, ui: &mut egui::Ui, app: &App) {
+        ui.label(format!("{:.0}%", app.percent));
+        let name = app.title.as_deref().unwrap_or(&app.exe);
+        ui.allocate_ui_with_layout(
+            egui::vec2(380.0, 24.0),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| {
+                ui.set_width(380.0);
+                ui.add(egui::Label::new(name).truncate())
+                    .on_hover_text(&app.exe);
+            },
+        );
+        if !app.can_close {
+            return;
+        }
+        ui.horizontal(|ui| {
+            if self.closing.as_ref() != Some(&app.exe) {
+                if ui.button("Close").clicked() {
+                    self.closing = Some(app.exe.clone());
+                    self.close_note = None;
+                }
+                return;
+            }
+            if ui.button("Close all its windows").clicked() {
+                self.closing = None;
+                self.close_note = Some(match gpu::close(app) {
+                    Ok(()) => format!("Asked {name} to close. It may ask you to save first."),
+                    Err(error) => format!("{name} could not be closed: {error}"),
+                });
+            }
+            if ui.button("Keep").clicked() {
+                self.closing = None;
+            }
+        });
+    }
+
+    fn show_limit(&mut self, ui: &mut egui::Ui, limit: Option<PowerLimit>) {
+        theme::heading(ui, "Use less power", theme::HEADLINE);
+        theme::muted(
+            ui,
+            "Less power means less heat and quieter fans, and a little less speed. How much a card allows is up to its maker. A frame limit in the game's graphics settings often cools more: set it to what your monitor can show.",
+        );
+        ui.add_space(8.0);
+        match &self.applied {
+            Err(error) => {
+                ui.label("Cannot read the saved power limit.");
+                theme::muted(ui, error);
+            }
+            Ok(changes) if !changes.is_empty() => self.show_applied(ui, limit),
+            Ok(_) => match limit {
+                Some(limit) if limit.can_be_lowered() => self.show_slider(ui, limit),
+                _ => {
+                    ui.label("The driver does not allow a lower power limit on this card.");
+                }
+            },
+        }
+        if let Some(problem) = &self.problem {
+            ui.add_space(6.0);
+            ui.label("That did not work.");
+            theme::muted(ui, problem);
+        }
+    }
+
+    fn show_slider(&mut self, ui: &mut egui::Ui, limit: PowerLimit) {
+        let wanted = self.wanted.get_or_insert(limit.lowest);
+        ui.horizontal(|ui| {
+            ui.label("Power");
+            ui.add(
+                egui::Slider::new(wanted, limit.lowest..=0)
+                    .step_by(f64::from(limit.step))
+                    .suffix("%"),
+            );
+        });
+        theme::muted(
+            ui,
+            format!(
+                "0% is normal. This card allows down to {}%. Now it is at {}%.",
+                limit.lowest, limit.percent
+            ),
+        );
+        ui.add_space(6.0);
+        let wanted = *wanted;
+        let label = if self.job.running() {
+            "Applying"
+        } else {
+            "Apply limit"
+        };
+        let ready = !self.job.running() && wanted != limit.percent;
+        if ui.add_enabled(ready, theme::primary(label)).clicked() {
+            self.start(vec![
+                "gpu".into(),
+                format!("--limit={wanted}"),
+                "--apply".into(),
+            ]);
+        }
+        theme::muted(
+            ui,
+            "Asks for administrator rights. One click undoes it. It never goes above normal and does not touch fans or voltage.",
+        );
+    }
+
+    fn show_applied(&mut self, ui: &mut egui::Ui, limit: Option<PowerLimit>) {
+        let Ok(changes) = &self.applied else { return };
+        for change in changes {
+            ui.label(change.describe());
+        }
+        if !self.job.running() && !tune::gpu_limit_holds(changes, limit) {
+            theme::muted(
+                ui,
+                "The card is back at another limit, for example after a restart or a new driver. Undo this and apply it again.",
+            );
+        }
+        ui.add_space(6.0);
+        let label = if self.job.running() {
+            "Undoing"
+        } else {
+            "Undo limit"
+        };
+        if ui
+            .add_enabled(!self.job.running(), theme::primary(label))
+            .clicked()
+        {
+            self.start(vec!["restore".into(), "--only=gpu".into()]);
+        }
+    }
+
+    fn start(&mut self, args: Vec<String>) {
+        self.problem = None;
+        self.job.start(args);
+    }
+}
+
+fn applied() -> std::result::Result<Vec<Change>, String> {
+    tune::applied(Area::Gpu).map_err(|e| e.to_string())
+}
+
+fn show_sensors(ui: &mut egui::Ui, reading: &Reading) {
+    ui.horizontal(|ui| match reading.hotspot.or(reading.temperature) {
+        Some(hottest) => {
+            let heat = Heat::of(hottest);
+            theme::heading(ui, &format!("{hottest:.0} °C"), theme::HEADLINE);
+            ui.label(
+                RichText::new(heat.label())
+                    .font(theme::strong(theme::SECTION))
+                    .color(theme::heat(heat)),
+            );
+        }
+        None => theme::heading(ui, "Temperature not known", theme::HEADLINE),
+    });
+    theme::muted(ui, &reading.name);
+    ui.add_space(8.0);
+    let row = |ui: &mut egui::Ui, name: &str, value: Option<String>| {
+        ui.label(RichText::new(name).color(theme::MUTED));
+        ui.label(value.unwrap_or_else(|| "not known".into()));
+        ui.end_row();
+    };
+    egui::Grid::new("sensors")
+        .num_columns(2)
+        .spacing([28.0, 6.0])
+        .show(ui, |ui| {
+            let degrees = |value: Option<f64>| value.map(|v| format!("{v:.0} °C"));
+            row(ui, "Hottest point", degrees(reading.hotspot));
+            row(ui, "Chip", degrees(reading.temperature));
+            row(ui, "Power", reading.watts.map(|w| format!("{w:.0} W")));
+            row(ui, "Fan", reading.fan_rpm.map(|rpm| format!("{rpm} rpm")));
+        });
+}

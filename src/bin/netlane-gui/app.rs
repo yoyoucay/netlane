@@ -10,7 +10,7 @@ use netlane::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{fix::Fix, live::Live, servers::Servers, test::Test, theme};
+use crate::{fix::Fix, gpu::Gpu, live::Live, servers::Servers, test::Test, theme};
 
 const SAMPLE_EVERY: Duration = Duration::from_millis(500);
 const REPAINT_EVERY: Duration = Duration::from_millis(200);
@@ -25,6 +25,7 @@ pub enum Page {
     Servers,
     Test,
     Fix,
+    Gpu,
 }
 
 /// What the user picked in the top bar.
@@ -117,6 +118,7 @@ pub struct App {
     servers: Servers,
     test: Test,
     fix: Fix,
+    gpu: Gpu,
 }
 
 impl App {
@@ -166,6 +168,7 @@ impl App {
             servers: Servers::default(),
             test: Test::default(),
             fix: Fix::new(settings.fix),
+            gpu: Gpu::new(),
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
@@ -260,6 +263,11 @@ impl App {
                 (Page::Servers, "Servers", "Find the server nearest to you"),
                 (Page::Test, "Test", "Find out where the lag comes from"),
                 (Page::Fix, "Optimize", "Give the game priority on this PC"),
+                (
+                    Page::Gpu,
+                    "GPU",
+                    "Temperature and power of the graphics card",
+                ),
             ] {
                 let text = RichText::new(label).font(theme::strong(theme::SECTION));
                 if ui
@@ -517,6 +525,10 @@ impl eframe::App for App {
             self.restart_monitor();
         }
         self.fix.poll();
+        self.gpu.poll();
+        if self.page != Page::Gpu {
+            self.gpu.hide();
+        }
         self.servers.poll();
         ctx.request_repaint_after(REPAINT_EVERY);
     }
@@ -564,6 +576,15 @@ impl eframe::App for App {
                         }
                         crate::test::Action::OpenFixes => self.page = Page::Fix,
                     }
+                }
+                Page::Gpu => {
+                    let games = self
+                        .profiles
+                        .iter()
+                        .flat_map(|p| p.processes.iter().cloned())
+                        .chain(std::iter::once(self.active.process.trim().to_owned()))
+                        .collect();
+                    self.gpu.show(ui, games);
                 }
                 Page::Fix => {
                     let (profile, args) = (self.profile(), self.choice_args());
