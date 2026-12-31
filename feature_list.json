@@ -104,8 +104,8 @@
     {
       "id": "tray-alerts",
       "title": "Keep running in the tray, and tell the player about lag and heat",
-      "status": "in_progress",
-      "evidence": "W19 to W22 on a Wine desktop, tests in src/alerts.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W19 on real Windows by the owner, W19 to W22 on a Wine desktop, tests in src/alerts.rs. A message about real lag was not yet seen."
     },
     {
       "id": "session-report",

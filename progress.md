@@ -11,7 +11,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 ## Not verified
 
 - Temperature, power and fan on real NVIDIA and Intel cards. Wine lists such a card, but gives no sensor values.
-- The icon, messages and sound on real Windows, above all during a full-screen game (W19 to W22).
+- Messages about real lag and heat on real Windows, above all during a full-screen game (W20, W21). The icon, its menu and the trial message work.
 - That 0.4.1 shows an applied limit correctly on a real card, and closing a program from the GPU page. Reading, applying and undoing work on the owner's Radeon RX 7600 XT, which allows -6% at most.
 - Whether the addresses in `profiles/servers.toml` answer pings, except Singapore in the Path of Exile list.
 - Real games other than Path of Exile 2: detection, server list and program names in `profiles/builtin.toml`.
@@ -21,8 +21,8 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
-- W19 to W22 on real Windows, then set `tray-alerts` to done.
-- Pull request for 0.4.2 and 0.5.0 into `master`. The owner wants to do this later.
+- W20 and W21 on real Windows, when it happens to lag.
+- Pull request 4 brings 0.4.2 and 0.5.0 into `master`.
 - Then `session-report`, the next entry of `docs/roadmap.md`. That file has everything planned, in order.
 - `gpu-limit`, `gpu-programs` and `game-mode` in `feature_list.json` still need a run on real Windows, see `docs/testing.md`.
 
