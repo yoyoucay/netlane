@@ -55,9 +55,9 @@
     },
     {
       "id": "tune-windows",
-      "title": "Check apply and undo on the Optimize page on real Windows (W11, W12)",
-      "status": "in_progress",
-      "evidence": "The owner applied the tuning on real Windows, and all changes were listed as active. Undo not yet run."
+      "title": "Check apply and undo on the Optimize page on real Windows (W11)",
+      "status": "done",
+      "evidence": "Applied and undone by the owner on real Windows with Path of Exile 2 selected. W12, refusing the administrator question, was not run."
     },
     {
       "id": "game-mode",

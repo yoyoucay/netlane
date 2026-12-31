@@ -14,7 +14,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 - Any real game: detection, server list and program names in `profiles/builtin.toml`.
 - That Path of Exile 2 plays from the same places as the speed test hosts of Path of Exile.
 - Game mode on a PC with Wi-Fi.
-- Undoing tuning on real Windows. Applying worked.
+- That tuning takes effect after a restart of Windows. Applying and undoing worked.
 
 ## Next
 

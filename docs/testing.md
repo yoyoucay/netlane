@@ -50,10 +50,10 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W8 | Passed | Not run | Not run |
 | W9 | Windows only | Passed for "Ready" and "Not needed". Wine has no Wi-Fi, so "Active" was not seen | Not run |
 | W10 | Windows only | Passed | Not run |
-| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Tuning is active" with all changes listed. Restart and undo not run |
+| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Tuning is active" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
 | W12 | Windows only | Not possible, Wine has no administrator question | Not run |
 | W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 
-Open before a public release: the undo in W11, C1 to C7 and the other window scenarios on real Windows, W9 on Wi-Fi. The owner's PC is on cable.
+Open before a public release: C1 to C7 and the other window scenarios on real Windows, W9 on Wi-Fi. The owner's PC is on cable.
