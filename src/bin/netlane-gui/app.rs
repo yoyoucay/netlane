@@ -161,7 +161,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(context: &eframe::CreationContext<'_>) -> Result<Self> {
+    pub fn new(context: &eframe::CreationContext<'_>, in_background: bool) -> Result<Self> {
         let settings: Settings = context
             .storage
             .and_then(|s| eframe::get_value(s, SETTINGS))
@@ -198,7 +198,7 @@ impl App {
             test: Test::default(),
             fix: Fix::new(settings.fix),
             gpu: Gpu::new(),
-            background: Background::new(&context.egui_ctx, settings.background),
+            background: Background::new(&context.egui_ctx, settings.background, in_background),
             history: History::default(),
             follower: Follower::default(),
             looked: Instant::now(),
@@ -632,6 +632,7 @@ impl eframe::App for App {
         self.fix.poll();
         self.gpu.poll();
         self.servers.poll();
+        self.background.start_hidden(ctx);
         self.background.handle_close(ctx);
         let hidden = self.background.hidden();
         if hidden || self.page != Page::Gpu {

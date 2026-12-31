@@ -4,12 +4,13 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.8.0, no release published yet. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.9.0, no release published yet. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
 ## Not verified
 
+- The setup on real Windows (W27 to W29).
 - The VPN notice with a real VPN on Windows (W26). The owner has Cloudflare WARP.
 - The message and history after a real game (W23, W24).
 - Temperature, power and fan on real NVIDIA and Intel cards. Wine lists such a card, but gives no sensor values.
@@ -26,7 +27,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 - W20 and W21 on real Windows, when it happens to lag.
 - Pull request 4 brings everything since 0.4.2 into `master`. The owner wants large changes together in one pull request.
 - W23 on real Windows, then set `session-report` to done.
-- Then `fps-limit`, the next entry of `docs/roadmap.md`. Check first whether AMD's frame limit works in a borderless window. That file has everything planned, in order.
+- Then the next entry of `docs/roadmap.md`. That file has everything planned, in order.
 - `gpu-limit`, `gpu-programs` and `game-mode` in `feature_list.json` still need a run on real Windows, see `docs/testing.md`.
 
 ## Known limits

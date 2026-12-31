@@ -17,16 +17,23 @@ mod theme;
 use std::process::ExitCode;
 
 use eframe::egui::{self, ViewportBuilder};
+use netlane::sys;
 
 const TITLE: &str = "netlane";
 
 fn main() -> ExitCode {
-    // The Fix page restarts this program elevated with command line arguments.
-    if std::env::args_os().len() > 1 {
+    let in_background = std::env::args_os().skip(1).eq([sys::BACKGROUND_ARG]);
+    // The window restarts this program elevated with command line arguments.
+    if !in_background && std::env::args_os().len() > 1 {
         return netlane::cli::main();
     }
     // A second start only brings up the window that may be closed to an icon.
-    if netlane::sys::open_running_window() {
+    let runs_already = if in_background {
+        sys::is_running()
+    } else {
+        sys::open_running_window()
+    };
+    if runs_already {
         return ExitCode::SUCCESS;
     }
     let options = eframe::NativeOptions {
@@ -42,7 +49,7 @@ fn main() -> ExitCode {
         options,
         Box::new(|context| {
             theme::install(&context.egui_ctx);
-            Ok(Box::new(app::App::new(context)?))
+            Ok(Box::new(app::App::new(context, in_background)?))
         }),
     );
     match started {

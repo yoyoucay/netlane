@@ -35,8 +35,8 @@ use windows_sys::Win32::{
             TH32CS_SNAPPROCESS,
         },
         Registry::{
-            HKEY_LOCAL_MACHINE, REG_DWORD, RRF_RT_REG_DWORD, RegDeleteKeyValueW, RegGetValueW,
-            RegSetKeyValueW,
+            HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, REG_DWORD, REG_SZ, RRF_RT_REG_DWORD,
+            RRF_RT_REG_SZ, RegDeleteKeyValueW, RegGetValueW, RegSetKeyValueW,
         },
         Threading::{
             CREATE_NO_WINDOW, GetExitCodeProcess, INFINITE, OpenProcess,
@@ -56,7 +56,7 @@ use windows_sys::Win32::{
     },
 };
 
-use super::{Process, Program, Reply, in_game_folder};
+use super::{BACKGROUND_ARG, Process, Program, Reply, in_game_folder};
 use crate::{
     error::{Error, Result},
     profile::NetMode,
@@ -564,6 +564,75 @@ pub fn registry_write(key: &str, name: &str, value: Option<u32>) -> Result<()> {
         0 => Ok(()),
         ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND if value.is_none() => Ok(()),
         code => Err(win32("registry write", code)),
+    }
+}
+
+/// Programs that Windows starts when this user signs in.
+const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const RUN_NAME: &str = "netlane";
+
+/// The command that starts netlane with Windows, if there is one.
+fn autostart_command() -> Option<String> {
+    let (key, name) = (wide(RUN_KEY), wide(RUN_NAME));
+    let mut buffer = [0u16; 1024];
+    let mut bytes = size_of_val(&buffer) as u32;
+    // SAFETY: the strings are NUL-terminated, and `bytes` is the size of the buffer.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_SZ,
+            null_mut(),
+            buffer.as_mut_ptr().cast(),
+            &raw mut bytes,
+        )
+    };
+    (status == 0).then(|| from_wide(&buffer))
+}
+
+pub fn starts_with_system() -> bool {
+    autostart_command().is_some()
+}
+
+/// Only for the present user, and visible in Task Manager under "Startup apps".
+pub fn start_with_system(on: bool) -> Result<()> {
+    let (key, name) = (wide(RUN_KEY), wide(RUN_NAME));
+    let status = if on {
+        let program = std::env::current_exe().map_err(|e| Error::Os("own path lookup", e))?;
+        let command = wide(&format!("\"{}\" {BACKGROUND_ARG}", program.display()));
+        // SAFETY: the strings are NUL-terminated and the size includes the final zero.
+        unsafe {
+            RegSetKeyValueW(
+                HKEY_CURRENT_USER,
+                key.as_ptr(),
+                name.as_ptr(),
+                REG_SZ,
+                command.as_ptr().cast(),
+                size_of_val(command.as_slice()) as u32,
+            )
+        }
+    } else {
+        // SAFETY: the strings are NUL-terminated.
+        unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, key.as_ptr(), name.as_ptr()) }
+    };
+    match status {
+        0 => Ok(()),
+        ERROR_FILE_NOT_FOUND | ERROR_PATH_NOT_FOUND if !on => Ok(()),
+        code => Err(win32("the setting to start with Windows", code)),
+    }
+}
+
+/// After netlane was moved to another folder, Windows would look for it in vain.
+pub fn repair_autostart() -> Result<()> {
+    let Some(command) = autostart_command() else {
+        return Ok(());
+    };
+    let program = command.trim_start_matches('"').split('"').next();
+    if program.is_some_and(|p| Path::new(p).is_file()) {
+        Ok(())
+    } else {
+        start_with_system(true)
     }
 }
 

@@ -63,8 +63,11 @@ Code: `tests/cli.rs`.
 | W24 | Quit netlane during a game | Play for more than two minutes, quit netlane, start it again | The game up to then is in History |
 | W25 | Start another game | With netlane beside the clock, start a game, then a second one, and close the first. Then pick a game by hand that is not open | netlane follows the first, stays with it while it is open, and moves on to the second. The game picked by hand stays |
 | W26 | Notice a VPN | In a match, turn a VPN on, wait 10 s, look at Live, run a test, turn it off and test again | Live names the VPN and drops the notice after it is off. The second test says which is better |
+| W27 | Install | Run the setup, sign out and in | netlane is in the Start menu and under "Installed apps". After signing in, only its icon appears |
+| W28 | Update | Run a newer setup while netlane is running | netlane closes by itself and is replaced. Games and history are still there |
+| W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
 
-W9 to W12, W14 to W17 and W19 to W22 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22 and W27 to W29 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -94,6 +97,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W19 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Passed with version 0.5.0: icon and menu seen. The owner reports that the trial message, opening and "Quit" work. The second start was not reported |
 | W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
+| W27 to W29 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
 | W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | Not run |

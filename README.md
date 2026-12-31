@@ -6,7 +6,9 @@ It reads the process list, window titles, the TCP table and the game's log file.
 
 ## Quick start
 
-Get `netlane-windows-x64.zip` from the [releases](https://github.com/yoyoucay/netlane/releases) or build it, see Build below. Unpack it anywhere and open `netlane-gui.exe`. Nothing has to be installed. The program is not signed yet, so Windows may ask before the first start: choose "More info", then "Run anyway".
+Get `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases) or build it, see Build below. It installs for your user only, without administrator rights, and updates an older version. If you do not want to install anything, unpack `netlane-windows-x64.zip` anywhere and open `netlane-gui.exe`.
+
+The programs are not signed yet, so Windows may ask before the first start: choose "More info", then "Run anyway".
 
 1. Start your game, then open `netlane-gui.exe`. It selects the game on its own if the game is in your list or was installed by Steam, Epic, Riot, GOG, Xbox, EA or Ubisoft into its usual folder.
 2. Wrong or no game? Open the picker at the top right. A game from elsewhere is under "Other open programs". "Add to my games" keeps it for next time.
@@ -96,7 +98,9 @@ Then `netlane --game mygame`.
 
 ## In the background
 
-Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. It moves on to a game that you start, unless the chosen one is still open. A game that you pick yourself stays. Click the icon to open it again, right-click it to quit. Quit netlane before you replace it with a newer version: a second start only opens the one that is running.
+Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. It moves on to a game that you start, unless the chosen one is still open. A game that you pick yourself stays. Click the icon to open it again, right-click it to quit. "Start with Windows", in the setup or on the Optimize page, brings up only this icon after you sign in.
+
+The setup closes a running netlane by itself. With the zip, quit netlane before you replace it with a newer version: a second start only opens the one that is running. Uninstalling undoes all changes for your games first. Games, settings and history stay unless you choose to delete them.
 
 While the game is open, a message tells you about:
 
@@ -199,7 +203,7 @@ Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `c
 
 ## Development
 
-`tools/package-windows.sh` builds the Windows zip on Linux. Upload it by hand when you create a release on GitHub. There are no automatic checks on GitHub, so run `./init.sh` before every push.
+`tools/package-windows.sh` builds the Windows setup and zip on Linux. Upload both by hand when you create a release on GitHub. There are no automatic checks on GitHub, so run `./init.sh` before every push.
 
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 

@@ -31,7 +31,7 @@ pub use linux::*;
 #[cfg(windows)]
 pub use radeon::Gpu;
 #[cfg(windows)]
-pub use tray::{Tray, open_running_window};
+pub use tray::{Tray, is_running, open_running_window};
 #[cfg(windows)]
 pub use wifi::QuietWifi;
 #[cfg(windows)]
@@ -57,6 +57,9 @@ pub struct Process {
     /// Directories that may contain the game install.
     pub dirs: Vec<PathBuf>,
 }
+
+/// Starts the window program without its window.
+pub const BACKGROUND_ARG: &str = "--background";
 
 /// What the player picked on the icon beside the clock.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

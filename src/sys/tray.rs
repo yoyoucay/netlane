@@ -41,6 +41,8 @@ const CLASS: PCWSTR = w!("netlane-tray");
 const ICON_ID: u32 = 1;
 const ICON_CLICKED: u32 = WM_APP + 1;
 const OPEN_REQUESTED: u32 = WM_APP + 2;
+/// Sent by the installer before it replaces the program. `tools/installer.nsi` has the number too.
+const QUIT_REQUESTED: u32 = WM_APP + 3;
 /// Number that `build.rs` gives the icon in the program file.
 const PROGRAM_ICON: PCWSTR = 1 as PCWSTR;
 
@@ -113,6 +115,11 @@ impl Drop for Tray {
             let _ = thread.join();
         }
     }
+}
+
+pub fn is_running() -> bool {
+    // SAFETY: plain call with a constant name.
+    unsafe { !FindWindowW(CLASS, null()).is_null() }
 }
 
 /// Opens the window of a netlane that is running already. False if there is none.
@@ -206,6 +213,7 @@ unsafe extern "system" fn handle(
             _ => {}
         },
         OPEN_REQUESTED => send(TrayEvent::Open),
+        QUIT_REQUESTED => send(TrayEvent::Quit),
         WM_DESTROY => {
             let data = icon_data(window);
             // SAFETY: `data` names the icon of this window; the second call ends this thread's

@@ -126,12 +126,6 @@
       "evidence": "W26 on Linux with a real tunnel, tests in src/vpn.rs and src/bin/netlane-gui/test.rs. Not yet run with a VPN on Windows."
     },
     {
-      "id": "fps-limit",
-      "title": "Frame limit for Radeon cards, with undo",
-      "status": "todo",
-      "evidence": ""
-    },
-    {
       "id": "plain-words",
       "title": "Plain words in the window, messages and test results",
       "status": "done",
@@ -151,9 +145,9 @@
     },
     {
       "id": "installer",
-      "title": "Installer with \"Start with Windows\"",
-      "status": "todo",
-      "evidence": ""
+      "title": "Setup with \"Start with Windows\"",
+      "status": "in_progress",
+      "evidence": "W27 to W29 on a Wine desktop. Not yet run on real Windows."
     },
     {
       "id": "signing",

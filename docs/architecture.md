@@ -86,6 +86,12 @@ From the first look that finds the game to the first that does not, a `session::
 
 While the GPU page is closed, `gpu::Monitor` reads the card every 10 s and closes the driver in between.
 
+## Setup
+
+`tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.
+
+"Start with Windows" is a value under `HKCU\...\Run`, set by the setup or the window. The registry is the only place that holds it, so both always agree. With `--background`, the window program shows only its icon.
+
 ## Graphics card
 
 `src/sys/adapters.rs` works for every brand. DXGI lists the cards, and `D3DKMTQueryAdapterInfo` gives the temperature, fan and power that the driver reports to Windows, together with the temperature at which the card slows down. `gpu::Adapter` picks the card with the most memory of its own. If that is an AMD card, the richer interface below is asked first, and this one is what remains if it fails.

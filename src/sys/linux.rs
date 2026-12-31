@@ -401,6 +401,22 @@ pub fn open_running_window() -> bool {
     false
 }
 
+pub fn is_running() -> bool {
+    false
+}
+
+pub fn starts_with_system() -> bool {
+    false
+}
+
+pub fn start_with_system(_: bool) -> Result<()> {
+    Err(Error::NothingToTune("this works on Windows only"))
+}
+
+pub fn repair_autostart() -> Result<()> {
+    Ok(())
+}
+
 /// Linux has no per-program switch for Wi-Fi scans, so there is never one to open.
 pub struct QuietWifi;
 

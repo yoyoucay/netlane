@@ -66,10 +66,13 @@ pub struct Background {
     /// Whether the game's own server is measured now.
     at_server: bool,
     looked: Option<Instant>,
+    start_hidden: bool,
+    autostart: bool,
+    autostart_problem: Option<String>,
 }
 
 impl Background {
-    pub fn new(ctx: &egui::Context, form: Form) -> Self {
+    pub fn new(ctx: &egui::Context, form: Form, start_hidden: bool) -> Self {
         let shared = Arc::<Shared>::default();
         let tray = Tray::start({
             let (ctx, shared) = (ctx.clone(), Arc::clone(&shared));
@@ -98,11 +101,24 @@ impl Background {
             recorder: None,
             at_server: false,
             looked: None,
+            start_hidden,
+            autostart: sys::starts_with_system(),
+            // Without this repair, only the next sign-in would show that something is wrong.
+            autostart_problem: sys::repair_autostart().err().map(|e| e.to_string()),
         }
     }
 
     pub fn hidden(&self) -> bool {
         self.shared.hidden.load(Ordering::Relaxed)
+    }
+
+    /// After a start with Windows, only the icon appears.
+    pub fn start_hidden(&mut self, ctx: &egui::Context) {
+        if std::mem::take(&mut self.start_hidden) && self.tray.as_ref().is_some_and(Tray::is_shown)
+        {
+            ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+            self.shared.hidden.store(true, Ordering::Relaxed);
+        }
     }
 
     /// Keeps the program running when only the window was closed.
@@ -265,6 +281,23 @@ impl Background {
             ui,
             "netlane then waits as a small icon beside the clock. Right-click the icon to quit.",
         );
+        ui.add_space(6.0);
+        if ui
+            .checkbox(&mut self.autostart, "Start with Windows")
+            .changed()
+        {
+            let result = sys::start_with_system(self.autostart);
+            self.autostart_problem = result.err().map(|e| e.to_string());
+            self.autostart = sys::starts_with_system();
+        }
+        theme::muted(
+            ui,
+            "Only the small icon appears. netlane is then ready for every game.",
+        );
+        if let Some(problem) = &self.autostart_problem {
+            ui.label("Windows did not allow it.");
+            theme::muted(ui, problem);
+        }
         ui.add_space(26.0);
     }
 }
