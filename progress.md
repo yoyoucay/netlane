@@ -10,11 +10,10 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Not verified
 
-- That netlane finds the server of the real Path of Exile 2 (W18). It was only run with a log file written by hand.
 - That 0.4.1 shows an applied limit correctly on a real card, and closing a program from the GPU page. Reading, applying and undoing work on the owner's Radeon RX 7600 XT, which allows -6% at most.
 - Whether the addresses in `profiles/servers.toml` answer pings, except Singapore in the Path of Exile list.
-- Any real game: detection, server list and program names in `profiles/builtin.toml`.
-- That Path of Exile 2 plays from the same places as the speed test hosts of Path of Exile.
+- Real games other than Path of Exile 2: detection, server list and program names in `profiles/builtin.toml`.
+- That Path of Exile 2 plays from the same places as the speed test hosts of Path of Exile. For the owner both are near: 3 ms to the game's server, 4 ms to the Singapore host.
 - Game mode on a PC with Wi-Fi.
 - That tuning takes effect after a restart of Windows. Applying and undoing worked.
 

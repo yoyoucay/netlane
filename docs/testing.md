@@ -79,7 +79,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, but wrongly said that the card was back at another limit. The owner reports that undo works. 0.4.1 not run |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |
-| W18 | Passed with version 0.4.2, local addresses and a log file written by hand | Not run | Not run |
+| W18 | Passed with version 0.4.2, local addresses and a log file written by hand | Not run | Passed with version 0.4.2 and Path of Exile 2: the watched address was gone, and Live followed the game's server at 3 ms |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 

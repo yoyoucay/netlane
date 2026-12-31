@@ -50,8 +50,8 @@
     {
       "id": "real-windows",
       "title": "Check the MSVC build and the window on real Windows with a real game",
-      "status": "in_progress",
-      "evidence": "The owner built it and opened the window on Windows; the Live page measured the line at 19 ms. No game was open yet."
+      "status": "done",
+      "evidence": "The owner built it with MSVC and ran the packaged zip. With Path of Exile 2 in a zone, Live followed the game's own server at 3 ms."
     },
     {
       "id": "tune-windows",
@@ -99,7 +99,7 @@
       "id": "resume-automatic",
       "title": "Follow the game's own server after a restart of netlane",
       "status": "done",
-      "evidence": "W18 on Linux, test in src/bin/netlane-gui/app.rs."
+      "evidence": "W18 on Linux and on real Windows with Path of Exile 2, test in src/bin/netlane-gui/app.rs."
     }
   ]
 }
