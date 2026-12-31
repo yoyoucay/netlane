@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Windows installer and netlane-windows-x64.zip on Linux.
-# Needs: rustup target add x86_64-pc-windows-gnu, and the packages gcc-mingw-w64-x86-64, zip and
-# nsis.
+# Needs: rustup target add x86_64-pc-windows-gnu, and the packages gcc-mingw-w64-x86-64, zip,
+# nsis and python3.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,7 +12,8 @@ cargo build --locked --release --target "$target"
 
 folder="$output/package/netlane"
 mkdir -p "$folder"
-cp "$output/$target/release/netlane.exe" "$output/$target/release/netlane-gui.exe" README.md assets/OFL.txt "$folder"
+cp "$output/$target/release/netlane.exe" "$output/$target/release/netlane-gui.exe" README.md LICENSE NOTICE assets/OFL.txt "$folder"
+python3 tools/third-party.py "$folder/THIRD-PARTY.txt"
 makensis -V2 -WX "-DVERSION=$version" "-DFILES=$folder" "-DOUTPUT=$output/package/netlane-setup-x64.exe" tools/installer.nsi
 cd "$output/package"
 zip -qr netlane-windows-x64.zip netlane
