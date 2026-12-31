@@ -13,6 +13,8 @@ mod route;
 mod servers;
 mod test;
 mod theme;
+mod welcome;
+mod widgets;
 
 use std::process::ExitCode;
 

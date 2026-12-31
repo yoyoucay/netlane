@@ -10,7 +10,7 @@ use netlane::{
     verdict::Quality,
 };
 
-use crate::{chart, route, theme};
+use crate::{chart, route, theme, welcome::Facts, widgets};
 
 const KEEP: usize = 1300;
 const SPIKE_LIST_WIDTH: f32 = 280.0;
@@ -75,10 +75,41 @@ impl Live {
         None
     }
 
+    /// What the first screen tells about the connection. The app adds the rest.
+    pub fn facts(&self) -> Facts {
+        const ENOUGH: usize = 4;
+        let server = self.server.as_ref();
+        let summary = self
+            .analyzer
+            .summary(Segment::Remote)
+            .filter(|_| self.analyzer.ticks() >= ENOUGH);
+        Facts {
+            ping: summary.map(|s| s.median),
+            to_server: server.is_some_and(|(target, _)| target.is_game_server()),
+            lags: self.recent_spikes().iter().any(|&count| count > 0),
+            vpn: server.and_then(|(_, path)| path.vpn.clone()),
+            problem: self.notice.clone(),
+            ..Facts::default()
+        }
+    }
+
+    /// Says at a glance how it goes.
+    fn light(&self, recent: [usize; 3], testing: bool) -> egui::Color32 {
+        match self.analyzer.summary(Segment::Remote) {
+            _ if testing => theme::MUTED,
+            None => theme::MUTED,
+            Some(_) if recent.iter().any(|&count| count > 0) => theme::BAD,
+            Some(summary) => theme::quality(Quality::of(summary.median)),
+        }
+    }
+
     /// Returns true when the user wants to go to the test.
     pub fn show(&mut self, ui: &mut egui::Ui, testing: bool, no_server_hint: &str) -> bool {
         let recent = self.recent_spikes();
-        theme::heading(ui, &self.headline(recent, testing), theme::HEADLINE);
+        ui.horizontal(|ui| {
+            widgets::pulse(ui, self.light(recent, testing));
+            theme::heading(ui, &self.headline(recent, testing), theme::HEADLINE);
+        });
         let detail = match (&self.notice, &self.server) {
             (Some(notice), _) => notice.clone(),
             (None, Some((target, _))) => target.to_string(),
@@ -112,7 +143,9 @@ impl Live {
             .server
             .as_ref()
             .is_some_and(|(t, _)| t.is_game_server());
-        route::show(ui, &self.analyzer, path, on_game, recent, self.totals);
+        widgets::card(ui, |ui| {
+            route::show(ui, &self.analyzer, path, on_game, recent, self.totals);
+        });
         ui.add_space(14.0);
 
         let height = ui.available_height();

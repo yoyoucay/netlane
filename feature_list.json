@@ -132,6 +132,12 @@
       "evidence": "All pages looked at on Linux and under Wine. Asked for by the owner."
     },
     {
+      "id": "welcome",
+      "title": "Welcome after the start, and a window that answers every click",
+      "status": "in_progress",
+      "evidence": "W30 on Linux and Wine, W31 on Wine. Not yet run on real Windows."
+    },
+    {
       "id": "licence",
       "title": "Choose a licence",
       "status": "todo",

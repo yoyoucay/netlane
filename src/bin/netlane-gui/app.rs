@@ -3,7 +3,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use eframe::egui::{self, Align, Layout, Margin, RichText};
+use eframe::egui::{self, Align, Layout, Margin};
 use netlane::{
     error::Result,
     follow::Follower,
@@ -15,8 +15,16 @@ use netlane::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    background::Background, fix::Fix, gpu::Gpu, history::History, live::Live, servers::Servers,
-    test::Test, theme,
+    background::Background,
+    fix::Fix,
+    gpu::Gpu,
+    history::History,
+    live::Live,
+    servers::Servers,
+    test::Test,
+    theme,
+    welcome::{Facts, Next, Welcome},
+    widgets,
 };
 
 const SAMPLE_EVERY: Duration = Duration::from_millis(500);
@@ -103,13 +111,27 @@ impl Default for Choice {
     }
 }
 
-#[derive(Clone, Default, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
     page: Page,
     choice: Choice,
     fix: crate::fix::Form,
     background: crate::background::Form,
+    /// Shows the welcome after a start.
+    greet: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            page: Page::default(),
+            choice: Choice::default(),
+            fix: crate::fix::Form::default(),
+            background: crate::background::Form::default(),
+            greet: true,
+        }
+    }
 }
 
 /// Lists for the pickers, refreshed whenever one opens.
@@ -138,6 +160,11 @@ impl Programs {
 
 pub struct App {
     page: Page,
+    /// When the page was opened, for its fade.
+    opened: Instant,
+    /// `Some` until the player goes on from the first screen.
+    welcome: Option<Welcome>,
+    greet: bool,
     choice: Choice,
     active: Choice,
     profiles: Vec<Profile>,
@@ -184,6 +211,10 @@ impl App {
         }
         let mut app = Self {
             page: settings.page,
+            opened: Instant::now(),
+            // After a start with Windows nobody asked for the window.
+            welcome: (settings.greet && !in_background).then(Welcome::new),
+            greet: settings.greet,
             active: choice.clone(),
             choice,
             profiles,
@@ -289,9 +320,41 @@ impl App {
         }
     }
 
+    fn open(&mut self, page: Page) {
+        if self.page != page {
+            self.page = page;
+            self.opened = Instant::now();
+        }
+    }
+
+    fn show_welcome(&mut self, ui: &mut egui::Ui) {
+        let Some(mut welcome) = self.welcome.take() else {
+            return;
+        };
+        let game = self.profile().ok();
+        let facts = Facts {
+            game_is_open: game.as_ref().is_some_and(|p| self.programs.is_running(p)),
+            has_servers: game.as_ref().is_some_and(|p| p.servers.is_some()),
+            game: game.map(|p| p.name).unwrap_or_default(),
+            card: self.gpu.latest(),
+            ..self.live.facts()
+        };
+        match welcome.show(ui, &facts, &mut self.greet) {
+            None => self.welcome = Some(welcome),
+            Some(next) => {
+                self.page = match next {
+                    Next::Live => Page::Live,
+                    Next::Servers => Page::Servers,
+                    Next::Test => Page::Test,
+                };
+                self.opened = Instant::now();
+            }
+        }
+    }
+
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            for (page, label, hint) in [
+            let pages = [
                 (Page::Live, "Live", "Watch your connection while you play"),
                 (Page::Servers, "Servers", "Find the server nearest to you"),
                 (Page::Test, "Test", "Find out where the lag comes from"),
@@ -302,15 +365,9 @@ impl App {
                     "Temperature of your graphics card, and what uses it",
                 ),
                 (Page::History, "History", "How your last games went"),
-            ] {
-                let text = RichText::new(label).font(theme::strong(theme::SECTION));
-                if ui
-                    .selectable_label(self.page == page, text)
-                    .on_hover_text(hint)
-                    .clicked()
-                {
-                    self.page = page;
-                }
+            ];
+            if let Some(page) = widgets::tabs(ui, self.page, &pages) {
+                self.open(page);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 self.game_picker(ui);
@@ -326,6 +383,56 @@ impl App {
         }
         if let Some(error) = &self.list_error {
             ui.label(error);
+        }
+    }
+
+    fn show_page(&mut self, ui: &mut egui::Ui) {
+        match self.page {
+            Page::Live => {
+                let hint = self.profile().map_or("", |p| no_server_hint(&p));
+                if self.live.show(ui, self.test.running(), hint) {
+                    self.open(Page::Test);
+                }
+            }
+            Page::Servers => {
+                let profile = self.profile();
+                if let Some(address) = self.servers.show(ui, profile)
+                    && !self.test.running()
+                {
+                    widgets::toast(ui.ctx(), "netlane now watches this server");
+                    self.choice.server = address;
+                    self.accept_choice();
+                    self.open(Page::Live);
+                }
+            }
+            Page::Test => {
+                let has_mode = self.profile().is_ok_and(|p| p.net_mode.is_some());
+                let action = self.test.show(ui, has_mode);
+                match action {
+                    crate::test::Action::None => {}
+                    crate::test::Action::Start => {
+                        self.monitor = None;
+                        let server = self.active.server.trim().to_owned();
+                        self.test.start(self.profile(), server);
+                    }
+                    crate::test::Action::OpenFixes => self.open(Page::Fix),
+                }
+            }
+            Page::History => self.history.show(ui),
+            Page::Gpu => {
+                let games = self
+                    .profiles
+                    .iter()
+                    .flat_map(|p| p.processes.iter().cloned())
+                    .chain(std::iter::once(self.active.process.trim().to_owned()))
+                    .collect();
+                self.gpu.show(ui, games);
+            }
+            Page::Fix => {
+                let (profile, args) = (self.profile(), self.choice_args());
+                self.fix
+                    .show(ui, profile, &args, &mut self.programs, &mut self.background);
+            }
         }
     }
 
@@ -473,11 +580,17 @@ impl App {
                         && ui.button("Remove from my games").clicked()
                     {
                         self.forget_game();
+                        if self.list_error.is_none() {
+                            widgets::toast(ui.ctx(), "Removed from your games");
+                        }
                     }
                 } else {
                     let add = egui::Button::new("Add to my games");
                     if ui.add_enabled(has_program, add).clicked() {
                         self.save_game();
+                        if self.list_error.is_none() {
+                            widgets::toast(ui.ctx(), "Added to your games");
+                        }
                     }
                     if !self.editing && ui.button("Change name").clicked() {
                         self.editing = true;
@@ -488,7 +601,7 @@ impl App {
     }
 
     /// Moves on to a game that was started after netlane.
-    fn follow_games(&mut self) {
+    fn follow_games(&mut self, ctx: &egui::Context) {
         // Nobody fills in the fields of a closed window.
         let filling_in = !self.background.hidden() && (self.editing || self.choice != self.active);
         let busy = self.test.running() || filling_in;
@@ -509,6 +622,12 @@ impl App {
             self.editing = false;
             self.choice = game;
             self.accept_choice();
+            if let Ok(profile) = self.profile() {
+                widgets::toast(
+                    ctx,
+                    format!("{} started. netlane now watches it.", profile.name),
+                );
+            }
         }
     }
 
@@ -628,15 +747,16 @@ impl eframe::App for App {
         if self.test.poll() {
             self.restart_monitor();
         }
-        self.follow_games();
-        self.fix.poll();
+        self.follow_games(ctx);
+        self.fix.poll(ctx);
         self.gpu.poll();
         self.servers.poll();
         self.background.start_hidden(ctx);
         self.background.handle_close(ctx);
         let hidden = self.background.hidden();
-        if hidden || self.page != Page::Gpu {
-            self.gpu.hide(self.background.playing());
+        let greeting = self.welcome.is_some();
+        if hidden || greeting || self.page != Page::Gpu {
+            self.gpu.hide(greeting || self.background.playing());
         }
         let profile = self.profile().ok();
         let ended = self.background.update(profile.as_ref(), self.gpu.latest());
@@ -651,6 +771,16 @@ impl eframe::App for App {
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
+        let content = egui::Frame::new()
+            .fill(theme::BACKGROUND)
+            .inner_margin(Margin::symmetric(20, 18));
+        widgets::show_toasts(ui.ctx());
+        if self.welcome.is_some() {
+            egui::CentralPanel::no_frame()
+                .frame(content)
+                .show(ui, |ui| self.show_welcome(ui));
+            return;
+        }
         let bar = egui::Frame::new()
             .fill(theme::SURFACE)
             .inner_margin(Margin::symmetric(20, 10));
@@ -659,56 +789,11 @@ impl eframe::App for App {
             .show_separator_line(false)
             .show(ui, |ui| self.top_bar(ui));
 
-        let content = egui::Frame::new()
-            .fill(theme::BACKGROUND)
-            .inner_margin(Margin::symmetric(20, 18));
         egui::CentralPanel::no_frame()
             .frame(content)
-            .show(ui, |ui| match self.page {
-                Page::Live => {
-                    let hint = self.profile().map_or("", |p| no_server_hint(&p));
-                    if self.live.show(ui, self.test.running(), hint) {
-                        self.page = Page::Test;
-                    }
-                }
-                Page::Servers => {
-                    let profile = self.profile();
-                    if let Some(address) = self.servers.show(ui, profile)
-                        && !self.test.running()
-                    {
-                        self.choice.server = address;
-                        self.accept_choice();
-                        self.page = Page::Live;
-                    }
-                }
-                Page::Test => {
-                    let has_mode = self.profile().is_ok_and(|p| p.net_mode.is_some());
-                    let action = self.test.show(ui, has_mode);
-                    match action {
-                        crate::test::Action::None => {}
-                        crate::test::Action::Start => {
-                            self.monitor = None;
-                            let server = self.active.server.trim().to_owned();
-                            self.test.start(self.profile(), server);
-                        }
-                        crate::test::Action::OpenFixes => self.page = Page::Fix,
-                    }
-                }
-                Page::History => self.history.show(ui),
-                Page::Gpu => {
-                    let games = self
-                        .profiles
-                        .iter()
-                        .flat_map(|p| p.processes.iter().cloned())
-                        .chain(std::iter::once(self.active.process.trim().to_owned()))
-                        .collect();
-                    self.gpu.show(ui, games);
-                }
-                Page::Fix => {
-                    let (profile, args) = (self.profile(), self.choice_args());
-                    self.fix
-                        .show(ui, profile, &args, &mut self.programs, &mut self.background);
-                }
+            .show(ui, |ui| {
+                widgets::fade_in(ui, self.opened);
+                self.show_page(ui);
             });
     }
 
@@ -724,6 +809,7 @@ impl eframe::App for App {
             choice: self.active.clone(),
             fix: self.fix.form.clone(),
             background: self.background.form.clone(),
+            greet: self.greet,
         };
         eframe::set_value(storage, SETTINGS, &settings);
     }

@@ -14,15 +14,15 @@ The programs are not signed yet, so Windows may ask before the first start: choo
 2. Wrong or no game? Open the picker at the top right. A game from elsewhere is under "Other open programs". "Add to my games" keeps it for next time.
 3. Lag? Run Test during a match. It names the cause and what to do.
 
+When it opens, netlane looks for your game, checks your connection and your graphics card, and says what it found. "Skip" goes straight on, and "Greet me when netlane starts" turns this off. After a start with Windows, only the icon appears.
+
 The pages:
 
 - Live: the road from this PC to the game server. The stretch that causes lag lights up. Follows zone changes.
 - Servers: pings the published server locations of your game and names the nearest one, for the games listed above. "Watch" measures one of them until you click "Back to automatic". For Path of Exile 2 it also ends when you close netlane, because netlane finds the real server by itself.
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
 - Optimize: alerts while you play, game mode, upload limits, Path of Exile 2 network mode, one-click undo.
-
 - GPU: temperature, power and fan of your graphics card, whatever its brand, and the programs that use it. AMD Radeon cards can also be set to use less power, with one-click undo. Windows only.
-
 - History: how your last games went: how long, ping, how often it lagged and why, and how hot the graphics card got.
 
 What Optimize does, and when it helps:

@@ -6,7 +6,7 @@ use netlane::{
     verdict::Quality,
 };
 
-use crate::{column, theme};
+use crate::{column, theme, widgets};
 
 #[derive(Default)]
 pub struct History {
@@ -41,9 +41,9 @@ impl History {
                         );
                     }
                     Some(last) => {
-                        show_last(ui, last);
-                        ui.add_space(26.0);
-                        show_all(ui, sessions);
+                        widgets::card(ui, |ui| show_last(ui, last));
+                        ui.add_space(14.0);
+                        widgets::card(ui, |ui| show_all(ui, sessions));
                         ui.add_space(14.0);
                         self.show_delete(ui);
                     }
@@ -63,7 +63,7 @@ impl History {
                 return;
             }
             if ui.button("Delete everything here").clicked() {
-                self.finish_delete(session::delete_all());
+                self.finish_delete(ui.ctx(), session::delete_all());
             }
             if ui.button("Keep").clicked() {
                 self.deleting = false;
@@ -75,8 +75,11 @@ impl History {
         );
     }
 
-    fn finish_delete(&mut self, result: Result<()>) {
+    fn finish_delete(&mut self, ctx: &egui::Context, result: Result<()>) {
         self.deleting = false;
+        if result.is_ok() {
+            widgets::toast(ctx, "Your history is deleted");
+        }
         self.sessions = result.err().map(|error| Err(error.to_string()));
     }
 }

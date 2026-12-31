@@ -34,7 +34,7 @@ git config --local commit.gpgsign false
 - netlane reads process names, window titles, the TCP table and log files. Never read game memory, inject code or change packets: anti-cheat systems ban players for that.
 - Every system change is a `tune::Change` with a working `revert`, and is in the journal before it is applied.
 - The exception are settings that Windows drops together with the program, such as game mode. They need a guard type whose `Drop` undoes them.
-- "Start with Windows" is the one lasting setting without a journal: it belongs to the player, is visible in Task Manager, and is removed by its checkbox and by the uninstaller.
+- "Start with Windows" is the one lasting setting without a journal: it belongs to the player, is visible in Task Manager, and is removed by its switch and by the uninstaller.
 - The graphics card's power limit only goes down from normal and stays in the driver's range. Never change fans, voltage or clock speeds: a mistake there can damage the card.
 - netlane closes a program only after the player confirmed it, by asking its windows. Never end a process, and never offer it for games: some anti-cheat systems watch for that.
 - Names that reach PowerShell pass `profile::check_executable`. Journal entries pass `Change::is_ours`.

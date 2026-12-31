@@ -13,7 +13,7 @@ use crate::{
     background::Background,
     column,
     elevated::Job,
-    theme,
+    theme, widgets,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -129,12 +129,24 @@ impl Fix {
         self.mode_outcome = None;
     }
 
-    pub fn poll(&mut self) {
+    pub fn poll(&mut self, ctx: &egui::Context) {
         let Some(result) = self.job.poll() else {
             return;
         };
         self.plan = None;
         self.applied = tune::applied(Area::Network).map_err(|e| e.to_string());
+        if result.is_ok() {
+            let active = self
+                .applied
+                .as_ref()
+                .is_ok_and(|changes| !changes.is_empty());
+            let done = if active {
+                "Done. Your game comes first now."
+            } else {
+                "Done. Everything is as it was before."
+            };
+            widgets::toast(ctx, done);
+        }
         self.outcome = result.err().map(|e| e.to_string());
     }
 
@@ -194,10 +206,7 @@ impl Fix {
     fn show_game_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
         theme::heading(ui, "Game mode", theme::HEADLINE);
         let mut on = self.form.game_mode;
-        if ui
-            .checkbox(&mut on, "Keep Wi-Fi quiet while I play")
-            .changed()
-        {
+        if widgets::switch(ui, &mut on, "Keep Wi-Fi quiet while I play").changed() {
             self.form.game_mode = on;
             self.follow_game(Ok(profile.clone()));
         }
@@ -233,13 +242,14 @@ impl Fix {
         theme::heading(ui, "Put your game first", theme::HEADLINE);
         theme::muted(
             ui,
-            "For when other programs on this PC make the game lag. Not sure? Open Test and tick the box for downloads and uploads.",
+            "For when other programs on this PC make the game lag. Not sure? Open Test and switch on downloads and uploads.",
         );
         ui.add_space(8.0);
         if cfg!(windows) {
             self.cap_rows(ui, programs);
             ui.add_space(8.0);
-            ui.checkbox(
+            widgets::switch(
+                ui,
                 &mut self.form.fast_ack,
                 "Answer the game server without delay",
             );

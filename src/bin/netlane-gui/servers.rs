@@ -11,7 +11,7 @@ use netlane::{
     servers::{self, Location},
 };
 
-use crate::{column, theme};
+use crate::{column, theme, widgets};
 
 #[derive(Default)]
 enum State {
@@ -168,7 +168,7 @@ fn show_result(
             }
         });
     if locations.len() > SHORT_LIST {
-        ui.checkbox(show_all, format!("Show all {}", locations.len()));
+        widgets::switch(ui, show_all, &format!("Show all {}", locations.len()));
     }
     watch
 }

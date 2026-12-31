@@ -18,7 +18,7 @@ use netlane::{
     verdict::Kind,
 };
 
-use crate::{column, theme};
+use crate::{column, theme, widgets};
 
 pub enum Action {
     None,
@@ -259,7 +259,11 @@ impl Test {
 }
 
 fn start_controls(ui: &mut egui::Ui, with_load: &mut bool, label: &str) -> Action {
-    ui.checkbox(with_load, "Also test with downloads and uploads running");
+    widgets::switch(
+        ui,
+        with_load,
+        "Also test with downloads and uploads running",
+    );
     theme::muted(
         ui,
         if *with_load {
@@ -277,14 +281,27 @@ fn start_controls(ui: &mut egui::Ui, with_load: &mut bool, label: &str) -> Actio
 }
 
 fn show_running(ui: &mut egui::Ui, running: &Running) {
-    theme::heading(ui, &running.step.to_string(), theme::HEADLINE);
-    let part = running.started.elapsed().as_secs_f32() / running.expected.as_secs_f32();
-    // Lossy lines take longer than planned, so the bar waits just short of the end.
-    ui.add(
-        egui::ProgressBar::new(part.min(0.98))
-            .desired_height(8.0)
-            .fill(theme::TEXT),
-    );
+    let gone = running.started.elapsed();
+    let part = gone.as_secs_f32() / running.expected.as_secs_f32();
+    let left = running.expected.saturating_sub(gone).as_secs();
+    ui.horizontal(|ui| {
+        // Lossy lines take longer than planned, so the ring waits just short of the end.
+        let text = if left > 0 {
+            format!("{left} s")
+        } else {
+            "soon".into()
+        };
+        widgets::ring(ui, part.min(0.98), &text);
+        ui.add_space(12.0);
+        ui.vertical(|ui| {
+            ui.add_space(34.0);
+            theme::heading(ui, &running.step.to_string(), theme::HEADLINE);
+            theme::muted(
+                ui,
+                "Keep playing as usual. netlane tells you when it is done.",
+            );
+        });
+    });
     ui.add_space(6.0);
     let cancelled = running.cancel.load(Ordering::Relaxed);
     let label = if cancelled { "Cancelling" } else { "Cancel" };
@@ -343,6 +360,7 @@ fn show_report(
             .clicked()
         {
             ui.ctx().copy_text(report.to_string());
+            widgets::toast(ui.ctx(), "Copied. Paste it into a message.");
         }
     });
     egui::CollapsingHeader::new("Details for experts").show(ui, |ui| show_details(ui, report));

@@ -45,7 +45,7 @@ Code: `tests/cli.rs`.
 | W6 | Game without server list | Pick such a game, open Servers | Says that there is none, and what to do instead |
 | W7 | Run a test twice | Test, "Run test", then "Run test again" | A verdict, then a comparison with the first run |
 | W8 | Cancel a test | "Run test", "Cancel" | Back to the start. Live measures again |
-| W9 | Game mode | Optimize, tick "Keep Wi-Fi quiet while I play", open and close the game | "Ready", then "Active" on Wi-Fi or "Not needed" on cable, then "Ready" |
+| W9 | Game mode | Optimize, switch on "Keep Wi-Fi quiet while I play", open and close the game | "Ready", then "Active" on Wi-Fi or "Not needed" on cable, then "Ready" |
 | W10 | Find uploading programs | Optimize, "Find programs that upload" with OneDrive or Steam open | They are added with a limit of 2 Mbit/s |
 | W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Your game comes first" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
 | W12 | Refuse the administrator question | "Apply changes", then "No" | "Not applied. Your settings are as they were." |
@@ -58,7 +58,7 @@ Code: `tests/cli.rs`.
 | W19 | Close to the icon | Close the window with a game open. Click the icon, close again, start netlane a second time, then right-click the icon and pick "Quit" | The first time, a message says where netlane went. The icon and the second start open the same window. After "Quit" no netlane is left in Task Manager |
 | W20 | Alert about lag | W19 with the window closed. Start a big upload or download that causes spikes | A message with the right cause, or only the sound in a full-screen game. Not again within five minutes |
 | W21 | Alert about heat | The same with the graphics card at 95 °C or more | A message after about 30 seconds |
-| W22 | Switch it off | Optimize, untick "Keep running when I close the window", close | netlane is gone |
+| W22 | Switch it off | Optimize, switch off "Keep running when I close the window", close | netlane is gone |
 | W23 | Look back at a game | Play for more than two minutes with the window closed, close the game, then open History | A message says how long, the ping, and how often it lagged and why. History shows the same with the time and the graphics card |
 | W24 | Quit netlane during a game | Play for more than two minutes, quit netlane, start it again | The game up to then is in History |
 | W25 | Start another game | With netlane beside the clock, start a game, then a second one, and close the first. Then pick a game by hand that is not open | netlane follows the first, stays with it while it is open, and moves on to the second. The game picked by hand stays |
@@ -66,8 +66,9 @@ Code: `tests/cli.rs`.
 | W27 | Install | Run the setup, sign out and in | netlane is in the Start menu and under "Installed apps". After signing in, only its icon appears |
 | W28 | Update | Run a newer setup while netlane is running | netlane closes by itself and is replaced. Games and history are still there |
 | W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
+| W30 | Welcome | Open netlane with and without a game open, and once after "Greet me when netlane starts" was switched off | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Switched off, the last page opens |
 
-W9 to W12, W14 to W17, W19 to W22 and W27 to W29 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, and W27 to W29 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -97,6 +98,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W19 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Passed with version 0.5.0: icon and menu seen. The owner reports that the trial message, opening and "Quit" work. The second start was not reported |
 | W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
+| W30 | Passed with version 0.10.0 | Passed with version 0.10.0 | Not run |
 | W27 to W29 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |

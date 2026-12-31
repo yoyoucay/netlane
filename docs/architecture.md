@@ -27,7 +27,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/sys/` | System calls, one file per operating system |
 | `src/error.rs` | All errors and their exit codes |
 | `src/cli/` | Arguments, line output and terminal dashboard |
-| `src/bin/netlane-gui/` | The window: one file per page, plus chart, route and theme |
+| `src/bin/netlane-gui/` | The window: one file per page, plus the welcome, chart, route, theme and `widgets.rs` with the parts all pages share |
 
 ## From game to verdict
 
@@ -85,6 +85,11 @@ eframe calls `App::logic` while the window is hidden, so measuring goes on. `bac
 From the first look that finds the game to the first that does not, a `session::Recorder` collects pings, lag and heat. It ends as a `Session` in the history, also when the player picks another game or quits netlane. Pings to the game's server and to the internet are counted apart, because a game in its menus often shows no server.
 
 While the GPU page is closed, `gpu::Monitor` reads the card every 10 s and closes the driver in between.
+
+## Window
+
+- `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
+- Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
 
 ## Setup
 

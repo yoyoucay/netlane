@@ -23,7 +23,7 @@ pub fn draw(painter: &Painter, at: Pos2, icon: Icon) {
         Rect::from_min_max(point(left, top), point(right, bottom))
     };
     let frame = |rect: Rect| {
-        painter.rect(rect, 2.0, theme::BACKGROUND, line, StrokeKind::Inside);
+        painter.rect(rect, 2.0, theme::SURFACE, line, StrokeKind::Inside);
     };
     let segment = |from: Pos2, to: Pos2| {
         painter.line_segment([from, to], line);
@@ -35,7 +35,7 @@ pub fn draw(painter: &Painter, at: Pos2, icon: Icon) {
     painter.rect_filled(
         Rect::from_center_size(at, vec2(HALF * 2.0 + 14.0, HALF * 2.0 + 4.0)),
         0.0,
-        theme::BACKGROUND,
+        theme::SURFACE,
     );
     match icon {
         Icon::Computer => {

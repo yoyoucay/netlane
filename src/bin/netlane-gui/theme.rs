@@ -17,6 +17,11 @@ pub const SMALL: f32 = 13.0;
 pub const BODY: f32 = 15.0;
 pub const SECTION: f32 = 18.0;
 pub const HEADLINE: f32 = 26.0;
+pub const WELCOME: f32 = 40.0;
+
+pub const GOOD: Color32 = Color32::from_rgb(0x5f, 0xc4, 0x8f);
+pub const SLOW: Color32 = Color32::from_rgb(0xf0, 0xcf, 0x5a);
+pub const BAD: Color32 = Color32::from_rgb(0xff, 0x7a, 0x66);
 
 const STRONG_FAMILY: &str = "strong";
 
@@ -32,9 +37,9 @@ pub fn color(segment: Segment) -> Color32 {
 /// Always shown next to the word or the height of the line, never as the only sign.
 pub fn quality(quality: Quality) -> Color32 {
     match quality {
-        Quality::Good => Color32::from_rgb(0x5f, 0xc4, 0x8f),
-        Quality::Slow => Color32::from_rgb(0xf0, 0xcf, 0x5a),
-        Quality::Bad => Color32::from_rgb(0xff, 0x7a, 0x66),
+        Quality::Good => GOOD,
+        Quality::Slow => SLOW,
+        Quality::Bad => BAD,
     }
 }
 
@@ -145,6 +150,8 @@ pub fn install(ctx: &egui::Context) {
         style.spacing.item_spacing = Vec2::new(10.0, 8.0);
         style.spacing.button_padding = Vec2::new(12.0, 6.0);
         style.spacing.interact_size.y = 30.0;
+        // Buttons that move a little when used feel answered.
+        style.animation_time = 0.12;
         style.visuals = visuals();
     });
 }
@@ -160,12 +167,12 @@ fn visuals() -> Visuals {
     visuals.weak_text_color = Some(MUTED);
     visuals.selection.bg_fill = LINE;
     visuals.selection.stroke = Stroke::new(2.0, TEXT);
-    let corner = CornerRadius::same(4);
+    let corner = CornerRadius::same(6);
     let widgets = &mut visuals.widgets;
     for (state, fill, edge) in [
         (&mut widgets.noninteractive, BACKGROUND, LINE),
         (&mut widgets.inactive, RAISED, LINE),
-        (&mut widgets.hovered, LINE, MUTED),
+        (&mut widgets.hovered, LINE, TEXT),
         (&mut widgets.active, LINE, TEXT),
         (&mut widgets.open, RAISED, MUTED),
     ] {
@@ -174,6 +181,8 @@ fn visuals() -> Visuals {
         state.bg_stroke = Stroke::new(1.0, edge);
         state.corner_radius = corner;
     }
+    visuals.widgets.hovered.expansion = 1.0;
+    visuals.widgets.active.expansion = -1.0;
     visuals
 }
 

@@ -21,7 +21,7 @@ use netlane::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::theme;
+use crate::{theme, widgets};
 
 const LOOK_FOR_GAME: Duration = Duration::from_secs(5);
 
@@ -243,7 +243,8 @@ impl Background {
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let Some(tray) = &self.tray else { return };
         theme::heading(ui, "While you play", theme::HEADLINE);
-        ui.checkbox(
+        widgets::switch(
+            ui,
             &mut self.form.alerts,
             "Tell me when it lags or my graphics card gets hot",
         );
@@ -253,7 +254,7 @@ impl Background {
         );
         ui.add_enabled_ui(self.form.alerts, |ui| {
             ui.horizontal(|ui| {
-                ui.checkbox(&mut self.form.sound, "With a sound");
+                widgets::switch(ui, &mut self.form.sound, "With a sound");
                 if ui.button("Try it").clicked() {
                     tray.notify(
                         "This is how netlane talks to you",
@@ -268,12 +269,14 @@ impl Background {
             "In full-screen games, Windows usually shows messages only after the game. You still hear the sound.",
         );
         ui.add_space(6.0);
-        ui.checkbox(
+        widgets::switch(
+            ui,
             &mut self.form.summary,
             "Tell me how it went when I close the game",
         );
         ui.add_space(6.0);
-        ui.checkbox(
+        widgets::switch(
+            ui,
             &mut self.form.keep_running,
             "Keep running when I close the window",
         );
@@ -282,10 +285,7 @@ impl Background {
             "netlane then waits as a small icon beside the clock. Right-click the icon to quit.",
         );
         ui.add_space(6.0);
-        if ui
-            .checkbox(&mut self.autostart, "Start with Windows")
-            .changed()
-        {
+        if widgets::switch(ui, &mut self.autostart, "Start with Windows").changed() {
             let result = sys::start_with_system(self.autostart);
             self.autostart_problem = result.err().map(|e| e.to_string());
             self.autostart = sys::starts_with_system();
