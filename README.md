@@ -6,7 +6,7 @@ It reads the process list, window titles, the TCP table and the game's log file.
 
 ## Quick start
 
-Get `netlane-windows-x64.zip` from the [releases](https://github.com/yoyoucay/netlane/releases), unpack it anywhere and open `netlane-gui.exe`. Nothing has to be installed. The program is not signed yet, so Windows may ask before the first start: choose "More info", then "Run anyway". No release yet? See Build below.
+Get `netlane-windows-x64.zip` from the [releases](https://github.com/yoyoucay/netlane/releases) or build it, see Build below. Unpack it anywhere and open `netlane-gui.exe`. Nothing has to be installed. The program is not signed yet, so Windows may ask before the first start: choose "More info", then "Run anyway".
 
 1. Start your game, then open `netlane-gui.exe`. It selects the game on its own if the game is in your list or was installed by Steam, Epic, Riot, GOG, Xbox, EA or Ubisoft into its usual folder.
 2. Wrong or no game? Open the picker at the top right. A game from elsewhere is under "Other open programs". "Add to my games" keeps it for next time.
@@ -15,7 +15,7 @@ Get `netlane-windows-x64.zip` from the [releases](https://github.com/yoyoucay/ne
 The pages:
 
 - Live: the road from this PC to the game server. The stretch that causes lag lights up. Follows zone changes.
-- Servers: pings the published server locations of your game and names the nearest one, for the games listed above.
+- Servers: pings the published server locations of your game and names the nearest one, for the games listed above. "Watch" measures one of them until you click "Back to automatic".
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
 - Optimize: game mode, upload limits, Path of Exile 2 network mode, one-click undo.
 
@@ -143,7 +143,7 @@ Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `c
 
 ## Development
 
-GitHub runs the checks for Linux and Windows on every push and keeps the Windows zip with the run. `tools/package-windows.sh` builds the same kind of zip on Linux. Pushing a tag such as `v0.3.0` publishes it as a release.
+`tools/package-windows.sh` builds the Windows zip on Linux. Upload it by hand when you create a release on GitHub. There are no automatic checks on GitHub, so run `./init.sh` before every push.
 
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 

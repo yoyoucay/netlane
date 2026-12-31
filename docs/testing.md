@@ -32,6 +32,7 @@ Code: `tests/cli.rs`.
 | W10 | Find uploading programs | Optimize, "Find uploading programs" with OneDrive or Steam open | They are added with a limit of 2 Mbit/s |
 | W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Tuning is active" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
 | W12 | Refuse the administrator question | "Apply changes", then "No" | "Not applied. Your settings are as they were." |
+| W13 | Return from a watched server | After W5, "Back to automatic" | The address is gone. Live follows the game again |
 
 W9 to W12 need Windows. W11 changes the machine until it is undone.
 
@@ -49,8 +50,10 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W8 | Passed | Not run | Not run |
 | W9 | Windows only | Passed for "Ready" and "Not needed". Wine has no Wi-Fi, so "Active" was not seen | Not run |
 | W10 | Windows only | Passed | Not run |
-| W11, W12 | Windows only | Not possible, Wine has no QoS policies or administrator question | Not run |
+| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Tuning is active" with all changes listed. Restart and undo not run |
+| W12 | Windows only | Not possible, Wine has no administrator question | Not run |
+| W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 
-Open before a public release: C1 to C7 and the other window scenarios on real Windows, W9 on Wi-Fi.
+Open before a public release: the undo in W11, C1 to C7 and the other window scenarios on real Windows, W9 on Wi-Fi. The owner's PC is on cable.

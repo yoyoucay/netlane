@@ -38,7 +38,7 @@
     {
       "id": "nearest-server",
       "title": "Find the nearest published server of a game and watch it",
-      "status": "in_progress",
+      "status": "done",
       "evidence": "Tests in src/servers.rs. Search and Watch run on Linux against loopback addresses. On real Windows, Singapore from the Path of Exile list was watched and tested at 4 ms."
     },
     {
@@ -56,14 +56,8 @@
     {
       "id": "tune-windows",
       "title": "Check apply and undo on the Optimize page on real Windows (W11, W12)",
-      "status": "todo",
-      "evidence": ""
-    },
-    {
-      "id": "ci",
-      "title": "Run the checks on GitHub for Windows and Linux",
       "status": "in_progress",
-      "evidence": "The workflow is valid, but GitHub ends it with startup_failure before any job starts. The reason is shown on the run's page to the owner only."
+      "evidence": "The owner applied the tuning on real Windows, and all changes were listed as active. Undo not yet run."
     },
     {
       "id": "game-mode",

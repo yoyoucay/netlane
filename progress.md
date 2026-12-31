@@ -4,7 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.3.0, no release published yet. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.3.1, no release published yet. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
@@ -14,16 +14,17 @@ State for whoever continues, person or agent. Replace old entries; history is in
 - Any real game: detection, server list and program names in `profiles/builtin.toml`.
 - That Path of Exile 2 plays from the same places as the speed test hosts of Path of Exile.
 - Game mode on a PC with Wi-Fi.
-- Applying and undoing tuning, which needs administrator rights.
+- Undoing tuning on real Windows. Applying worked.
 
 ## Next
 
 - Run the scenarios in `docs/testing.md` on real Windows with a game open and note the results.
-- Find out on GitHub why the workflow does not start (`ci` in `feature_list.json`), then push the tag `v0.3.0`.
+- Create a release on GitHub with the zip from `tools/package-windows.sh`.
 - Choose a licence, and sign the programs before giving them to many people.
 
 ## Known limits
 
+- No automatic checks on GitHub: the account has no billing for them. A workflow is in the history before 0.3.1.
 - UDP games hide their server. Without a server list or IP, only the internet line is measured.
 - Addresses go stale. `tools/update-servers.py` refreshes them.
 - On Linux, "Other open programs" lists all running processes, not only windows.
