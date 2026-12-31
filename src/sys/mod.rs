@@ -8,22 +8,30 @@ use std::{
 use crate::error::{Error, Result};
 
 #[cfg(windows)]
+mod adapters;
+#[cfg(windows)]
 mod gpu_load;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(windows)]
 mod radeon;
 #[cfg(windows)]
+mod tray;
+#[cfg(windows)]
 mod wifi;
 #[cfg(windows)]
 mod windows;
 
+#[cfg(windows)]
+pub use adapters::graphics_adapters;
 #[cfg(windows)]
 pub use gpu_load::GpuLoad;
 #[cfg(target_os = "linux")]
 pub use linux::*;
 #[cfg(windows)]
 pub use radeon::Gpu;
+#[cfg(windows)]
+pub use tray::{Tray, is_running, open_running_window};
 #[cfg(windows)]
 pub use wifi::QuietWifi;
 #[cfg(windows)]
@@ -48,6 +56,16 @@ pub struct Process {
     pub name: String,
     /// Directories that may contain the game install.
     pub dirs: Vec<PathBuf>,
+}
+
+/// Starts the window program without its window.
+pub const BACKGROUND_ARG: &str = "--background";
+
+/// What the player picked on the icon beside the clock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrayEvent {
+    Open,
+    Quit,
 }
 
 /// A program the user has open, for pickers.

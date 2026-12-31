@@ -16,6 +16,7 @@ use crate::{
     path::NetPath,
     profile::Profile,
     target::Target,
+    vpn,
 };
 
 const REDISCOVER: Duration = Duration::from_secs(5);
@@ -66,18 +67,25 @@ impl Drop for Monitor {
 
 /// PoE-style games move to another server on every zone change, so the target is re-checked.
 fn follow_target(source: &Source, path: &SharedPath, events: &Sender<Event>, stop: &AtomicBool) {
-    let mut current: Option<Target> = None;
+    // Turning a VPN on or off changes the route to the same server.
+    let mut current: Option<(Target, Option<String>)> = None;
     while !stop.load(Ordering::Relaxed) {
         let found = match source {
             Source::Fixed(target) => Ok(target.clone()),
             Source::Game(profile) => Target::from_game(profile),
         };
         let event = match found {
-            Ok(target) if current.as_ref() == Some(&target) => None,
+            Ok(target)
+                if current.as_ref().is_some_and(|(last, vpn)| {
+                    *last == target && *vpn == vpn::on_the_way_to(target.address)
+                }) =>
+            {
+                None
+            }
             Ok(target) => match NetPath::trace(target.address) {
                 Ok(traced) => {
                     *path.lock().unwrap_or_else(PoisonError::into_inner) = Some(traced.clone());
-                    current = Some(target.clone());
+                    current = Some((target.clone(), traced.vpn.clone()));
                     Some(Event::Path(target, traced))
                 }
                 Err(error @ Error::IcmpUnavailable(_)) => Some(Event::Fatal(error)),
@@ -112,8 +120,8 @@ fn probe_loop(path: &SharedPath, interval: Duration, events: &Sender<Event>, sto
 
 pub fn spike_size(spike: Spike) -> String {
     match (spike.rtt, spike.baseline) {
-        (Some(rtt), Some(base)) => format!("{} (normal {})", ms(rtt), ms(base)),
+        (Some(rtt), Some(base)) => format!("{} instead of {}", ms(rtt), ms(base)),
         (Some(rtt), None) => ms(rtt),
-        (None, _) => "packet lost".into(),
+        (None, _) => "no answer".into(),
     }
 }

@@ -52,10 +52,10 @@ pub enum Step {
 impl fmt::Display for Step {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Tracing => "Tracing the route",
-            Self::Sampling => "Measuring latency",
-            Self::Downloading => "Measuring latency during a download",
-            Self::Uploading => "Measuring latency during an upload",
+            Self::Tracing => "Finding the way to the server",
+            Self::Sampling => "Checking your connection",
+            Self::Downloading => "Checking it during a download",
+            Self::Uploading => "Checking it during an upload",
         })
     }
 }
@@ -67,6 +67,8 @@ pub struct LoadResult {
 
 pub struct Report {
     pub target: String,
+    /// False if only the way to the internet was tested.
+    pub to_server: bool,
     pub path: NetPath,
     pub idle: Analyzer,
     pub download: Option<LoadResult>,
@@ -89,9 +91,14 @@ pub fn run(
     let mut warnings = Vec::new();
     if !target.is_game_server() {
         warnings.push(
-            "This tested your internet line, not the game server. If the game is running, enter its server IP to test the whole way."
+            "This tested your internet connection, but not the way to the game server. Start the test while you are in a match."
                 .to_owned(),
         );
+    }
+    if let Some(vpn) = &path.vpn {
+        warnings.push(format!(
+            "{vpn} was on during this test. Turn it off and test again to see which is better."
+        ));
     }
     let mut loaded = |step, direction| {
         let Some(load) = &options.load else {
@@ -120,6 +127,7 @@ pub fn run(
     );
     Ok(Report {
         target: target.to_string(),
+        to_server: target.is_game_server(),
         path,
         idle,
         download,
@@ -244,7 +252,7 @@ pub fn findings(findings: &[Finding]) -> String {
     }
     findings.iter().fold(String::new(), |mut out, finding| {
         let kind = finding.kind;
-        let _ = writeln!(out, "  - {} ({})", kind.title(), finding.evidence);
+        let _ = writeln!(out, "  - {}\n    {}", kind.title(), finding.evidence);
         let _ = writeln!(out, "    {}", kind.action());
         if let Some(command) = kind.command() {
             let _ = writeln!(out, "    {command}");

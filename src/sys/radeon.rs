@@ -62,7 +62,7 @@ mod slot {
     pub const POWER_SET: usize = 5;
 }
 
-type Raw = *mut *const *const c_void;
+pub(super) type Raw = *mut *const *const c_void;
 type Initialize = unsafe extern "C" fn(u64, *mut Raw) -> i32;
 type Terminate = unsafe extern "C" fn() -> i32;
 type Found = unsafe extern "system" fn() -> isize;
@@ -108,8 +108,8 @@ impl Drop for Object<'_> {
 }
 
 /// # Safety
-/// `raw` must be a live ADLX object whose table has a function of type `F` at `slot`.
-unsafe fn function<F: Copy>(raw: Raw, slot: usize) -> F {
+/// `raw` must be a live object whose table has a function of type `F` at `slot`.
+pub(super) unsafe fn function<F: Copy>(raw: Raw, slot: usize) -> F {
     const { assert!(size_of::<F>() == size_of::<*const c_void>()) };
     // SAFETY: guaranteed by the caller; the size is checked above.
     unsafe { std::mem::transmute_copy(&*(*raw).add(slot)) }
@@ -257,6 +257,8 @@ impl Gpu {
                 hotspot: sensor(slot::METRICS_HOTSPOT),
                 watts: sensor(slot::METRICS_BOARD_WATTS)
                     .or_else(|| sensor(slot::METRICS_CHIP_WATTS)),
+                power_percent: None,
+                slows_down_at: None,
                 fan_rpm: metrics.get(slot::METRICS_FAN, "reading the fan").ok(),
                 limit: self
                     .power(&card)?

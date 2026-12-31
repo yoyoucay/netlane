@@ -11,9 +11,11 @@ Code: `tests/cli.rs`.
 | C1 | Add a game that is open, list games, add it again, remove it | Listed as running. The second add is refused. Gone after removal |
 | C2 | Enter a harmful program name, an unknown game, a game without server list | Exit code 2 and a message that says what is wrong |
 | C3 | Start with a broken game list | Exit code 2 and the path of the file |
-| C4 | Test a steady connection | "Network path is clean" |
+| C4 | Test a steady connection | "Your connection is fine" |
 | C5 | Record to a CSV file, then again to the same file | Samples in the file. The second run refuses to overwrite |
 | C6 | Change the network mode of a game | Only that value changes, the original is kept, unknown values are refused |
+| C8 | Show the history, with a damaged line in the file | The other games are shown in words |
+| C9 | Print the text for a helper, once with a history that cannot be read | Version, system, game and card are in it. The error is too, without the name of the user folder |
 | C7 | Show the tuning plan on Windows | Names each change, changes nothing, refuses to limit the game itself |
 
 ## Graphics card without a card
@@ -22,38 +24,56 @@ Code: `tests/cli.rs`.
 
 | Id | Case | Expected |
 |---|---|---|
-| G1 | No driver, `nocard` | "no AMD graphics card" and no change |
+| G1 | No Radeon driver, `nocard`, `fail` | The card as Windows describes it. The limit cannot be changed |
 | G2 | Normal | All values. The limit is applied, survives `restore --only network`, and is undone by `restore` |
 | G3 | `integrated`, `locked` | Missing sensors are "not known". The limit cannot be changed |
 | G4 | A limit above 0%, below the range, or the present one | Refused with exit code 2 |
-| G5 | `auto`, `ignore`, `fail` | Says why. Nothing stays applied |
+| G5 | `auto`, `ignore` | Says why. Nothing stays applied |
 | G6 | The card went back to normal by itself, then `restore` | Works |
 | G7 | Programs, with `tests/fake_pdh.c` | Listed by usage. Without it the counters are missing and the message says so |
-| G8 | `cached`, in the window: apply, switch pages quickly, undo | Applied without "back at another limit". After undo the present limit is 0% and can be applied again |
+| G8 | `cached`, in the window: apply, switch pages quickly, undo | Applied without "This is not active any more". After undo the present limit is 0% and can be applied again |
+| G9 | A card of another brand: set `VideoPciVendorID` and `VideoPciDeviceID` under `HKCU\Software\Wine\Direct3D` to 0x10de and 0x06cd, for G1 to G8 to 0x1002 and 0x687f | The name of the card, without a limit |
 
 ## Window
 
 | Id | Scenario | Steps | Expected |
 |---|---|---|---|
 | W1 | First start with a game open | Open a game from Steam, then netlane | The game is selected. Live shows the ping |
-| W2 | Start without a game | Open netlane | "Waiting for the game" and a hint where to pick one |
+| W2 | Start without a game | Open netlane | "Waiting for your game" and a hint where to pick one |
 | W3 | Keep a game | Pick a program from the list, "Add to my games", close and open netlane | It is under "Games netlane knows" and still selected |
 | W4 | Remove a game | "Remove from my games" | Gone from the list, still being measured |
 | W5 | Find the nearest server | Servers, "Find nearest", "Watch" | List sorted by ping. Live measures the chosen server |
 | W6 | Game without server list | Pick such a game, open Servers | Says that there is none, and what to do instead |
 | W7 | Run a test twice | Test, "Run test", then "Run test again" | A verdict, then a comparison with the first run |
 | W8 | Cancel a test | "Run test", "Cancel" | Back to the start. Live measures again |
-| W9 | Game mode | Optimize, tick "Keep Wi-Fi quiet while I play", open and close the game | "Ready", then "Active" on Wi-Fi or "Not needed" on cable, then "Ready" |
-| W10 | Find uploading programs | Optimize, "Find uploading programs" with OneDrive or Steam open | They are added with a limit of 2 Mbit/s |
-| W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Tuning is active" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
+| W9 | Game mode | Optimize, switch on "Keep Wi-Fi quiet while I play", open and close the game | "Ready", then "Active" on Wi-Fi or "Not needed" on cable, then "Ready" |
+| W10 | Find uploading programs | Optimize, "Find programs that upload" with OneDrive or Steam open | They are added with a limit of 2 Mbit/s |
+| W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Your game comes first" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
 | W12 | Refuse the administrator question | "Apply changes", then "No" | "Not applied. Your settings are as they were." |
 | W13 | Return from a watched server | After W5, "Back to automatic" | The address is gone. Live follows the game again |
-| W14 | Temperature and power | GPU | Name, temperatures, power and fan of the card, changing once a second |
-| W15 | Lower the power limit and undo it | GPU, choose a value, "Apply limit", allow it, then "Undo limit" | The limit is shown as active, power falls under load, then the slider returns and the limit is as before |
+| W14 | Temperature and power | GPU, with a card of each brand | Name, temperature, power and fan, as far as the driver tells them, and the same temperature as in Task Manager |
+| W15 | Lower the power limit and undo it | GPU, choose a value, "Use less power", allow it, then "Back to normal power" | The limit is shown as active, power falls under load, then the slider returns and the limit is as before |
 | W16 | Card refuses the limit | W15 with automatic tuning on in AMD Software | Says to change that first. Nothing stays applied |
 | W17 | Programs that use the card | GPU, with a game and a browser playing a video open. "Close", then "Close all its windows" for the browser | Numbers close to those in Task Manager. No button for the game. Only the browser closes |
+| W18 | Start again after watching a server | W5, wait 30 s, close and open netlane, then enter the game world | Path of Exile 2: the address is gone, and Live shows the game's own server a few seconds after entering. Games that hide their server: the address is still set |
+| W19 | Close to the icon | Close the window with a game open. Click the icon, close again, start netlane a second time, then right-click the icon and pick "Quit" | The first time, a message says where netlane went. The icon and the second start open the same window. After "Quit" no netlane is left in Task Manager |
+| W20 | Alert about lag | W19 with the window closed. Start a big upload or download that causes spikes | A message with the right cause, or only the sound in a full-screen game. Not again within five minutes |
+| W21 | Alert about heat | The same with the graphics card at 95 °C or more | A message after about 30 seconds |
+| W22 | Switch it off | Optimize, switch off "Keep running when I close the window", close | netlane is gone |
+| W23 | Look back at a game | Play for more than two minutes with the window closed, close the game, then open History | A message says how long, the ping, and how often it lagged and why. History shows the same with the time and the graphics card |
+| W24 | Quit netlane during a game | Play for more than two minutes, quit netlane, start it again | The game up to then is in History |
+| W25 | Start another game | With netlane beside the clock, start a game, then a second one, and close the first. Then pick a game by hand that is not open | netlane follows the first, stays with it while it is open, and moves on to the second. The game picked by hand stays |
+| W26 | Notice a VPN | In a match, turn a VPN on, wait 10 s, look at Live, run a test, turn it off and test again | Live names the VPN and drops the notice after it is off. The second test says which is better |
+| W27 | Install | Run the setup, sign out and in | netlane is in the Start menu and under "Installed apps". After signing in, only its icon appears |
+| W28 | Update | Run a newer setup while netlane is running | netlane closes by itself and is replaced. Games and history are still there |
+| W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
+| W30 | Welcome | Open netlane with and without a game open, and once after "Greet me when netlane starts" was switched off | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Switched off, the last page opens |
+| W31 | Close what uses the card | GPU, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
+| W32 | Report a problem | Provoke an error, for example a damaged game list, then click "Something not working?" and "Copy" | The text names version, system, game, measurements, card, changes and the error. No address and no user name |
+| W33 | Update from the window | Switch off "Start with Windows", then click "Update to ..." in an older installed version, once with a damaged download | The damaged one is refused and nothing changes. The good one is installed, and netlane opens again by itself with the new version. "Start with Windows" is still off |
+| W34 | No release to see | Click "Look for updates" while the repository is private | A message says that no public release was found, and where to get the setup |
 
-W9 to W12 and W14 to W17 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31 and W33 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -61,7 +81,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 
 | Id | Linux | Wine | Real Windows |
 |---|---|---|---|
-| C1 to C6 | Passed | Passed | Not run |
+| C1 to C6, C8, C9 | Passed | Passed | Not run |
 | C7 | Windows only | Passed | Not run |
 | W1, W2, W3, W4, W6 | Passed | Not run | Not run |
 | W5 | Passed with local addresses in place of the real servers | Not run | Singapore chosen and measured at 4 ms. The sorted list itself was not recorded |
@@ -69,15 +89,30 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W8 | Passed | Not run | Not run |
 | W9 | Windows only | Passed for "Ready" and "Not needed". Wine has no Wi-Fi, so "Active" was not seen | Not run |
 | W10 | Windows only | Passed | Not run |
-| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Tuning is active" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
+| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Your game comes first" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
 | W12 | Windows only | Not possible, Wine has no administrator question | Not run |
-| G1 to G7 | Windows only | Passed with version 0.4.0 | Not run, W14 to W17 instead |
+| G1 to G6, G9 | Windows only | Passed with version 0.5.0 | Not run, W14 to W17 instead |
+| G7 | Windows only | Passed with version 0.4.0 | Not run, W17 instead |
 | G8 | Windows only | Failed with 0.4.0, passed with 0.4.1 | Not run, W15 instead |
 | W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
-| W14 | Windows only | Passed with the stand-in | All values read on a Radeon RX 7600 XT with driver 32.0.31041.1004, through `netlane gpu`. Not compared with AMD Software |
+| W14 | Windows only | Passed with the stand-in | All values read on a Radeon RX 7600 XT with driver 32.0.31041.1004, through `netlane gpu`. Not compared with AMD Software. NVIDIA and Intel cards not run |
 | W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, but wrongly said that the card was back at another limit. The owner reports that undo works. 0.4.1 not run |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |
+| W18 | Passed with version 0.4.2, local addresses and a log file written by hand | Not run | Passed with version 0.4.2 and Path of Exile 2: the watched address was gone, and Live followed the game's server at 3 ms |
+| W19 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Passed with version 0.5.0: icon and menu seen. The owner reports that the trial message, opening and "Quit" work. The second start was not reported |
+| W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
+| W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
+| W30 | Passed with version 0.10.0 | Passed with version 0.10.0 | Not run |
+| W31 | Windows only | Passed with version 0.10.0 and made-up usage | Not run |
+| W32 | Passed with version 0.11.0 | Passed with version 0.11.0 | Not run |
+| W33 | Windows only | Passed with version 0.11.0, with a local stand-in for GitHub | Not run |
+| W34 | Passed with version 0.11.0 | Not run | Not run |
+| W27 to W29 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | Not run |
+| W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
+| W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
+| W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | Not run |
+| W21 | Windows only | Passed with version 0.5.0 and `FAKE_ADLX=hot`, window closed | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 

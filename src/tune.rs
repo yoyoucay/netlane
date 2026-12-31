@@ -368,6 +368,28 @@ impl Change {
 
     pub fn describe(&self) -> String {
         match self {
+            Self::Registry { name, .. } if name == "TcpAckFrequency" => {
+                "Answer the game server without delay. Needs a restart of Windows".into()
+            }
+            Self::Registry { .. } => {
+                "Let Windows give programs priority. Needs a restart of Windows".into()
+            }
+            Self::GpuPower { card, percent, .. } => match percent {
+                0 => format!("{card} may use its normal power"),
+                _ => format!("{card} may use {}% less power", -percent),
+            },
+            Self::Policy { exe, action, .. } => match action {
+                PolicyAction::Dscp(_) => format!("Give {exe} priority on the network"),
+                PolicyAction::BitsPerSecond(bits) => {
+                    format!("Limit uploads of {exe} to {:.1} Mbit/s", *bits as f64 / 1e6)
+                }
+            },
+        }
+    }
+
+    /// The exact change, for those who want to check it.
+    pub fn technical(&self) -> String {
+        match self {
             Self::Registry {
                 key,
                 name,
@@ -378,15 +400,12 @@ impl Change {
                 previous.map_or_else(|| "not set".into(), |v| v.to_string())
             ),
             Self::GpuPower {
-                card,
-                percent,
-                previous,
-                ..
-            } => format!("Power limit of {card}: {previous}% -> {percent}%"),
-            Self::Policy { exe, action, .. } => match action {
-                PolicyAction::Dscp(dscp) => format!("Mark {exe} traffic as priority (DSCP {dscp})"),
+                percent, previous, ..
+            } => format!("Power limit: {previous}% -> {percent}%"),
+            Self::Policy { name, action, .. } => match action {
+                PolicyAction::Dscp(dscp) => format!("QoS policy {name}: DSCP {dscp}"),
                 PolicyAction::BitsPerSecond(bits) => {
-                    format!("Limit {exe} upload to {:.1} Mbit/s", *bits as f64 / 1e6)
+                    format!("QoS policy {name}: {bits} bits per second")
                 }
             },
         }
@@ -488,8 +507,14 @@ impl Change {
     }
 
     pub fn describe(&self) -> String {
-        let Self::Shaper { interface, mbit } = self;
-        format!("Shape {interface} upload to {mbit} Mbit/s with CAKE")
+        let Self::Shaper { mbit, .. } = self;
+        format!("Limit all uploads to {mbit} Mbit/s")
+    }
+
+    /// The exact change, for those who want to check it.
+    pub fn technical(&self) -> String {
+        let Self::Shaper { interface, .. } = self;
+        format!("CAKE queue on {interface}")
     }
 
     fn apply(&self) -> Result<()> {

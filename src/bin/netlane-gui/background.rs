@@ -1,0 +1,328 @@
+//! What goes on while the window is closed: the icon beside the clock, and alerts during a game.
+
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::{Duration, Instant},
+};
+
+use chrono::Local;
+use eframe::egui::{self, ViewportCommand, ViewportId};
+use netlane::{
+    alerts::{Alert, Alerts},
+    analysis::{Spike, Tick},
+    gpu::{Heat, Reading, Snapshot},
+    profile::Profile,
+    session::{Recorder, Session},
+    sys::{self, Tray, TrayEvent},
+    target::Target,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::{remembered, theme, widgets};
+
+const LOOK_FOR_GAME: Duration = Duration::from_secs(5);
+
+#[derive(Clone, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Form {
+    alerts: bool,
+    sound: bool,
+    keep_running: bool,
+    /// Says how it went when the game was closed.
+    summary: bool,
+    /// Looks for a newer version once a day.
+    pub updates: bool,
+    /// The player has been told once where the window went.
+    explained: bool,
+}
+
+impl Default for Form {
+    fn default() -> Self {
+        Self {
+            alerts: true,
+            sound: true,
+            keep_running: true,
+            summary: true,
+            updates: true,
+            explained: false,
+        }
+    }
+}
+
+#[derive(Default)]
+struct Shared {
+    quit: AtomicBool,
+    hidden: AtomicBool,
+}
+
+pub struct Background {
+    pub form: Form,
+    /// `None` where the system has no such icon. Then nothing here has an effect.
+    tray: Option<Tray>,
+    shared: Arc<Shared>,
+    alerts: Alerts,
+    /// `Some` while the game is open.
+    recorder: Option<Recorder>,
+    /// Whether the game's own server is measured now.
+    at_server: bool,
+    looked: Option<Instant>,
+    start_hidden: bool,
+    autostart: bool,
+    autostart_problem: Option<String>,
+}
+
+impl Background {
+    pub fn new(ctx: &egui::Context, form: Form, start_hidden: bool) -> Self {
+        let shared = Arc::<Shared>::default();
+        let tray = Tray::start({
+            let (ctx, shared) = (ctx.clone(), Arc::clone(&shared));
+            move |event| {
+                let send = |command| ctx.send_viewport_cmd_to(ViewportId::ROOT, command);
+                match event {
+                    TrayEvent::Open => {
+                        shared.hidden.store(false, Ordering::Relaxed);
+                        send(ViewportCommand::Visible(true));
+                        send(ViewportCommand::Minimized(false));
+                        send(ViewportCommand::Focus);
+                    }
+                    TrayEvent::Quit => {
+                        shared.quit.store(true, Ordering::Relaxed);
+                        send(ViewportCommand::Close);
+                    }
+                }
+                ctx.request_repaint_of(ViewportId::ROOT);
+            }
+        });
+        Self {
+            form,
+            tray,
+            shared,
+            alerts: Alerts::default(),
+            recorder: None,
+            at_server: false,
+            looked: None,
+            start_hidden,
+            autostart: sys::starts_with_system(),
+            // Without this repair, only the next sign-in would show that something is wrong.
+            autostart_problem: sys::repair_autostart().err().map(remembered),
+        }
+    }
+
+    /// For the text that helps to find a problem.
+    pub fn settings(&self) -> Vec<(&'static str, String)> {
+        let icon = self.tray.as_ref().is_some_and(Tray::is_shown);
+        [
+            ("Icon beside the clock", icon),
+            ("Messages", self.form.alerts),
+            ("Sound", self.form.sound),
+            ("Message after a game", self.form.summary),
+            ("Keep running", self.form.keep_running),
+            ("Look for updates", self.form.updates),
+            ("Start with Windows", self.autostart),
+        ]
+        .map(|(name, on)| (name, if on { "on" } else { "off" }.to_owned()))
+        .into()
+    }
+
+    pub fn hidden(&self) -> bool {
+        self.shared.hidden.load(Ordering::Relaxed)
+    }
+
+    /// After a start with Windows, only the icon appears.
+    pub fn start_hidden(&mut self, ctx: &egui::Context) {
+        if std::mem::take(&mut self.start_hidden) && self.tray.as_ref().is_some_and(Tray::is_shown)
+        {
+            ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+            self.shared.hidden.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Keeps the program running when only the window was closed.
+    pub fn handle_close(&mut self, ctx: &egui::Context) {
+        if !ctx.input(|i| i.viewport().close_requested())
+            || self.shared.quit.load(Ordering::Relaxed)
+            || !self.form.keep_running
+        {
+            return;
+        }
+        let Some(tray) = self.tray.as_ref().filter(|t| t.is_shown()) else {
+            return;
+        };
+        ctx.send_viewport_cmd(ViewportCommand::CancelClose);
+        ctx.send_viewport_cmd(ViewportCommand::Visible(false));
+        self.shared.hidden.store(true, Ordering::Relaxed);
+        if !self.form.explained {
+            self.form.explained = true;
+            tray.notify(
+                "netlane keeps running",
+                "Click its icon beside the clock to open it, or right-click it to quit.",
+                false,
+            );
+        }
+    }
+
+    pub fn playing(&self) -> bool {
+        self.recorder.is_some()
+    }
+
+    pub fn tick(&mut self, tick: Tick, spike: Option<Spike>) {
+        let Some(recorder) = &mut self.recorder else {
+            return;
+        };
+        recorder.tick(tick);
+        if let Some(spike) = spike {
+            recorder.spike(Local::now(), spike.cause);
+            self.alerts.spike(Instant::now(), spike.cause);
+        }
+    }
+
+    pub fn new_server(&mut self, target: &Target) {
+        self.at_server = target.is_game_server();
+        self.alerts.new_server();
+        if let Some(recorder) = &mut self.recorder {
+            recorder.at_server(self.at_server);
+        }
+    }
+
+    /// Ends the session of the old game, tells how it went, and returns it.
+    pub fn game_changed(&mut self) -> Option<Session> {
+        self.at_server = false;
+        let session = self.finish();
+        if let Some(session) = &session {
+            self.tell(session);
+        }
+        session
+    }
+
+    /// Call it when the game or netlane ends.
+    pub fn finish(&mut self) -> Option<Session> {
+        self.alerts = Alerts::default();
+        self.looked = None;
+        self.recorder.take()?.finish(Local::now())
+    }
+
+    /// `card` is `None` until the graphics card was read for the first time. Returns the session
+    /// when the game was closed.
+    pub fn update(&mut self, profile: Option<&Profile>, card: Option<Snapshot>) -> Option<Session> {
+        let now = Instant::now();
+        if self.looked.is_none_or(|at| now - at >= LOOK_FOR_GAME) {
+            let open = profile
+                .filter(|p| sys::find_processes(&p.processes).is_ok_and(|found| !found.is_empty()));
+            match open {
+                Some(game) if self.recorder.is_none() => {
+                    self.recorder = Some(Recorder::new(&game.name, Local::now(), self.at_server));
+                }
+                None if self.recorder.is_some() => {
+                    let session = self.finish();
+                    self.looked = Some(now);
+                    if let Some(session) = &session {
+                        self.tell(session);
+                    }
+                    return session;
+                }
+                _ => {}
+            }
+            self.looked = Some(now);
+        }
+        let recorder = self.recorder.as_mut()?;
+        if let Some(Snapshot { card, .. }) = card {
+            let reading = card.ok().flatten();
+            let hottest = reading.as_ref().and_then(Reading::hottest);
+            if let Some(degrees) = hottest {
+                recorder.heat(degrees);
+            }
+            let hot = reading.is_some_and(|r| r.heat() == Some(Heat::Hot));
+            self.alerts.heat(now, hottest.filter(|_| hot));
+        }
+        if let Some(tray) = self.tray.as_ref().filter(|_| self.form.alerts)
+            && let Some(Alert { title, text }) = self.alerts.due(now)
+        {
+            tray.notify(title, &text, self.form.sound);
+        }
+        None
+    }
+
+    fn tell(&self, session: &Session) {
+        let Some(tray) = self.tray.as_ref().filter(|_| self.form.summary) else {
+            return;
+        };
+        let ping = session
+            .ping_in_words()
+            .map_or_else(String::new, |ping| format!("{ping} "));
+        tray.notify(
+            &format!("{}: {} played", session.game, session.length()),
+            &format!("{ping}{} More under History.", session.lag_in_words()),
+            false,
+        );
+    }
+
+    pub fn show(&mut self, ui: &mut egui::Ui) {
+        let Some(tray) = &self.tray else { return };
+        theme::heading(ui, "While you play", theme::HEADLINE);
+        widgets::switch(
+            ui,
+            &mut self.form.alerts,
+            "Tell me when it lags or my graphics card gets hot",
+        );
+        theme::muted(
+            ui,
+            "Only while the game is open, and at most once a minute. You also learn what to do about it.",
+        );
+        ui.add_enabled_ui(self.form.alerts, |ui| {
+            ui.horizontal(|ui| {
+                widgets::switch(ui, &mut self.form.sound, "With a sound");
+                if ui.button("Try it").clicked() {
+                    tray.notify(
+                        "This is how netlane talks to you",
+                        "When it lags, you read here why, and what to do.",
+                        self.form.sound,
+                    );
+                }
+            });
+        });
+        theme::muted(
+            ui,
+            "In full-screen games, Windows usually shows messages only after the game. You still hear the sound.",
+        );
+        ui.add_space(6.0);
+        widgets::switch(
+            ui,
+            &mut self.form.summary,
+            "Tell me how it went when I close the game",
+        );
+        ui.add_space(6.0);
+        widgets::switch(
+            ui,
+            &mut self.form.keep_running,
+            "Keep running when I close the window",
+        );
+        theme::muted(
+            ui,
+            "netlane then waits as a small icon beside the clock. Right-click the icon to quit.",
+        );
+        ui.add_space(6.0);
+        if widgets::switch(ui, &mut self.autostart, "Start with Windows").changed() {
+            let result = sys::start_with_system(self.autostart);
+            self.autostart_problem = result.err().map(remembered);
+            self.autostart = sys::starts_with_system();
+        }
+        theme::muted(
+            ui,
+            "Only the small icon appears. netlane is then ready for every game.",
+        );
+        if let Some(problem) = &self.autostart_problem {
+            ui.label("Windows did not allow it.");
+            theme::muted(ui, problem);
+        }
+        ui.add_space(6.0);
+        widgets::switch(ui, &mut self.form.updates, "Look for updates once a day");
+        theme::muted(
+            ui,
+            "Asks GitHub for the newest version. netlane only installs it when you click Update at the bottom.",
+        );
+        ui.add_space(26.0);
+    }
+}

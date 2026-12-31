@@ -93,7 +93,7 @@ pub fn show(ui: &mut egui::Ui, samples: &VecDeque<Sample>, span: Duration) {
         painter.text(
             plot.center(),
             Align2::CENTER_CENTER,
-            "Waiting for the first measurements",
+            "The first results come in a few seconds",
             theme::regular(theme::BODY),
             theme::MUTED,
         );
@@ -118,8 +118,8 @@ fn readout(ui: &mut egui::Ui, sample: Sample) {
     ui.label(egui::RichText::new(sample.at.format("%H:%M:%S").to_string()).color(theme::MUTED));
     egui::Grid::new("readout").num_columns(2).show(ui, |ui| {
         for (segment, name) in [
-            (Segment::Remote, "Server"),
-            (Segment::Isp, "ISP"),
+            (Segment::Remote, "Game server"),
+            (Segment::Isp, "Internet provider"),
             (Segment::Lan, "Router"),
         ] {
             ui.label(match sample.tick.get(segment) {
@@ -132,7 +132,7 @@ fn readout(ui: &mut egui::Ui, sample: Sample) {
         }
     });
     if let Some(spike) = sample.spike {
-        ui.label(format!("Cause: {}", theme::name(spike.cause)));
+        ui.label(format!("It lagged here: {}", theme::name(spike.cause)));
     }
 }
 

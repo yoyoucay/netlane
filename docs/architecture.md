@@ -16,6 +16,12 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/load.rs` | Fills the line with transfers for the busy-line test |
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
+| `src/report.rs` | Text for someone who helps the player, and the problems since the start |
+| `src/update.rs` | Looks for a newer release on GitHub and installs it |
+| `src/vpn.rs` | Notices when the way to a server leads through a VPN |
+| `src/follow.rs` | Decides when to move on to another game |
+| `src/alerts.rs` | Decides when to tell the player about lag or heat |
+| `src/session.rs` | Notes how a game goes, and keeps the last ones |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
@@ -23,7 +29,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/sys/` | System calls, one file per operating system |
 | `src/error.rs` | All errors and their exit codes |
 | `src/cli/` | Arguments, line output and terminal dashboard |
-| `src/bin/netlane-gui/` | The window: one file per page, plus chart, route and theme |
+| `src/bin/netlane-gui/` | The window: one file per page, plus the welcome, chart, route, theme and `widgets.rs` with the parts all pages share |
 
 ## From game to verdict
 
@@ -38,9 +44,11 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 
 | Segment | Ends at |
 |---|---|
-| Local network | Last home router. `192.168/16` and `172.16/12` count as home, other private addresses only as the first hop |
-| ISP line | First hop after home |
-| Beyond ISP | The server, or the last hop that answers |
+| Your home | Last home router. `192.168/16` and `172.16/12` count as home, other private addresses only as the first hop |
+| Your internet | First hop after home |
+| To the game | The server, or the last hop that answers |
+
+With a VPN, nothing counts as home. The first hop is the VPN's server, often with an address that looks like one at home. `vpn::on_the_way_to` asks the system which connection it would use for the address, and judges by the kind and name of that connection. `Monitor` traces the route again when this changes.
 
 ### What counts as a spike
 
@@ -70,7 +78,34 @@ On Windows, programs without administrator rights can write to ProgramData. A pl
 
 `GameMode` runs one thread that checks every 5 s whether the game is open. While it is, `sys::QuietWifi` holds a session with the Windows WLAN service in which background scans are off and streaming mode is on. Windows keeps both per session: other programs are not affected, and a crash of netlane ends them. That is why this needs no journal. A reconnect of the Wi-Fi resets both, so every check sets them again.
 
+## In the background
+
+`sys::Tray` owns the icon, its menu and its messages on a thread of its own with a hidden window. The class name of that window is also how a second start finds the first one and opens it. If there is no taskbar, closing the window quits, because nothing could open it again.
+
+eframe calls `App::logic` while the window is hidden, so measuring goes on. `background.rs` looks every 5 s whether the game is open, and passes spikes and the card's temperature to `Alerts`, which holds all rules and no clock of its own. `follow::Follower` reacts to games that open or close, not to what is open. Otherwise it would take back a choice that the player made by hand.
+
+From the first look that finds the game to the first that does not, a `session::Recorder` collects pings, lag and heat. It ends as a `Session` in the history, also when the player picks another game or quits netlane. Pings to the game's server and to the internet are counted apart, because a game in its menus often shows no server.
+
+While the GPU page is closed, `gpu::Monitor` reads the card every 10 s and closes the driver in between.
+
+## Window
+
+- An error that a page shows also goes to `report::remember`, or it is missing in the text under "Something not working?". Private details are removed from the finished text, not from each part.
+- `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
+- Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
+- `gpu::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The advice above the list is `gpu::advice`.
+
+## Setup
+
+`tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.
+
+For an update, `src/update.rs` starts the setup with `/S /OPEN`: it runs without its window and opens netlane afterwards. The setup keeps earlier choices, see `.onInit`. An update is only used if it comes from this repository's releases and has the SHA-256 that GitHub names. That finds damaged downloads. It does not protect against someone who can publish releases here: only signed programs would. `NETLANE_UPDATE_URL` replaces GitHub in debug builds, for W33.
+
+"Start with Windows" is a value under `HKCU\...\Run`, set by the setup or the window. The registry is the only place that holds it, so both always agree. With `--background`, the window program shows only its icon.
+
 ## Graphics card
+
+`src/sys/adapters.rs` works for every brand. DXGI lists the cards, and `D3DKMTQueryAdapterInfo` gives the temperature, fan and power that the driver reports to Windows, together with the temperature at which the card slows down. `gpu::Adapter` picks the card with the most memory of its own. If that is an AMD card, the richer interface below is asked first, and this one is what remains if it fails.
 
 `src/sys/radeon.rs` uses ADLX, the interface that comes with AMD's driver. ADLX objects are tables of functions, and the file lists the positions it needs from AMD's headers. It starts ADLX as version 1.0, so that older drivers accept it too.
 

@@ -50,8 +50,8 @@
     {
       "id": "real-windows",
       "title": "Check the MSVC build and the window on real Windows with a real game",
-      "status": "in_progress",
-      "evidence": "The owner built it and opened the window on Windows; the Live page measured the line at 19 ms. No game was open yet."
+      "status": "done",
+      "evidence": "The owner built it with MSVC and ran the packaged zip. With Path of Exile 2 in a zone, Live followed the game's own server at 3 ms."
     },
     {
       "id": "tune-windows",
@@ -94,6 +94,138 @@
       "title": "List the programs that use the graphics card and close them on request",
       "status": "in_progress",
       "evidence": "G7 and W17 under Wine with tests/fake_pdh.c, tests in src/gpu.rs. Programs listed on real Windows. Closing not yet run there."
+    },
+    {
+      "id": "resume-automatic",
+      "title": "Follow the game's own server after a restart of netlane",
+      "status": "done",
+      "evidence": "W18 on Linux and on real Windows with Path of Exile 2, test in src/bin/netlane-gui/app.rs."
+    },
+    {
+      "id": "tray-alerts",
+      "title": "Keep running in the tray, and tell the player about lag and heat",
+      "status": "done",
+      "evidence": "W19 on real Windows by the owner, W19 to W22 on a Wine desktop, tests in src/alerts.rs. A message about real lag was not yet seen."
+    },
+    {
+      "id": "session-report",
+      "title": "Say how a game went, and keep a history",
+      "status": "in_progress",
+      "evidence": "W23 and W24 on a Wine desktop, C8, tests in src/session.rs. Not yet run with a real game."
+    },
+    {
+      "id": "follow-game",
+      "title": "Switch to the game that was just started",
+      "status": "done",
+      "evidence": "W25 on Linux and on a Wine desktop, tests in src/follow.rs."
+    },
+    {
+      "id": "vpn-notice",
+      "title": "Say when a VPN such as Cloudflare WARP is connected",
+      "status": "in_progress",
+      "evidence": "W26 on Linux with a real tunnel, tests in src/vpn.rs and src/bin/netlane-gui/test.rs. Not yet run with a VPN on Windows."
+    },
+    {
+      "id": "plain-words",
+      "title": "Plain words in the window, messages and test results",
+      "status": "done",
+      "evidence": "All pages looked at on Linux and under Wine. Asked for by the owner."
+    },
+    {
+      "id": "welcome",
+      "title": "Welcome after the start, and a window that answers every click",
+      "status": "in_progress",
+      "evidence": "W30 on Linux and Wine, W31 on Wine. Not yet run on real Windows."
+    },
+    {
+      "id": "licence",
+      "title": "Choose a licence",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "public-releases",
+      "title": "Releases that everybody can see",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "release",
+      "title": "Publish the setup on GitHub",
+      "status": "in_progress",
+      "evidence": ""
+    },
+    {
+      "id": "installer",
+      "title": "Setup with \"Start with Windows\"",
+      "status": "in_progress",
+      "evidence": "W27 to W29 on a Wine desktop. Not yet run on real Windows."
+    },
+    {
+      "id": "signing",
+      "title": "Sign the programs",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "update-notice",
+      "title": "Find and install a newer version",
+      "status": "in_progress",
+      "evidence": "W33 on Wine with a stand-in for GitHub, tests in src/update.rs. Needs public releases to work for players."
+    },
+    {
+      "id": "languages",
+      "title": "Window in other languages",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "try-games",
+      "title": "Try the listed games for real: Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock, Fortnite",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "more-servers",
+      "title": "More server lists",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "fresh-servers",
+      "title": "Newer server addresses without a new version",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "other-gpus",
+      "title": "Lower power limit on NVIDIA cards, and trying the GPU page on real NVIDIA and Intel cards",
+      "status": "in_progress",
+      "evidence": "Temperature, power and fan are read for every brand. Tests in src/gpu.rs and G9. Not yet seen on a real NVIDIA or Intel card."
+    },
+    {
+      "id": "ipv6",
+      "title": "Measure over IPv6",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "windows-checks",
+      "title": "Automatic checks on real Windows",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "open-scenarios",
+      "title": "The scenarios that never ran on real Windows, see `docs/testing.md`",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "problem-report",
+      "title": "One button that collects version, settings and errors as text",
+      "status": "in_progress",
+      "evidence": "C9, W32 on Linux and Wine, tests in src/report.rs. Not yet run on real Windows."
     }
   ]
 }

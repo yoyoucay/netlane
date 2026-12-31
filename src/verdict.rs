@@ -1,4 +1,4 @@
-use crate::analysis::{Analyzer, Segment, Summary, ms};
+use crate::analysis::{Analyzer, Segment, Summary, ms, times};
 
 const GOOD_PING_MS: f64 = 60.0;
 const HIGH_PING_MS: f64 = 120.0;
@@ -56,14 +56,14 @@ pub enum Kind {
 impl Kind {
     pub fn title(self) -> &'static str {
         match self {
-            Self::Lan => "Local network is unstable (Wi-Fi, cable or router)",
-            Self::Isp => "ISP line is unstable",
-            Self::Remote => "Problem is beyond your ISP (route or game server)",
-            Self::UploadBloat => "Uploads on your line cause lag",
-            Self::DownloadBloat => "Downloads on your line cause lag",
-            Self::HighPing => "Ping is high even without spikes",
-            Self::Clean => "Network path is clean",
-            Self::PartlyClean => "Path is clean up to the last hop that answers ping",
+            Self::Lan => "The lag starts in your home",
+            Self::Isp => "The lag comes from your internet connection",
+            Self::Remote => "The lag comes from the game server or the way to it",
+            Self::UploadBloat => "Uploads make your game lag",
+            Self::DownloadBloat => "Downloads make your game lag",
+            Self::HighPing => "Your ping is high all the time",
+            Self::Clean => "Your connection is fine",
+            Self::PartlyClean => "Your connection is fine, as far as it can be checked",
         }
     }
 
@@ -79,26 +79,28 @@ impl Kind {
     pub fn action(self) -> &'static str {
         match self {
             Self::Lan => {
-                "Use an Ethernet cable. If Wi-Fi is the only option: 5/6 GHz band, closer to the router, and re-test. No software setting fixes a bad radio link."
+                "Use a network cable instead of Wi-Fi if you can. If not, move closer to the router, and restart it. No setting on this PC can fix a weak Wi-Fi signal."
             }
             Self::Isp => {
-                "Test with every other device offline. If it persists, reboot the modem and send the hop table to the ISP."
+                "Turn off other devices and test again. If it still lags, restart your modem. If that does not help, send the report to your internet provider."
             }
             Self::Remote => {
-                "Pick another server/gateway in the game and compare. If only this route is bad, a VPN with a nearby exit may avoid it; otherwise only the ISP or game operator can fix it."
+                "Your home and your internet are fine. Choose another server in the game and test again. If only one server lags, you can wait, or try a VPN."
             }
             Self::UploadBloat => {
-                "Limit the uploads of this machine. For other devices, enable SQM/QoS on the router."
+                "Something sends data while you play, such as cloud storage or a video upload. Limit it on the Optimize page or pause it, also on other devices."
             }
             Self::DownloadBloat => {
-                "Pause or limit downloads (Steam, launchers, Windows Update) while playing. Download queues sit at the ISP, so only SQM on the router fixes this for all devices."
+                "Pause downloads while you play: Steam and other launchers, Windows Update, and videos on other devices."
             }
-            Self::HighPing => "Distance or routing. Choose the closest server region in the game.",
+            Self::HighPing => {
+                "The server is probably far away. Choose the nearest one in the game. The Servers page helps you find it."
+            }
             Self::PartlyClean => {
-                "Everything after that hop, including the game server, was not measured. Check the hop table to see how far it got."
+                "The game server does not answer the test, which is normal for many games. So the last part of the way could not be checked."
             }
             Self::Clean => {
-                "Lag seen during this test did not come from your network. Look at game server load and FPS drops."
+                "If the game lagged during this test, it was not your internet. The game server may be busy, or the graphics settings too high for this PC: look at the FPS."
             }
         }
     }
@@ -125,15 +127,15 @@ pub fn judge(idle: &Analyzer, context: &Context) -> Vec<Finding> {
         if spikes >= MIN_SPIKES && 100.0 * spikes as f64 / ticks >= SPIKE_PCT {
             findings.push(Finding {
                 kind,
-                evidence: format!("{spikes} spikes or losses in {} samples", idle.ticks()),
+                evidence: format!("It lagged {} during the test.", times(spikes)),
             });
         }
     }
 
     if let Some(idle) = remote {
         for (kind, name, load) in [
-            (Kind::UploadBloat, "upload", context.upload),
-            (Kind::DownloadBloat, "download", context.download),
+            (Kind::UploadBloat, "an upload", context.upload),
+            (Kind::DownloadBloat, "a download", context.download),
         ] {
             let Some(load) = load else { continue };
             let added = load.median - idle.median;
@@ -141,11 +143,10 @@ pub fn judge(idle: &Analyzer, context: &Context) -> Vec<Finding> {
                 findings.push(Finding {
                     kind,
                     evidence: format!(
-                        "ping {} -> {}, loss {:.1} -> {:.1}% during {name}",
+                        "During {name}, your ping went from {} to {}{}.",
                         ms(idle.median),
                         ms(load.median),
-                        idle.loss_pct,
-                        load.loss_pct
+                        lost(load.loss_pct)
                     ),
                 });
             }
@@ -153,7 +154,10 @@ pub fn judge(idle: &Analyzer, context: &Context) -> Vec<Finding> {
         if idle.median >= HIGH_PING_MS {
             findings.push(Finding {
                 kind: Kind::HighPing,
-                evidence: format!("median {}", ms(idle.median)),
+                evidence: format!(
+                    "Your ping is {}. Below {GOOD_PING_MS:.0} ms feels good in most games.",
+                    ms(idle.median)
+                ),
             });
         }
     }
@@ -168,15 +172,22 @@ pub fn judge(idle: &Analyzer, context: &Context) -> Vec<Finding> {
                 Kind::PartlyClean
             },
             evidence: format!(
-                "median {}, p95 {}, loss {:.1}% over {} samples",
+                "Your ping is {}{}.",
                 ms(remote.median),
-                ms(remote.p95),
-                remote.loss_pct,
-                remote.samples
+                lost(remote.loss_pct)
             ),
         });
     }
     findings
+}
+
+/// Ends a sentence about the ping.
+fn lost(percent: f64) -> String {
+    if percent < 0.05 {
+        String::new()
+    } else {
+        format!(", and {percent:.1}% of the data got lost")
+    }
 }
 
 #[cfg(test)]

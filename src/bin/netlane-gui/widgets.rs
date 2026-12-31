@@ -1,0 +1,304 @@
+//! Building blocks that all pages share.
+
+use std::time::{Duration, Instant};
+
+use eframe::egui::{
+    self, Align2, Color32, CornerRadius, Id, Margin, Pos2, Rect, Response, RichText, Sense, Shape,
+    Stroke, Ui, Vec2, WidgetInfo, WidgetType, pos2, vec2,
+};
+
+use crate::theme;
+
+const QUICK: f32 = 0.18;
+
+/// A raised area that holds one topic, as wide as the page.
+pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    egui::Frame::new()
+        .fill(theme::SURFACE)
+        .stroke(Stroke::new(1.0, theme::RAISED))
+        .corner_radius(CornerRadius::same(10))
+        .inner_margin(Margin::same(18))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui)
+        })
+        .inner
+}
+
+/// An on/off switch with its text. The text can be clicked too.
+pub fn switch(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
+    const SIZE: Vec2 = vec2(38.0, 22.0);
+    ui.horizontal(|ui| {
+        let (rect, mut response) = ui.allocate_exact_size(SIZE, Sense::click());
+        let label = ui.add(
+            egui::Label::new(RichText::new(text).color(theme::TEXT))
+                .sense(Sense::click())
+                .selectable(false),
+        );
+        if response.clicked() || label.clicked() {
+            *on = !*on;
+            response.mark_changed();
+        }
+        response
+            .widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, ui.is_enabled(), *on, text));
+        let part = ui.ctx().animate_bool_with_time(response.id, *on, QUICK);
+        let hovered = response.hovered() || label.hovered();
+        let fill = theme::LINE.lerp_to_gamma(theme::GOOD, part);
+        let edge = if hovered || response.has_focus() {
+            Stroke::new(1.5, theme::TEXT)
+        } else {
+            Stroke::NONE
+        };
+        let radius = rect.height() / 2.0;
+        ui.painter()
+            .rect(rect, radius, fill, edge, egui::StrokeKind::Outside);
+        let x = egui::lerp(rect.left() + radius..=rect.right() - radius, part);
+        ui.painter()
+            .circle_filled(pos2(x, rect.center().y), radius - 3.5, theme::TEXT);
+        response
+    })
+    .inner
+}
+
+/// A filled part of a line. `part` is between 0 and 1 and moves smoothly to a new value.
+pub fn bar(ui: &mut Ui, id: Id, size: Vec2, part: f32, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let part = ui
+        .ctx()
+        .animate_value_with_time(id, part.clamp(0.0, 1.0), 0.6);
+    let radius = size.y / 2.0;
+    ui.painter().rect_filled(rect, radius, theme::RAISED);
+    if part > 0.0 {
+        let width = (rect.width() * part).max(size.y);
+        let filled = Rect::from_min_size(rect.min, vec2(width, size.y));
+        ui.painter().rect_filled(filled, radius, color);
+    }
+}
+
+/// Part of a circle, as a thick line. Angles are in turns, starting at the top, clockwise.
+pub fn arc(painter: &egui::Painter, center: Pos2, radius: f32, turns: [f32; 2], stroke: Stroke) {
+    let [from, to] = turns;
+    if to <= from {
+        return;
+    }
+    let steps = ((to - from) * 96.0).ceil().max(2.0) as usize;
+    let points = (0..=steps)
+        .map(|step| {
+            let turn = egui::lerp(from..=to, step as f32 / steps as f32);
+            center + radius * Vec2::angled((turn - 0.25) * std::f32::consts::TAU)
+        })
+        .collect();
+    painter.add(Shape::line(points, stroke));
+}
+
+/// A ring that fills up, with text in its middle.
+pub fn ring(ui: &mut Ui, part: f32, text: &str) {
+    const SIZE: f32 = 132.0;
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(SIZE), Sense::hover());
+    let radius = SIZE / 2.0 - 8.0;
+    let part = part.clamp(0.0, 1.0);
+    let painter = ui.painter();
+    painter.circle_stroke(rect.center(), radius, Stroke::new(8.0, theme::RAISED));
+    arc(
+        painter,
+        rect.center(),
+        radius,
+        [0.0, part],
+        Stroke::new(8.0, theme::GOOD),
+    );
+    painter.text(
+        rect.center(),
+        Align2::CENTER_CENTER,
+        text,
+        theme::strong(theme::HEADLINE),
+        theme::TEXT,
+    );
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::ProgressIndicator, true, text));
+}
+
+/// A dot that breathes while the window is in use.
+pub fn pulse(ui: &mut Ui, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::hover());
+    if in_use(ui) {
+        let time = ui.input(|i| i.time) as f32;
+        let part = (time * 0.6).fract();
+        ui.painter().circle_filled(
+            rect.center(),
+            egui::lerp(5.0..=11.0, part),
+            color.gamma_multiply((1.0 - part) * 0.45),
+        );
+        ui.ctx().request_repaint_after(FRAME);
+    }
+    ui.painter().circle_filled(rect.center(), 5.0, color);
+}
+
+/// Time between pictures of a movement that only decorates.
+pub const FRAME: Duration = Duration::from_millis(33);
+
+/// Decorations stand still while the player is in the game, so that they cost it nothing.
+pub fn in_use(ui: &Ui) -> bool {
+    ui.input(|i| i.focused)
+}
+
+pub enum Step<'a> {
+    Waiting,
+    Running,
+    /// The result, and whether it is fine.
+    Done(&'a str, bool),
+}
+
+/// One line of a list that is worked through.
+pub fn step(ui: &mut Ui, name: &str, state: &Step<'_>) {
+    ui.horizontal(|ui| {
+        let (rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
+        let center = rect.center();
+        let painter = ui.painter();
+        match state {
+            Step::Waiting => {
+                painter.circle_stroke(center, 8.0, Stroke::new(2.0, theme::LINE));
+            }
+            Step::Running => {
+                let turn = ui.input(|i| i.time) as f32;
+                let stroke = Stroke::new(2.5, theme::TEXT);
+                arc(painter, center, 8.0, [turn, turn + 0.7], stroke);
+                ui.ctx().request_repaint_after(FRAME);
+            }
+            Step::Done(_, fine) => {
+                let color = if *fine { theme::GOOD } else { theme::SLOW };
+                painter.circle_filled(center, 10.0, color);
+                let line = Stroke::new(2.5, theme::BACKGROUND);
+                if *fine {
+                    let points = [(-4.0, 0.5), (-1.0, 3.5), (4.5, -3.0)];
+                    let points = points.map(|(x, y)| center + vec2(x, y)).to_vec();
+                    painter.add(Shape::line(points, line));
+                } else {
+                    painter.line_segment([center - vec2(0.0, 5.0), center + vec2(0.0, 1.0)], line);
+                    painter.circle_filled(center + vec2(0.0, 4.5), 1.6, theme::BACKGROUND);
+                }
+            }
+        }
+        match state {
+            Step::Done(result, _) => {
+                ui.label(RichText::new(*result).font(theme::strong(theme::BODY)));
+            }
+            Step::Running => {
+                ui.label(name);
+            }
+            Step::Waiting => {
+                ui.label(RichText::new(name).color(theme::MUTED));
+            }
+        }
+    });
+}
+
+const TOAST_TIME: Duration = Duration::from_secs(4);
+
+fn toasts_id() -> Id {
+    Id::new("toasts")
+}
+
+/// Confirms something that the player just did, for a few seconds.
+pub fn toast(ctx: &egui::Context, text: impl Into<String>) {
+    let entry = (Instant::now(), text.into());
+    ctx.data_mut(|data| {
+        let list: &mut Vec<(Instant, String)> = data.get_temp_mut_or_default(toasts_id());
+        // Only the newest matters if something is clicked repeatedly.
+        list.retain(|(_, text)| *text != entry.1);
+        list.push(entry);
+    });
+}
+
+pub fn show_toasts(ctx: &egui::Context) {
+    let list = ctx.data_mut(|data| {
+        let list: &mut Vec<(Instant, String)> = data.get_temp_mut_or_default(toasts_id());
+        list.retain(|(since, _)| since.elapsed() < TOAST_TIME);
+        list.clone()
+    });
+    if list.is_empty() {
+        return;
+    }
+    egui::Area::new(toasts_id())
+        .order(egui::Order::Foreground)
+        .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -48.0))
+        .interactable(false)
+        .default_width(560.0)
+        .show(ctx, |ui| {
+            for (since, text) in list {
+                let age = since.elapsed().as_secs_f32();
+                let left = TOAST_TIME.as_secs_f32() - age;
+                ui.scope(|ui| {
+                    ui.set_opacity((age / QUICK).min(left / 0.5).clamp(0.0, 1.0));
+                    egui::Frame::new()
+                        .fill(theme::TEXT)
+                        .corner_radius(CornerRadius::same(8))
+                        .inner_margin(Margin::symmetric(16, 10))
+                        .show(ui, |ui| {
+                            ui.label(
+                                RichText::new(text)
+                                    .font(theme::strong(theme::BODY))
+                                    .color(theme::BACKGROUND),
+                            );
+                        });
+                });
+            }
+        });
+    ctx.request_repaint_after(FRAME);
+}
+
+/// Lets a page fade in when it is opened. Returns false once it is fully there.
+pub fn fade_in(ui: &mut Ui, since: Instant) -> bool {
+    let part = (since.elapsed().as_secs_f32() / QUICK).min(1.0);
+    if part < 1.0 {
+        ui.set_opacity(part);
+        ui.ctx().request_repaint();
+    }
+    part < 1.0
+}
+
+/// The page menu. A marker glides to the page that is picked.
+pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, current: T, pages: &[(T, &str, &str)]) -> Option<T> {
+    let mut picked = None;
+    let mut marked = None;
+    for &(page, name, hint) in pages {
+        let font = theme::strong(theme::SECTION);
+        let galley = ui
+            .painter()
+            .layout_no_wrap(name.into(), font, Color32::PLACEHOLDER);
+        let size = galley.size() + vec2(20.0, 16.0);
+        let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+        let response = response.on_hover_text(hint);
+        response.widget_info(|| {
+            WidgetInfo::selected(WidgetType::SelectableLabel, true, page == current, name)
+        });
+        let hovered = response.hovered() || response.has_focus();
+        let part = ui.ctx().animate_bool_with_time(response.id, hovered, QUICK);
+        ui.painter()
+            .rect_filled(rect, 6.0, theme::RAISED.gamma_multiply(part));
+        let color = if page == current {
+            marked = Some(rect);
+            theme::TEXT
+        } else {
+            theme::MUTED.lerp_to_gamma(theme::TEXT, part)
+        };
+        ui.painter()
+            .galley(rect.min + vec2(10.0, 8.0), galley, color);
+        if response.clicked() {
+            picked = Some(page);
+        }
+    }
+    if let Some(rect) = marked {
+        let id = ui.id().with("marker");
+        let glide = |name, to| ui.ctx().animate_value_with_time(id.with(name), to, QUICK);
+        let (left, right) = (
+            glide("left", rect.left() + 10.0),
+            glide("right", rect.right() - 10.0),
+        );
+        let y = rect.bottom() - 1.0;
+        ui.painter().rect_filled(
+            Rect::from_min_max(pos2(left, y - 3.0), pos2(right, y)),
+            1.5,
+            theme::GOOD,
+        );
+    }
+    picked
+}

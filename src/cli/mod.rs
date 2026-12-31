@@ -11,7 +11,7 @@ use crate::{
     error::{Error, Result},
     gpu, monitor, netmode,
     profile::{self, Profile},
-    servers, sys,
+    report, servers, session, sys,
     target::Target,
     tune::{self, Area},
 };
@@ -85,6 +85,10 @@ enum Action {
         #[arg(long, requires = "limit")]
         apply: bool,
     },
+    /// Show how your last games went
+    History,
+    /// Print a text about netlane and this PC for someone who helps you. Sends nothing
+    Report,
     /// Undo everything that `--apply` changed
     Restore {
         /// Undo only this part
@@ -201,7 +205,10 @@ fn show_gpu(card: &gpu::Reading) {
     println!("{}", card.name);
     println!("  Hottest point  {}", show(card.hotspot, "C"));
     println!("  Chip           {}", show(card.temperature, "C"));
-    println!("  Power          {}", show(card.watts, "W"));
+    match card.power_percent {
+        Some(percent) => println!("  Power          {percent:.0}% of the maximum"),
+        None => println!("  Power          {}", show(card.watts, "W")),
+    }
     println!(
         "  Fan            {}",
         show(card.fan_rpm.map(f64::from), "rpm")
@@ -277,7 +284,7 @@ fn run(cli: Cli) -> Result<()> {
             )?;
             println!("Planned changes");
             for change in &plan {
-                println!("  - {}", change.describe());
+                println!("  - {}\n      {}", change.describe(), change.technical());
             }
             if !apply {
                 println!("\nNothing changed yet. Repeat with --apply to use it.");
@@ -307,7 +314,7 @@ fn run(cli: Cli) -> Result<()> {
             };
             let plan = tune::plan_gpu(percent)?;
             for change in &plan {
-                println!("{}", change.describe());
+                println!("{}\n  {}", change.describe(), change.technical());
             }
             if !apply {
                 println!("\nNothing changed yet. Repeat with --apply to use it.");
@@ -315,6 +322,35 @@ fn run(cli: Cli) -> Result<()> {
             }
             tune::apply(Area::Gpu, &plan)?;
             println!("\nApplied. Undo with `netlane restore --only gpu`.");
+            Ok(())
+        }
+        Action::History => {
+            let sessions = session::load()?;
+            if sessions.is_empty() {
+                println!("Nothing here yet. The window records your games while it is running.");
+            }
+            for session in sessions {
+                let when = session
+                    .start()
+                    .map_or_else(String::new, |s| s.format("%Y-%m-%d %H:%M").to_string());
+                let ping = session.ping_in_words().unwrap_or_default();
+                println!(
+                    "{when}  {}, {}. {ping} {}",
+                    session.game,
+                    session.length(),
+                    session.lag_in_words()
+                );
+            }
+            Ok(())
+        }
+        Action::Report => {
+            let game = cli.game.profile()?;
+            let facts = report::Facts {
+                game: Some(&game),
+                card: Some(gpu::read().map_err(|e| e.to_string())),
+                ..report::Facts::default()
+            };
+            println!("{}", report::text(&facts));
             Ok(())
         }
         Action::Restore { only } => {
@@ -328,7 +364,7 @@ fn run(cli: Cli) -> Result<()> {
                 println!("Nothing to restore.");
             }
             for change in &reverted {
-                println!("  - reverted: {}", change.describe());
+                println!("  - undone: {}", change.describe());
             }
             Ok(())
         }

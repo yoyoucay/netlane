@@ -39,9 +39,11 @@ pub enum Error {
     Resolve { host: String, reason: String },
     #[error("invalid executable name '{0}': use a bare file name such as steam.exe")]
     InvalidExecutable(String),
-    #[error("ICMP probing is unavailable: {0}{ICMP_HINT}")]
+    #[error("the connection cannot be tested: {0}{ICMP_HINT}")]
     IcmpUnavailable(io::Error),
-    #[error("no hop on the path to {0} answered. ICMP is blocked or the machine is offline")]
+    #[error(
+        "nothing on the way to {0} answers. Check your internet connection. A firewall can also block the test"
+    )]
     NoRoute(Ipv4Addr),
     #[error("{0} failed: {1}")]
     Os(&'static str, io::Error),
@@ -49,14 +51,14 @@ pub enum Error {
     Command { command: String, detail: String },
     #[error("administrator/root rights are required for this command")]
     NotElevated,
-    #[error("tuning is already applied. Run `netlane restore` first")]
+    #[error("something is changed already. Undo it first, or run `netlane restore`")]
     AlreadyTuned,
-    #[error("tuning state {path} is unreadable: {source}")]
+    #[error("the list of changes in {path} cannot be read: {source}")]
     CorruptState {
         path: PathBuf,
         source: serde_json::Error,
     },
-    #[error("tuning state {0} contains entries netlane does not write. Not running it")]
+    #[error("the list of changes in {0} was not written by netlane, so it is not used")]
     UntrustedState(PathBuf),
     #[error("nothing to tune: {0}")]
     NothingToTune(&'static str),
@@ -84,7 +86,7 @@ pub enum Error {
     ElevationDeclined,
     #[error("{0}")]
     Elevated(String),
-    #[error("no AMD graphics card with its driver found. NVIDIA and Intel are not supported yet")]
+    #[error("no graphics card found. Install the newest driver from its maker")]
     NoGpu,
     #[error("the graphics driver failed at {action} (code {code})")]
     Gpu { action: &'static str, code: i32 },
@@ -104,7 +106,17 @@ pub enum Error {
         lowest: i32,
         step: i32,
     },
-    #[error("load test could not reach {url}: {reason}")]
+    #[error("netlane cannot update itself: {0}")]
+    Update(String),
+    #[error("the download was damaged, so it was not used. Please try again")]
+    UpdateDamaged,
+    #[error(
+        "no public release of netlane was found. Get the newest setup from the person who gave you netlane"
+    )]
+    NoRelease,
+    #[error(
+        "the part with downloads and uploads was left out, because {url} could not be reached: {reason}"
+    )]
     LoadUnavailable { url: String, reason: String },
 }
 

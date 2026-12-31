@@ -11,7 +11,7 @@ use netlane::{
     servers::{self, Location},
 };
 
-use crate::{column, theme};
+use crate::{column, remembered, theme, widgets};
 
 #[derive(Default)]
 enum State {
@@ -40,7 +40,7 @@ impl Servers {
         };
         self.state = match result.try_recv() {
             Ok(Ok(locations)) => State::Done(locations),
-            Ok(Err(error)) => State::Failed(error.to_string()),
+            Ok(Err(error)) => State::Failed(remembered(error)),
             Err(TryRecvError::Empty) => return,
             Err(TryRecvError::Disconnected) => State::Failed("the search stopped early".into()),
         };
@@ -72,7 +72,7 @@ impl Servers {
                 theme::muted(
                     ui,
                     format!(
-                        "The maker of {} publishes no server addresses that netlane knows. If the game shows its server IP, enter it at the top.",
+                        "The maker of {} does not say where its servers are. If the game shows you the IP address of the server, enter it at the top.",
                         profile.name
                     ),
                 );
@@ -84,7 +84,7 @@ impl Servers {
                     theme::heading(ui, &title, theme::HEADLINE);
                     theme::muted(
                         ui,
-                        "Pings every listed location from this PC. Takes a few seconds and uses almost no data.",
+                        "Checks how fast every server location answers this PC. Takes a few seconds.",
                     );
                     if let State::Failed(error) = &self.state {
                         ui.label(error);
@@ -95,7 +95,7 @@ impl Servers {
                     }
                 }
                 State::Running(_) => {
-                    theme::heading(ui, "Pinging the servers", theme::HEADLINE);
+                    theme::heading(ui, "Asking the servers", theme::HEADLINE);
                     ui.spinner();
                 }
                 State::Done(locations) => {
@@ -122,7 +122,7 @@ fn show_result(
         theme::heading(ui, "No server answered", theme::HEADLINE);
         theme::muted(
             ui,
-            "This PC is offline, or a firewall blocks pings. Nothing is wrong with the game because of this.",
+            "You are offline, or a firewall blocks the check. The game itself can still work.",
         );
         return None;
     };
@@ -133,7 +133,7 @@ fn show_result(
     }
     theme::muted(
         ui,
-        "Matches can run in another building of the same city, so the ping in the game may differ a little.",
+        "A lower number is better. In the game it can be a little different.",
     );
     ui.add_space(8.0);
 
@@ -154,7 +154,7 @@ fn show_result(
                         ui.label(ms(value));
                         if ui
                             .button("Watch")
-                            .on_hover_text("Show this server on the Live page")
+                            .on_hover_text("Check this server on the Live page")
                             .clicked()
                         {
                             watch = Some(location.address.to_string());
@@ -168,7 +168,7 @@ fn show_result(
             }
         });
     if locations.len() > SHORT_LIST {
-        ui.checkbox(show_all, format!("Show all {}", locations.len()));
+        widgets::switch(ui, show_all, &format!("Show all {}", locations.len()));
     }
     watch
 }

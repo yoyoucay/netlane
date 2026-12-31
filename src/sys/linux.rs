@@ -1,8 +1,9 @@
 use std::{
     collections::HashSet,
+    ffi::CStr,
     fs, io,
     mem::{size_of, zeroed},
-    net::{Ipv4Addr, SocketAddrV4},
+    net::{IpAddr, Ipv4Addr, SocketAddrV4, UdpSocket},
     os::fd::{AsRawFd, FromRawFd, OwnedFd},
     path::{Path, PathBuf},
     process::Command,
@@ -10,11 +11,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Process, Program, Reply, in_game_folder};
+use super::{Process, Program, Reply, TrayEvent, in_game_folder};
 use crate::{
     error::{Error, Result},
-    gpu::Reading,
+    gpu::{Adapter, Reading},
     profile::NetMode,
+    vpn::Connection,
 };
 
 const ICMP_ECHO_REPLY: u8 = 0;
@@ -271,6 +273,14 @@ pub fn init() {
     unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
 }
 
+pub fn os_name() -> String {
+    let release = fs::read_to_string("/etc/os-release").unwrap_or_default();
+    release
+        .lines()
+        .find_map(|line| line.strip_prefix("PRETTY_NAME="))
+        .map_or_else(|| "Linux".into(), |name| name.trim_matches('"').to_owned())
+}
+
 pub fn is_elevated() -> bool {
     // SAFETY: no arguments, cannot fail.
     unsafe { libc::geteuid() == 0 }
@@ -360,6 +370,10 @@ impl Gpu {
     }
 }
 
+pub fn graphics_adapters() -> Result<Vec<Adapter>> {
+    Ok(Vec::new())
+}
+
 pub struct GpuLoad;
 
 impl GpuLoad {
@@ -374,6 +388,41 @@ impl GpuLoad {
 
 pub fn close_program(exe: &str) -> Result<()> {
     Err(Error::NothingToClose(exe.into()))
+}
+
+/// Icons beside the clock differ between Linux desktops, so there is none.
+pub struct Tray;
+
+impl Tray {
+    pub fn start(_: impl Fn(TrayEvent) + Send + 'static) -> Option<Self> {
+        None
+    }
+
+    pub fn is_shown(&self) -> bool {
+        false
+    }
+
+    pub fn notify(&self, _: &str, _: &str, _: bool) {}
+}
+
+pub fn open_running_window() -> bool {
+    false
+}
+
+pub fn is_running() -> bool {
+    false
+}
+
+pub fn starts_with_system() -> bool {
+    false
+}
+
+pub fn start_with_system(_: bool) -> Result<()> {
+    Err(Error::NothingToTune("this works on Windows only"))
+}
+
+pub fn repair_autostart() -> Result<()> {
+    Ok(())
 }
 
 /// Linux has no per-program switch for Wi-Fi scans, so there is never one to open.
@@ -414,6 +463,52 @@ pub fn net_mode_path(mode: &NetMode) -> Option<PathBuf> {
         .into_iter()
         .map(|root| home.join(root).join(&prefix).join(&mode.documents_path))
         .find(|path| path.is_file())
+}
+
+/// The connection that the kernel would use for this address.
+pub fn connection_to(address: Ipv4Addr) -> Option<Connection> {
+    /// Kernel type of links without hardware addresses, such as tun and WireGuard.
+    const NO_HARDWARE: &str = "65534";
+    // Connecting a UDP socket sends nothing. It only makes the kernel choose the way.
+    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
+    socket.connect((address, 9)).ok()?;
+    let own = socket.local_addr().ok()?.ip();
+    let name = interface_with(own)?;
+    let kind = fs::read_to_string(format!("/sys/class/net/{name}/type")).unwrap_or_default();
+    Some(Connection {
+        tunnel: kind.trim() == NO_HARDWARE,
+        description: String::new(),
+        name,
+    })
+}
+
+fn interface_with(address: IpAddr) -> Option<String> {
+    let mut list = std::ptr::null_mut();
+    // SAFETY: `list` is a live local; on success it holds a list that is freed below.
+    if unsafe { libc::getifaddrs(&raw mut list) } != 0 {
+        return None;
+    }
+    let mut found = None;
+    let mut next = list;
+    while !next.is_null() && found.is_none() {
+        // SAFETY: `next` is an entry of the list, its address is checked for null and family
+        // before it is read as IPv4, and the name ends with a zero.
+        unsafe {
+            let entry = &*next;
+            if !entry.ifa_addr.is_null() && i32::from((*entry.ifa_addr).sa_family) == libc::AF_INET
+            {
+                let ipv4 = &*entry.ifa_addr.cast::<libc::sockaddr_in>();
+                if address == Ipv4Addr::from(u32::from_be(ipv4.sin_addr.s_addr)) {
+                    let name = CStr::from_ptr(entry.ifa_name);
+                    found = Some(name.to_string_lossy().into_owned());
+                }
+            }
+            next = entry.ifa_next;
+        }
+    }
+    // SAFETY: the list came from getifaddrs and is not used any more.
+    unsafe { libc::freeifaddrs(list) };
+    found
 }
 
 pub fn default_interface() -> Result<String> {

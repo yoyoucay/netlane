@@ -6,20 +6,24 @@ It reads the process list, window titles, the TCP table and the game's log file.
 
 ## Quick start
 
-Get `netlane-windows-x64.zip` from the [releases](https://github.com/yoyoucay/netlane/releases) or build it, see Build below. Unpack it anywhere and open `netlane-gui.exe`. Nothing has to be installed. The program is not signed yet, so Windows may ask before the first start: choose "More info", then "Run anyway".
+Get `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases) or build it, see Build below. It installs for your user only, without administrator rights, and updates an older version. If you do not want to install anything, unpack `netlane-windows-x64.zip` anywhere and open `netlane-gui.exe`.
+
+The programs are not signed yet, so Windows may ask before the first start: choose "More info", then "Run anyway".
 
 1. Start your game, then open `netlane-gui.exe`. It selects the game on its own if the game is in your list or was installed by Steam, Epic, Riot, GOG, Xbox, EA or Ubisoft into its usual folder.
 2. Wrong or no game? Open the picker at the top right. A game from elsewhere is under "Other open programs". "Add to my games" keeps it for next time.
 3. Lag? Run Test during a match. It names the cause and what to do.
 
+When it opens, netlane looks for your game, checks your connection and your graphics card, and says what it found. "Skip" goes straight on, and "Greet me when netlane starts" turns this off. After a start with Windows, only the icon appears.
+
 The pages:
 
 - Live: the road from this PC to the game server. The stretch that causes lag lights up. Follows zone changes.
-- Servers: pings the published server locations of your game and names the nearest one, for the games listed above. "Watch" measures one of them until you click "Back to automatic".
+- Servers: pings the published server locations of your game and names the nearest one, for the games listed above. "Watch" measures one of them until you click "Back to automatic". For Path of Exile 2 it also ends when you close netlane, because netlane finds the real server by itself.
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
-- Optimize: game mode, upload limits, Path of Exile 2 network mode, one-click undo.
-
-- GPU: temperature, power and fan of an AMD Radeon card, a lower power limit with one-click undo, and the programs that use the card, on any card. Windows only.
+- Optimize: alerts while you play, game mode, upload limits, Path of Exile 2 network mode, one-click undo.
+- GPU: temperature, power and fan of your graphics card, whatever its brand. Below it, how much your game, your open programs and Windows itself use of it, and whether closing something is worth it. AMD Radeon cards can also be set to use less power, with one-click undo. Windows only.
+- History: how your last games went: how long, ping, how often it lagged and why, and how hot the graphics card got.
 
 What Optimize does, and when it helps:
 
@@ -37,6 +41,7 @@ The same engine as a command line, for scripts and servers:
 netlane                                   live monitor in the terminal
 netlane diagnose                          30 s test with verdict; run it while in a zone
 netlane --game cs2 servers                nearest server locations of a game
+netlane history                           how your last games went
 netlane gpu                               temperature and power of the graphics card
 netlane gpu --limit -6 --apply            lower its power limit by 6%
 netlane diagnose --load                   also tests lag while the line is busy
@@ -48,12 +53,12 @@ The verdict decides the next step:
 
 | Verdict | Fix |
 |---|---|
-| Local network unstable | Ethernet, or better Wi-Fi. Tuning does not help |
-| Uploads cause lag | `netlane tune --cap steam.exe=2 --apply` |
-| Downloads cause lag | Pause downloads, or SQM on the router |
-| ISP line unstable | Send the hop table to the ISP |
-| Beyond ISP | Other gateway in the game, or a VPN with a nearby exit |
-| Clean | Not your network. Try `netmode`, check FPS |
+| The lag starts in your home | Network cable, or better Wi-Fi. No setting helps |
+| The lag comes from your internet connection | Turn off other devices, restart the modem, then send the report to the provider |
+| The lag comes from the game server or the way to it | Another server in the game, or a VPN with a nearby exit |
+| Uploads make your game lag | `netlane tune --cap steam.exe=2 --apply` |
+| Downloads make your game lag | Pause downloads, or SQM on the router |
+| Your connection is fine | Not your internet. Check the FPS |
 
 ## Other games
 
@@ -91,6 +96,45 @@ servers = "valve"                    # optional, a list in profiles/servers.toml
 
 Then `netlane --game mygame`.
 
+## In the background
+
+Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. It moves on to a game that you start, unless the chosen one is still open. A game that you pick yourself stays. Click the icon to open it again, right-click it to quit. "Start with Windows", in the setup or on the Optimize page, brings up only this icon after you sign in.
+
+The setup closes a running netlane by itself. With the zip, quit netlane before you replace it with a newer version: a second start only opens the one that is running. Uninstalling undoes all changes for your games first. Games, settings and history stay unless you choose to delete them.
+
+While the game is open, a message tells you about:
+
+- Lag: three times from the same place within a minute. It says whether that is your home network, your internet or the game server.
+- Heat: the graphics card is hot for 30 seconds. See "Graphics card" below for what counts as hot.
+
+There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.
+
+## Updates
+
+On Windows, netlane asks GitHub once a day whether a newer version is out, and shows "Update to ..." at the bottom of the window. Click it, and netlane downloads the setup, compares its checksum with the one GitHub names, installs it and opens again. Games, settings, history and "Start with Windows" stay as they were. "Look for updates" next to the version asks at once. Optimize has a switch that ends the daily question.
+
+This needs releases that everybody can see. While the repository is private, netlane finds none and says so when asked. Then run a newer `netlane-setup-x64.exe` by hand: it updates the installed netlane in the same way.
+
+## Something not working?
+
+Click "Something not working?" at the bottom right, then "Copy", and send the text to the person who helps you. It holds the version, your system, what netlane measures, your graphics card, what netlane changed, and what went wrong since you opened it. Network addresses and the name of your user folder are left out. Read it before you send it: names of games and programs are in it. netlane sends nothing by itself. On the command line, `netlane report` prints it without the live values.
+
+## VPN
+
+Live says when the way to the game leads through a VPN, such as Cloudflare WARP, and names it. A VPN that is open but does not carry this traffic is not mentioned.
+
+To see whether it helps, open Test, run it, switch the VPN and run it again. netlane then compares both and says which is better. While a VPN is on, netlane cannot check your home network, because the tunnel starts at your PC.
+
+VPN programs that only redirect single games, and VPNs dialled through Windows under a name without "VPN" in it, are not recognised.
+
+## History
+
+While your game is open and netlane is running, it notes how the game goes. After you close the game, a message tells you, and the page History keeps the last 300 games. Games shorter than two minutes are left out, and lag within ten seconds counts once.
+
+If the game never shows its server, the ping is that to the internet. The mouse over the ping says which one it is.
+
+The file is `%APPDATA%\netlane\sessions.jsonl` or `~/.config/netlane/sessions.jsonl`. It holds no IP addresses, and nothing is sent anywhere. "Delete history" removes it.
+
 ## Server lists
 
 `profiles/servers.toml` is part of the program, so finding the nearest server needs no lookup, only pings. The nearest is the one with the lowest ping from your PC, not the shortest distance on a map.
@@ -118,7 +162,16 @@ Addresses change over time, those of Epic most often. If many show "no answer", 
 
 ## Graphics card
 
-Temperature and power limit need an AMD Radeon card with AMD's driver on Windows. NVIDIA and Intel are not supported yet.
+Windows only, for cards of every brand:
+
+| | AMD Radeon | NVIDIA, Intel and others |
+|---|---|---|
+| Temperature | Hottest point and average | One value |
+| Power | Watts | Percent of the maximum |
+| Lower the power limit | If the card allows it | No |
+| Programs that use the card | Yes | Yes |
+
+What a driver does not tell is left out. Graphics inside the processor often give no temperature. With two cards, netlane shows the one with more memory of its own.
 
 - The power limit can only go down, within the range the driver allows for the card. That range is often small, for example 10%. A frame limit in the game usually cools more.
 - Fans, voltage and clock speeds are never touched.
@@ -127,7 +180,7 @@ Temperature and power limit need an AMD Radeon card with AMD's driver on Windows
 - The driver can go back to normal by itself, for example after a restart or an update. The GPU page says so.
 - If AMD Software tunes the card automatically, the limit is refused. Set tuning to default or custom there first.
 
-The word next to the temperature describes the hottest point of the chip: cool below 80 °C, warm below 95 °C, hot from there. Cards slow themselves down somewhere around 100 to 110 °C.
+The word next to the temperature: for the hottest point of a Radeon card, cool below 80 °C, warm below 95 °C, hot from there. For other cards, hot begins 5 °C below the point where the card slows itself down, or at 85 °C if the driver does not name it, and warm 15 °C before that.
 
 ## Configuration
 
@@ -160,10 +213,11 @@ Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `c
 
 ## Development
 
-`tools/package-windows.sh` builds the Windows zip on Linux. Upload it by hand when you create a release on GitHub. There are no automatic checks on GitHub, so run `./init.sh` before every push.
+`tools/package-windows.sh` builds the Windows setup and zip on Linux. For a release, upload both with the tag `vX.Y.Z`, the version in `Cargo.toml`. Installed copies look for the newest release that is neither a draft nor a pre-release, and for the file name `netlane-setup-x64.exe` in it. There are no automatic checks on GitHub, so run `./init.sh` before every push.
 
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 
+- `docs/roadmap.md`: what is planned, in order, and what is not
 - `docs/testing.md`: end-to-end scenarios and their latest results
 - `docs/architecture.md`: how measuring, verdicts and undo work, and how to add a game or option
 - `AGENTS.md`: work routine, commit rules and code rules, for people and AI agents
