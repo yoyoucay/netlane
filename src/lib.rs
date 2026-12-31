@@ -20,3 +20,4 @@ pub mod sys;
 pub mod target;
 pub mod tune;
 pub mod verdict;
+pub mod vpn;

@@ -94,6 +94,16 @@ impl Live {
                 theme::muted(ui, no_server_hint);
             }
         }
+        let vpn = self.server.as_ref().and_then(|(_, path)| path.vpn.as_ref());
+        if let Some(vpn) = vpn {
+            ui.add(
+                egui::Label::new(format!(
+                    "{vpn} is on, so the game takes another way. That can be better or worse. To find out, open Test and run it once with and once without it."
+                ))
+                .wrap(),
+            )
+            .on_hover_text("While it is on, netlane cannot check your home network.");
+        }
         let open_test = !testing && self.next_step(ui, recent);
         ui.add_space(10.0);
 

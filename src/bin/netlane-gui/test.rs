@@ -51,20 +51,34 @@ pub struct Test {
     /// Result of the last finished test, to compare the next one with.
     last: Option<Outcome>,
     compared: Option<String>,
+    game: String,
     with_load: bool,
 }
 
+fn lag(count: usize) -> String {
+    match count {
+        0 => "no lag".into(),
+        count => format!("lagged {}", times(count)),
+    }
+}
+
 struct Outcome {
+    game: String,
     target: String,
+    to_server: bool,
+    vpn: Option<String>,
     ping: f64,
     spikes: usize,
 }
 
 impl Outcome {
-    fn of(report: &Report) -> Option<Self> {
+    fn of(game: &str, report: &Report) -> Option<Self> {
         let server = report.idle.summary(Segment::Remote)?;
         Some(Self {
+            game: game.into(),
             target: report.target.clone(),
+            to_server: report.to_server,
+            vpn: report.path.vpn.clone(),
             ping: server.median,
             spikes: Segment::ALL
                 .into_iter()
@@ -73,17 +87,49 @@ impl Outcome {
         })
     }
 
-    /// Two servers cannot be compared, so another target gives nothing.
     fn compare(&self, before: &Self) -> Option<String> {
-        (self.target == before.target).then(|| {
-            format!(
-                "Your ping was {}, now it is {}. It lagged {} before, and {} now.",
-                ms(before.ping),
-                ms(self.ping),
-                times(before.spikes),
-                times(self.spikes)
-            )
-        })
+        match (&before.vpn, &self.vpn) {
+            (None, Some(vpn)) => self.compare_vpn(vpn, self, before),
+            (Some(vpn), None) => self.compare_vpn(vpn, before, self),
+            // Two servers cannot be compared, so another target gives nothing.
+            _ => (self.target == before.target).then(|| {
+                format!(
+                    "Your ping was {}, now it is {}. It lagged {} before, and {} now.",
+                    ms(before.ping),
+                    ms(self.ping),
+                    times(before.spikes),
+                    times(self.spikes)
+                )
+            }),
+        }
+    }
+
+    /// Games often connect to another server when a VPN is switched, so the same game is enough.
+    fn compare_vpn(&self, vpn: &str, with: &Self, without: &Self) -> Option<String> {
+        const NOTICEABLE_MS: f64 = 5.0;
+        const NOTICEABLE_LAG: usize = 2;
+        if with.game != without.game || with.to_server != without.to_server {
+            return None;
+        }
+        let better = if with.spikes.abs_diff(without.spikes) >= NOTICEABLE_LAG {
+            Some(with.spikes < without.spikes)
+        } else if (with.ping - without.ping).abs() >= NOTICEABLE_MS {
+            Some(with.ping < without.ping)
+        } else {
+            None
+        };
+        let advice = match better {
+            Some(true) => "It is better to leave it on.",
+            Some(false) => "It is better to turn it off while you play.",
+            None => "It makes no real difference.",
+        };
+        Some(format!(
+            "With {vpn}: ping {}, {}. Without: ping {}, {}. {advice}",
+            ms(with.ping),
+            lag(with.spikes),
+            ms(without.ping),
+            lag(without.spikes)
+        ))
     }
 }
 
@@ -93,6 +139,7 @@ impl Default for Test {
             state: State::Idle,
             last: None,
             compared: None,
+            game: String::new(),
             with_load: false,
         }
     }
@@ -111,6 +158,7 @@ impl Test {
                 return;
             }
         };
+        self.game.clone_from(&profile.name);
         let options = Options {
             idle: Duration::from_secs(30),
             load: self.with_load.then(|| LoadOptions {
@@ -160,7 +208,7 @@ impl Test {
                 }
                 Ok(Message::Done(result)) => match *result {
                     Ok(report) => {
-                        let now = Outcome::of(&report);
+                        let now = Outcome::of(&self.game, &report);
                         self.compared = self
                             .last
                             .take()
@@ -382,6 +430,9 @@ mod tests {
     #[test]
     fn only_tests_of_the_same_server_are_compared() {
         let outcome = |target: &str, ping, spikes| Outcome {
+            game: "Game".into(),
+            to_server: true,
+            vpn: None,
             target: target.into(),
             ping,
             spikes,
@@ -392,5 +443,35 @@ mod tests {
             Some("Your ping was 48 ms, now it is 31 ms. It lagged 6 times before, and once now.")
         );
         assert_eq!(outcome("b", 31.0, 1).compare(&before), None);
+    }
+
+    #[test]
+    fn tells_whether_the_vpn_is_worth_it() {
+        let outcome = |game: &str, vpn: Option<&str>, ping, spikes| Outcome {
+            game: game.into(),
+            // Another server each time, as after a new connection.
+            target: format!("{ping}"),
+            to_server: true,
+            vpn: vpn.map(Into::into),
+            ping,
+            spikes,
+        };
+        let with = |ping, spikes| outcome("a", Some("Cloudflare WARP"), ping, spikes);
+        let without = |ping, spikes| outcome("a", None, ping, spikes);
+        assert_eq!(
+            with(14.0, 0).compare(&without(3.0, 0)).as_deref(),
+            Some(
+                "With Cloudflare WARP: ping 14 ms, no lag. Without: ping 3 ms, no lag. It is better to turn it off while you play."
+            )
+        );
+        let ends = |a: Outcome, b: Outcome, end: &str| {
+            assert!(
+                a.compare(&b).is_some_and(|text| text.ends_with(end)),
+                "{end}"
+            );
+        };
+        ends(without(30.0, 9), with(38.0, 1), "leave it on.");
+        ends(without(30.0, 1), with(32.0, 0), "no real difference.");
+        assert_eq!(outcome("b", None, 3.0, 0).compare(&with(9.0, 0)), None);
     }
 }

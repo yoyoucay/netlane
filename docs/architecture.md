@@ -16,6 +16,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/load.rs` | Fills the line with transfers for the busy-line test |
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
+| `src/vpn.rs` | Notices when the way to a server leads through a VPN |
 | `src/follow.rs` | Decides when to move on to another game |
 | `src/alerts.rs` | Decides when to tell the player about lag or heat |
 | `src/session.rs` | Notes how a game goes, and keeps the last ones |
@@ -44,6 +45,8 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | Your home | Last home router. `192.168/16` and `172.16/12` count as home, other private addresses only as the first hop |
 | Your internet | First hop after home |
 | To the game | The server, or the last hop that answers |
+
+With a VPN, nothing counts as home. The first hop is the VPN's server, often with an address that looks like one at home. `vpn::on_the_way_to` asks the system which connection it would use for the address, and judges by the kind and name of that connection. `Monitor` traces the route again when this changes.
 
 ### What counts as a spike
 

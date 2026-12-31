@@ -21,9 +21,10 @@ use windows_sys::Win32::{
     },
     NetworkManagement::IpHelper::{
         ConvertInterfaceIndexToLuid, ConvertInterfaceLuidToGuid, GetBestInterface,
-        GetExtendedTcpTable, ICMP_ECHO_REPLY, IP_OPTION_INFORMATION, IcmpCloseHandle,
-        IcmpCreateFile, IcmpSendEcho, MIB_TCP_STATE_ESTAB, MIB_TCPROW_OWNER_PID,
-        MIB_TCPTABLE_OWNER_PID, TCP_TABLE_OWNER_PID_CONNECTIONS,
+        GetExtendedTcpTable, GetIfEntry2, ICMP_ECHO_REPLY, IF_TYPE_PROP_VIRTUAL, IF_TYPE_TUNNEL,
+        IP_OPTION_INFORMATION, IcmpCloseHandle, IcmpCreateFile, IcmpSendEcho, MIB_IF_ROW2,
+        MIB_TCP_STATE_ESTAB, MIB_TCPROW_OWNER_PID, MIB_TCPTABLE_OWNER_PID,
+        TCP_TABLE_OWNER_PID_CONNECTIONS,
     },
     Networking::WinSock::AF_INET,
     System::{
@@ -59,6 +60,7 @@ use super::{Process, Program, Reply, in_game_folder};
 use crate::{
     error::{Error, Result},
     profile::NetMode,
+    vpn::Connection,
 };
 
 const IP_SUCCESS: u32 = 0;
@@ -469,6 +471,22 @@ pub fn net_mode_path(mode: &NetMode) -> Option<PathBuf> {
     };
     let path: PathBuf = documents.join(&mode.documents_path).components().collect();
     path.is_file().then_some(path)
+}
+
+/// The connection that Windows would use for this address.
+pub fn connection_to(address: Ipv4Addr) -> Option<Connection> {
+    let mut row = MIB_IF_ROW2::default();
+    // SAFETY: both functions fill in live locals, and the second one finds the adapter by the
+    // index that the first one gave.
+    let found = unsafe {
+        GetBestInterface(u32::from(address).to_be(), &raw mut row.InterfaceIndex) == 0
+            && GetIfEntry2(&raw mut row) == 0
+    };
+    found.then(|| Connection {
+        name: from_wide(&row.Alias),
+        description: from_wide(&row.Description),
+        tunnel: matches!(row.Type, IF_TYPE_TUNNEL | IF_TYPE_PROP_VIRTUAL),
+    })
 }
 
 /// Registry GUID of the adapter that carries internet traffic, in `{...}` form.

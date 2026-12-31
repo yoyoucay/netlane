@@ -72,6 +72,7 @@ pub fn show(
     for segment in Segment::ALL {
         let name = match segment {
             Segment::Lan => "Router",
+            Segment::Isp if path.is_some_and(|p| p.vpn.is_some()) => "VPN",
             Segment::Isp => "Internet provider",
             Segment::Remote if path.is_some_and(|p| !p.reached) => "Last answer",
             Segment::Remote if on_game => "Game server",

@@ -67,6 +67,8 @@ pub struct LoadResult {
 
 pub struct Report {
     pub target: String,
+    /// False if only the way to the internet was tested.
+    pub to_server: bool,
     pub path: NetPath,
     pub idle: Analyzer,
     pub download: Option<LoadResult>,
@@ -92,6 +94,11 @@ pub fn run(
             "This tested your internet connection, but not the way to the game server. Start the test while you are in a match."
                 .to_owned(),
         );
+    }
+    if let Some(vpn) = &path.vpn {
+        warnings.push(format!(
+            "{vpn} was on during this test. Turn it off and test again to see which is better."
+        ));
     }
     let mut loaded = |step, direction| {
         let Some(load) = &options.load else {
@@ -120,6 +127,7 @@ pub fn run(
     );
     Ok(Report {
         target: target.to_string(),
+        to_server: target.is_game_server(),
         path,
         idle,
         download,

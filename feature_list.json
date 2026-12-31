@@ -122,8 +122,8 @@
     {
       "id": "vpn-notice",
       "title": "Say when a VPN such as Cloudflare WARP is connected",
-      "status": "todo",
-      "evidence": ""
+      "status": "in_progress",
+      "evidence": "W26 on Linux with a real tunnel, tests in src/vpn.rs and src/bin/netlane-gui/test.rs. Not yet run with a VPN on Windows."
     },
     {
       "id": "fps-limit",

@@ -4,6 +4,7 @@ use crate::{
     analysis::{Probe, Segment, Tick},
     error::{Error, Result},
     sys::{self, Reply},
+    vpn,
 };
 
 const MAX_TTL: u8 = 30;
@@ -69,11 +70,14 @@ impl Beacon {
 pub struct NetPath {
     pub hops: Vec<Hop>,
     pub reached: bool,
+    /// Name of the VPN that the route leads through.
+    pub vpn: Option<String>,
     beacons: [Option<Beacon>; 3],
 }
 
 impl NetPath {
     pub fn trace(destination: Ipv4Addr) -> Result<Self> {
+        let vpn = vpn::on_the_way_to(destination);
         let mut replies: Vec<Vec<Reply>> = vec![Vec::new(); usize::from(MAX_TTL)];
         for _ in 0..TRACE_ROUNDS {
             let round = thread::scope(|scope| {
@@ -89,7 +93,7 @@ impl NetPath {
                 slot.push(reply);
             }
         }
-        let mut path = Self::from_replies(destination, &replies)?;
+        let mut path = Self::from_replies(destination, &replies, vpn)?;
         let beacons = path.beacons;
         for (slot, beacon) in path.beacons.iter_mut().zip(beacons) {
             *slot = beacon.map(Beacon::prefer_direct).transpose()?;
@@ -97,7 +101,11 @@ impl NetPath {
         Ok(path)
     }
 
-    fn from_replies(destination: Ipv4Addr, replies: &[Vec<Reply>]) -> Result<Self> {
+    fn from_replies(
+        destination: Ipv4Addr,
+        replies: &[Vec<Reply>],
+        vpn: Option<String>,
+    ) -> Result<Self> {
         let mut hops = Vec::new();
         let mut reached = false;
         for (index, round) in replies.iter().enumerate() {
@@ -129,7 +137,12 @@ impl NetPath {
         };
         // The destination is not a router, but an unreached path ends at one.
         let transit = &hops[..hops.len() - usize::from(reached)];
-        let home = transit.iter().take_while(|h| is_home(h)).count();
+        // A tunnel starts at this PC. Its first hop is the VPN's server, often with an address that
+        // looks like one at home, and the real home network cannot be seen.
+        let home = match vpn {
+            Some(_) => 0,
+            None => transit.iter().take_while(|h| is_home(h)).count(),
+        };
         let beacon = |hop| Beacon::expiring(hop, destination);
         let lan = transit[..home].last().map(beacon);
         let isp = transit[home..].first().map(beacon);
@@ -137,6 +150,7 @@ impl NetPath {
             beacons: [lan, isp, Some(remote)],
             hops,
             reached,
+            vpn,
         })
     }
 
@@ -196,12 +210,24 @@ mod tests {
             vec![Reply::Echo { ms: 20.0 }],
             vec![Reply::Echo { ms: 20.0 }],
         ];
-        let path = NetPath::from_replies(GAME, &replies).unwrap();
+        let path = NetPath::from_replies(GAME, &replies, None).unwrap();
         assert!(path.reached);
         assert_eq!(path.hops.len(), 4);
         assert_eq!(boundary(&path, Segment::Lan).unwrap(), "192.168.100.1");
         assert_eq!(boundary(&path, Segment::Isp).unwrap(), "10.20.0.1");
         assert_eq!(path.beacons[2], Some(Beacon::direct(GAME)));
+    }
+
+    #[test]
+    fn a_vpn_server_is_not_the_home_network() {
+        let replies = [
+            hop("172.16.0.1"),
+            hop("198.51.100.1"),
+            vec![Reply::Echo { ms: 9.0 }],
+        ];
+        let path = NetPath::from_replies(GAME, &replies, Some("VPN".into())).unwrap();
+        assert_eq!(boundary(&path, Segment::Lan), None);
+        assert_eq!(boundary(&path, Segment::Isp).unwrap(), "172.16.0.1");
     }
 
     #[test]
@@ -212,7 +238,7 @@ mod tests {
             hop("198.51.100.1"),
             vec![Reply::Echo { ms: 9.0 }],
         ];
-        let path = NetPath::from_replies(GAME, &replies).unwrap();
+        let path = NetPath::from_replies(GAME, &replies, None).unwrap();
         assert_eq!(boundary(&path, Segment::Lan).unwrap(), "10.0.0.1");
         assert_eq!(boundary(&path, Segment::Isp).unwrap(), "10.99.0.1");
     }
@@ -225,7 +251,7 @@ mod tests {
             hop("198.51.100.1"),
             vec![Reply::Timeout],
         ];
-        let path = NetPath::from_replies(GAME, &replies).unwrap();
+        let path = NetPath::from_replies(GAME, &replies, None).unwrap();
         assert!(!path.reached);
         assert_eq!(boundary(&path, Segment::Remote).unwrap(), "198.51.100.1");
         assert_eq!(path.beacons[2].map(|b| b.ttl), Some(3));
@@ -234,7 +260,7 @@ mod tests {
     #[test]
     fn router_is_known_even_when_nothing_behind_it_answers() {
         let replies = [hop("192.168.1.1"), vec![Reply::Timeout]];
-        let path = NetPath::from_replies(GAME, &replies).unwrap();
+        let path = NetPath::from_replies(GAME, &replies, None).unwrap();
         assert_eq!(boundary(&path, Segment::Lan).unwrap(), "192.168.1.1");
         assert_eq!(boundary(&path, Segment::Isp), None);
     }
@@ -243,7 +269,7 @@ mod tests {
     fn silent_path_is_an_error() {
         let replies = vec![vec![Reply::Timeout]; 5];
         assert!(matches!(
-            NetPath::from_replies(GAME, &replies),
+            NetPath::from_replies(GAME, &replies, None),
             Err(Error::NoRoute(_))
         ));
     }

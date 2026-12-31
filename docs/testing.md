@@ -62,6 +62,7 @@ Code: `tests/cli.rs`.
 | W23 | Look back at a game | Play for more than two minutes with the window closed, close the game, then open History | A message says how long, the ping, and how often it lagged and why. History shows the same with the time and the graphics card |
 | W24 | Quit netlane during a game | Play for more than two minutes, quit netlane, start it again | The game up to then is in History |
 | W25 | Start another game | With netlane beside the clock, start a game, then a second one, and close the first. Then pick a game by hand that is not open | netlane follows the first, stays with it while it is open, and moves on to the second. The game picked by hand stays |
+| W26 | Notice a VPN | In a match, turn a VPN on, wait 10 s, look at Live, run a test, turn it off and test again | Live names the VPN and drops the notice after it is off. The second test says which is better |
 
 W9 to W12, W14 to W17 and W19 to W22 need Windows. W11 changes the machine until it is undone.
 
@@ -93,6 +94,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W19 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Passed with version 0.5.0: icon and menu seen. The owner reports that the trial message, opening and "Quit" work. The second start was not reported |
 | W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
+| W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
 | W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | Not run |
 | W21 | Windows only | Passed with version 0.5.0 and `FAKE_ADLX=hot`, window closed | Not run |

@@ -105,6 +105,14 @@ While the game is open, a message tells you about:
 
 There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.
 
+## VPN
+
+Live says when the way to the game leads through a VPN, such as Cloudflare WARP, and names it. A VPN that is open but does not carry this traffic is not mentioned.
+
+To see whether it helps, open Test, run it, switch the VPN and run it again. netlane then compares both and says which is better. While a VPN is on, netlane cannot check your home network, because the tunnel starts at your PC.
+
+VPN programs that only redirect single games, and VPNs dialled through Windows under a name without "VPN" in it, are not recognised.
+
 ## History
 
 While your game is open and netlane is running, it notes how the game goes. After you close the game, a message tells you, and the page History keeps the last 300 games. Games shorter than two minutes are left out, and lag within ten seconds counts once.
