@@ -119,7 +119,7 @@ fn show_all(ui: &mut egui::Ui, sessions: &[Session]) {
                 match session.ping {
                     Some(ping) => ui
                         .label(
-                            RichText::new(format!("{ping:.0} ms"))
+                            RichText::new(netlane::analysis::ms(ping))
                                 .color(theme::quality(Quality::of(ping))),
                         )
                         .on_hover_text(if session.to_server {

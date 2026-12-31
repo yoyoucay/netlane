@@ -152,10 +152,14 @@ impl Background {
         }
     }
 
-    /// Ends the session of the old game, and returns it.
+    /// Ends the session of the old game, tells how it went, and returns it.
     pub fn game_changed(&mut self) -> Option<Session> {
         self.at_server = false;
-        self.finish()
+        let session = self.finish();
+        if let Some(session) = &session {
+            self.tell(session);
+        }
+        session
     }
 
     /// Call it when the game or netlane ends.

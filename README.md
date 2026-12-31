@@ -96,7 +96,7 @@ Then `netlane --game mygame`.
 
 ## In the background
 
-Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. Click the icon to open it again, right-click it to quit. Quit netlane before you replace it with a newer version: a second start only opens the one that is running.
+Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. It moves on to a game that you start, unless the chosen one is still open. A game that you pick yourself stays. Click the icon to open it again, right-click it to quit. Quit netlane before you replace it with a newer version: a second start only opens the one that is running.
 
 While the game is open, a message tells you about:
 

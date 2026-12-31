@@ -16,6 +16,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/load.rs` | Fills the line with transfers for the busy-line test |
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
+| `src/follow.rs` | Decides when to move on to another game |
 | `src/alerts.rs` | Decides when to tell the player about lag or heat |
 | `src/session.rs` | Notes how a game goes, and keeps the last ones |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
@@ -76,7 +77,9 @@ On Windows, programs without administrator rights can write to ProgramData. A pl
 
 `sys::Tray` owns the icon, its menu and its messages on a thread of its own with a hidden window. The class name of that window is also how a second start finds the first one and opens it. If there is no taskbar, closing the window quits, because nothing could open it again.
 
-eframe calls `App::logic` while the window is hidden, so measuring goes on. `background.rs` looks every 5 s whether the game is open, and passes spikes and the card's temperature to `Alerts`, which holds all rules and no clock of its own. From the first look that finds the game to the first that does not, a `session::Recorder` collects pings, lag and heat. It ends as a `Session` in the history, also when the player picks another game or quits netlane. Pings to the game's server and to the internet are counted apart, because a game in its menus often shows no server.
+eframe calls `App::logic` while the window is hidden, so measuring goes on. `background.rs` looks every 5 s whether the game is open, and passes spikes and the card's temperature to `Alerts`, which holds all rules and no clock of its own. `follow::Follower` reacts to games that open or close, not to what is open. Otherwise it would take back a choice that the player made by hand.
+
+From the first look that finds the game to the first that does not, a `session::Recorder` collects pings, lag and heat. It ends as a `Session` in the history, also when the player picks another game or quits netlane. Pings to the game's server and to the internet are counted apart, because a game in its menus often shows no server.
 
 While the GPU page is closed, `gpu::Monitor` reads the card every 10 s and closes the driver in between.
 

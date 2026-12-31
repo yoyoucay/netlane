@@ -116,8 +116,8 @@
     {
       "id": "follow-game",
       "title": "Switch to the game that was just started",
-      "status": "todo",
-      "evidence": ""
+      "status": "done",
+      "evidence": "W25 on Linux and on a Wine desktop, tests in src/follow.rs."
     },
     {
       "id": "vpn-notice",

@@ -7,6 +7,7 @@ pub mod cli;
 pub mod diagnose;
 mod discover;
 pub mod error;
+pub mod follow;
 pub mod gpu;
 mod load;
 pub mod monitor;

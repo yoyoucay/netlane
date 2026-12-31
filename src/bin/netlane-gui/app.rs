@@ -1,8 +1,12 @@
-use std::{path::PathBuf, time::Duration};
+use std::{
+    path::PathBuf,
+    time::{Duration, Instant},
+};
 
 use eframe::egui::{self, Align, Layout, Margin, RichText};
 use netlane::{
     error::Result,
+    follow::Follower,
     monitor::{Event, Monitor, Source},
     profile::{self, Profile},
     sys::{self, Program},
@@ -20,6 +24,7 @@ const REPAINT_EVERY: Duration = Duration::from_millis(200);
 /// Makes text fields as tall as the buttons beside them.
 const FIELD: Margin = Margin::symmetric(8, 6);
 const REPAINT_HIDDEN_EVERY: Duration = Duration::from_secs(1);
+const LOOK_FOR_GAMES: Duration = Duration::from_secs(5);
 const SETTINGS: &str = "settings";
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -49,6 +54,11 @@ impl Choice {
     /// Tells games apart without the details that can be edited.
     fn game_key(&self) -> (&str, &str) {
         (&self.game, &self.process)
+    }
+
+    /// One text that tells games apart.
+    fn name(&self) -> String {
+        format!("{}/{}", self.game, self.process.to_lowercase())
     }
 
     /// The choice from last time, as it makes sense for a new start. A watched address would hide
@@ -146,6 +156,8 @@ pub struct App {
     gpu: Gpu,
     background: Background,
     history: History,
+    follower: Follower,
+    looked: Instant,
 }
 
 impl App {
@@ -167,15 +179,8 @@ impl App {
                 .iter()
                 .any(|p| p.eq_ignore_ascii_case(choice.process.trim())),
         };
-        if !last_runs {
-            if let Some(game) = profiles.iter().find(|p| programs.is_running(p)) {
-                choice = Choice {
-                    game: game.id.clone(),
-                    ..Choice::default()
-                };
-            } else if let Some(game) = programs.open.iter().find(|p| p.is_game) {
-                choice = Choice::from(game);
-            }
+        if !last_runs && let Some(open) = open_games(&profiles, &programs).into_iter().next() {
+            choice = open;
         }
         let mut app = Self {
             page: settings.page,
@@ -195,6 +200,8 @@ impl App {
             gpu: Gpu::new(),
             background: Background::new(&context.egui_ctx, settings.background),
             history: History::default(),
+            follower: Follower::default(),
+            looked: Instant::now(),
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
@@ -480,10 +487,36 @@ impl App {
         });
     }
 
+    /// Moves on to a game that was started after netlane.
+    fn follow_games(&mut self) {
+        // Nobody fills in the fields of a closed window.
+        let filling_in = !self.background.hidden() && (self.editing || self.choice != self.active);
+        let busy = self.test.running() || filling_in;
+        if busy || self.looked.elapsed() < LOOK_FOR_GAMES {
+            return;
+        }
+        self.looked = Instant::now();
+        self.programs.refresh();
+        let chosen_is_open = self
+            .profile()
+            .is_ok_and(|profile| self.programs.is_running(&profile));
+        let open = open_games(&self.profiles, &self.programs);
+        let names = open.iter().map(Choice::name).collect();
+        if let Some(name) = self.follower.look(chosen_is_open, names)
+            && let Some(game) = open.into_iter().find(|game| game.name() == name)
+        {
+            self.list_error = None;
+            self.editing = false;
+            self.choice = game;
+            self.accept_choice();
+        }
+    }
+
     fn accept_choice(&mut self) {
         if self.choice != self.active {
             let previous = std::mem::replace(&mut self.active, self.choice.clone());
             if self.choice.game_key() != previous.game_key() {
+                self.follower.chosen();
                 self.servers.game_changed();
             }
             self.fix.game_changed();
@@ -495,6 +528,26 @@ impl App {
             self.restart_monitor();
         }
     }
+}
+
+/// Games that are open now: those in the list first, then others that a game store installed.
+fn open_games(profiles: &[Profile], programs: &Programs) -> Vec<Choice> {
+    let listed = profiles.iter().filter(|p| programs.is_running(p));
+    let others = programs.open.iter().filter(|program| {
+        let is_listed = |p: &Profile| {
+            p.processes
+                .iter()
+                .any(|exe| exe.eq_ignore_ascii_case(&program.exe))
+        };
+        program.is_game && !profiles.iter().any(is_listed)
+    });
+    listed
+        .map(|profile| Choice {
+            game: profile.id.clone(),
+            ..Choice::default()
+        })
+        .chain(others.map(Choice::from))
+        .collect()
 }
 
 /// What to do while the running game shows no server.
@@ -575,6 +628,7 @@ impl eframe::App for App {
         if self.test.poll() {
             self.restart_monitor();
         }
+        self.follow_games();
         self.fix.poll();
         self.gpu.poll();
         self.servers.poll();

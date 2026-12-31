@@ -61,6 +61,7 @@ Code: `tests/cli.rs`.
 | W22 | Switch it off | Optimize, untick "Keep running when I close the window", close | netlane is gone |
 | W23 | Look back at a game | Play for more than two minutes with the window closed, close the game, then open History | A message says how long, the ping, and how often it lagged and why. History shows the same with the time and the graphics card |
 | W24 | Quit netlane during a game | Play for more than two minutes, quit netlane, start it again | The game up to then is in History |
+| W25 | Start another game | With netlane beside the clock, start a game, then a second one, and close the first. Then pick a game by hand that is not open | netlane follows the first, stays with it while it is open, and moves on to the second. The game picked by hand stays |
 
 W9 to W12, W14 to W17 and W19 to W22 need Windows. W11 changes the machine until it is undone.
 
@@ -92,6 +93,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W19 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Passed with version 0.5.0: icon and menu seen. The owner reports that the trial message, opening and "Quit" work. The second start was not reported |
 | W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
+| W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
 | W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | Not run |
 | W21 | Windows only | Passed with version 0.5.0 and `FAKE_ADLX=hot`, window closed | Not run |
 

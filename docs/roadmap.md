@@ -7,7 +7,6 @@ What to improve, most useful first. The status of each entry is in `feature_list
 | Id | What | Why | Done when | Size |
 |---|---|---|---|---|
 | `tray-alerts` | Keep running in the tray, and tell the player about lag and heat | Nobody watches the window during a match | Closing the window leaves an icon with "Open" and "Quit". A message names the cause of lag, or a hot graphics card. At most one message per minute, and a switch turns them off | M |
-| `follow-game` | Switch to the game that was just started, also while netlane waits beside the clock | Today the game is only recognised when netlane starts. Alerts and history miss every other game | Starting another known game switches to it, unless the chosen one is still open | S |
 | `vpn-notice` | Say when a VPN such as Cloudflare WARP is connected | It changes the route, for better or worse, and is easy to forget | Live names the VPN, and suggests a test with and without it | S |
 | `fps-limit` | Frame limit for Radeon cards, with undo | Cools more than the power limit, which is only 6% on an RX 7600 XT | Applied and undone like the power limit. **Check first:** AMD's description names full-screen programs only, so it may not work in a borderless window | M |
 

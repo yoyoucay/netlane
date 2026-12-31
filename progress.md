@@ -4,7 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.6.0, no release published yet. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.7.0, no release published yet. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
@@ -23,9 +23,9 @@ State for whoever continues, person or agent. Replace old entries; history is in
 ## Next
 
 - W20 and W21 on real Windows, when it happens to lag.
-- Pull request 4 brings 0.4.2 and 0.5.0 into `master`.
+- Pull request 4 brings everything since 0.4.2 into `master`. The owner wants large changes together in one pull request.
 - W23 on real Windows, then set `session-report` to done.
-- Then `follow-game`, the next entry of `docs/roadmap.md`. That file has everything planned, in order.
+- Then `vpn-notice`, the next entry of `docs/roadmap.md`. That file has everything planned, in order.
 - `gpu-limit`, `gpu-programs` and `game-mode` in `feature_list.json` still need a run on real Windows, see `docs/testing.md`.
 
 ## Known limits
