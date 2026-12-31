@@ -14,6 +14,7 @@ pub mod netmode;
 pub mod path;
 pub mod profile;
 pub mod servers;
+pub mod session;
 pub mod sys;
 pub mod target;
 pub mod tune;

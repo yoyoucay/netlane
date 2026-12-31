@@ -8,13 +8,16 @@ use std::{
     time::{Duration, Instant},
 };
 
+use chrono::Local;
 use eframe::egui::{self, ViewportCommand, ViewportId};
 use netlane::{
     alerts::{Alert, Alerts},
-    analysis::Segment,
-    gpu::{Heat, Snapshot},
+    analysis::{Spike, Tick},
+    gpu::{Heat, Reading, Snapshot},
     profile::Profile,
+    session::{Recorder, Session},
     sys::{self, Tray, TrayEvent},
+    target::Target,
 };
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +31,8 @@ pub struct Form {
     alerts: bool,
     sound: bool,
     keep_running: bool,
+    /// Says how it went when the game was closed.
+    summary: bool,
     /// The player has been told once where the window went.
     explained: bool,
 }
@@ -38,6 +43,7 @@ impl Default for Form {
             alerts: true,
             sound: true,
             keep_running: true,
+            summary: true,
             explained: false,
         }
     }
@@ -55,7 +61,10 @@ pub struct Background {
     tray: Option<Tray>,
     shared: Arc<Shared>,
     alerts: Alerts,
-    playing: bool,
+    /// `Some` while the game is open.
+    recorder: Option<Recorder>,
+    /// Whether the game's own server is measured now.
+    at_server: bool,
     looked: Option<Instant>,
 }
 
@@ -86,7 +95,8 @@ impl Background {
             tray,
             shared,
             alerts: Alerts::default(),
-            playing: false,
+            recorder: None,
+            at_server: false,
             looked: None,
         }
     }
@@ -119,51 +129,95 @@ impl Background {
         }
     }
 
-    /// True while alerts are on and the game is open.
-    pub fn watching(&self) -> bool {
-        self.tray.is_some() && self.form.alerts && self.playing
+    pub fn playing(&self) -> bool {
+        self.recorder.is_some()
     }
 
-    pub fn spike(&mut self, cause: Segment) {
-        self.alerts.spike(Instant::now(), cause);
-    }
-
-    pub fn new_server(&mut self) {
-        self.alerts.new_server();
-    }
-
-    pub fn game_changed(&mut self) {
-        self.alerts = Alerts::default();
-        self.looked = None;
-    }
-
-    /// `card` is `None` until the graphics card was read for the first time.
-    pub fn update(&mut self, profile: Option<&Profile>, card: Option<Snapshot>) {
-        let now = Instant::now();
-        let Some(tray) = self.tray.as_ref().filter(|_| self.form.alerts) else {
+    pub fn tick(&mut self, tick: Tick, spike: Option<Spike>) {
+        let Some(recorder) = &mut self.recorder else {
             return;
         };
+        recorder.tick(tick);
+        if let Some(spike) = spike {
+            recorder.spike(Local::now(), spike.cause);
+            self.alerts.spike(Instant::now(), spike.cause);
+        }
+    }
+
+    pub fn new_server(&mut self, target: &Target) {
+        self.at_server = target.is_game_server();
+        self.alerts.new_server();
+        if let Some(recorder) = &mut self.recorder {
+            recorder.at_server(self.at_server);
+        }
+    }
+
+    /// Ends the session of the old game, and returns it.
+    pub fn game_changed(&mut self) -> Option<Session> {
+        self.at_server = false;
+        self.finish()
+    }
+
+    /// Call it when the game or netlane ends.
+    pub fn finish(&mut self) -> Option<Session> {
+        self.alerts = Alerts::default();
+        self.looked = None;
+        self.recorder.take()?.finish(Local::now())
+    }
+
+    /// `card` is `None` until the graphics card was read for the first time. Returns the session
+    /// when the game was closed.
+    pub fn update(&mut self, profile: Option<&Profile>, card: Option<Snapshot>) -> Option<Session> {
+        let now = Instant::now();
         if self.looked.is_none_or(|at| now - at >= LOOK_FOR_GAME) {
+            let open = profile
+                .filter(|p| sys::find_processes(&p.processes).is_ok_and(|found| !found.is_empty()));
+            match open {
+                Some(game) if self.recorder.is_none() => {
+                    self.recorder = Some(Recorder::new(&game.name, Local::now(), self.at_server));
+                }
+                None if self.recorder.is_some() => {
+                    let session = self.finish();
+                    self.looked = Some(now);
+                    if let Some(session) = &session {
+                        self.tell(session);
+                    }
+                    return session;
+                }
+                _ => {}
+            }
             self.looked = Some(now);
-            self.playing = profile.is_some_and(|p| {
-                sys::find_processes(&p.processes).is_ok_and(|found| !found.is_empty())
-            });
         }
-        if !self.playing {
-            self.alerts = Alerts::default();
-            return;
-        }
+        let recorder = self.recorder.as_mut()?;
         if let Some(Snapshot { card, .. }) = card {
-            let hot = card
-                .ok()
-                .flatten()
-                .filter(|reading| reading.heat() == Some(Heat::Hot))
-                .and_then(|reading| reading.hottest());
-            self.alerts.heat(now, hot);
+            let reading = card.ok().flatten();
+            let hottest = reading.as_ref().and_then(Reading::hottest);
+            if let Some(degrees) = hottest {
+                recorder.heat(degrees);
+            }
+            let hot = reading.is_some_and(|r| r.heat() == Some(Heat::Hot));
+            self.alerts.heat(now, hottest.filter(|_| hot));
         }
-        if let Some(Alert { title, text }) = self.alerts.due(now) {
+        if let Some(tray) = self.tray.as_ref().filter(|_| self.form.alerts)
+            && let Some(Alert { title, text }) = self.alerts.due(now)
+        {
             tray.notify(title, &text, self.form.sound);
         }
+        None
+    }
+
+    fn tell(&self, session: &Session) {
+        let Some(tray) = self.tray.as_ref().filter(|_| self.form.summary) else {
+            return;
+        };
+        let ping = session
+            .ping_in_words()
+            .map_or_else(String::new, |ping| format!("{ping} "));
+        tray.notify(
+            &format!("{}: {} played", session.game, session.length()),
+            &format!("{ping}{} More under History.", session.lag_in_words()),
+            false,
+        );
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
@@ -192,6 +246,11 @@ impl Background {
         theme::muted(
             ui,
             "In full-screen games, Windows usually shows messages only after the game. You still hear the sound.",
+        );
+        ui.add_space(6.0);
+        ui.checkbox(
+            &mut self.form.summary,
+            "Tell me how it went when I close the game",
         );
         ui.add_space(6.0);
         ui.checkbox(

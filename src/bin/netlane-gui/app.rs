@@ -11,7 +11,8 @@ use netlane::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    background::Background, fix::Fix, gpu::Gpu, live::Live, servers::Servers, test::Test, theme,
+    background::Background, fix::Fix, gpu::Gpu, history::History, live::Live, servers::Servers,
+    test::Test, theme,
 };
 
 const SAMPLE_EVERY: Duration = Duration::from_millis(500);
@@ -29,6 +30,7 @@ pub enum Page {
     Test,
     Fix,
     Gpu,
+    History,
 }
 
 /// What the user picked in the top bar.
@@ -143,6 +145,7 @@ pub struct App {
     fix: Fix,
     gpu: Gpu,
     background: Background,
+    history: History,
 }
 
 impl App {
@@ -191,6 +194,7 @@ impl App {
             fix: Fix::new(settings.fix),
             gpu: Gpu::new(),
             background: Background::new(&context.egui_ctx, settings.background),
+            history: History::default(),
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
@@ -290,6 +294,7 @@ impl App {
                     "GPU",
                     "Temperature of your graphics card, and what uses it",
                 ),
+                (Page::History, "History", "How your last games went"),
             ] {
                 let text = RichText::new(label).font(theme::strong(theme::SECTION));
                 if ui
@@ -484,7 +489,9 @@ impl App {
             self.fix.game_changed();
             let profile = self.profile();
             self.fix.follow_game(profile);
-            self.background.game_changed();
+            if let Some(session) = self.background.game_changed() {
+                self.history.add(&session);
+            }
             self.restart_monitor();
         }
     }
@@ -551,11 +558,16 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         if let Some(monitor) = &self.monitor {
             for event in monitor.events.try_iter() {
-                if matches!(event, Event::Path(..)) {
-                    self.background.new_server();
+                if let Event::Path(target, _) = &event {
+                    self.background.new_server(target);
                 }
-                if let Some(spike) = self.live.handle(event) {
-                    self.background.spike(spike.cause);
+                let tick = match event {
+                    Event::Tick(_, tick) => Some(tick),
+                    _ => None,
+                };
+                let spike = self.live.handle(event);
+                if let Some(tick) = tick {
+                    self.background.tick(tick, spike);
                 }
             }
         }
@@ -569,10 +581,13 @@ impl eframe::App for App {
         self.background.handle_close(ctx);
         let hidden = self.background.hidden();
         if hidden || self.page != Page::Gpu {
-            self.gpu.hide(self.background.watching());
+            self.gpu.hide(self.background.playing());
         }
         let profile = self.profile().ok();
-        self.background.update(profile.as_ref(), self.gpu.latest());
+        let ended = self.background.update(profile.as_ref(), self.gpu.latest());
+        if let Some(session) = ended {
+            self.history.add(&session);
+        }
         ctx.request_repaint_after(if hidden {
             REPAINT_HIDDEN_EVERY
         } else {
@@ -624,6 +639,7 @@ impl eframe::App for App {
                         crate::test::Action::OpenFixes => self.page = Page::Fix,
                     }
                 }
+                Page::History => self.history.show(ui),
                 Page::Gpu => {
                     let games = self
                         .profiles
@@ -639,6 +655,12 @@ impl eframe::App for App {
                         .show(ui, profile, &args, &mut self.programs, &mut self.background);
                 }
             });
+    }
+
+    fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {
+        if let Some(session) = self.background.finish() {
+            self.history.add(&session);
+        }
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {

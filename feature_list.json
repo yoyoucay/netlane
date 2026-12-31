@@ -109,7 +109,13 @@
     },
     {
       "id": "session-report",
-      "title": "Summary after the game closes",
+      "title": "Say how a game went, and keep a history",
+      "status": "in_progress",
+      "evidence": "W23 and W24 on a Wine desktop, C8, tests in src/session.rs. Not yet run with a real game."
+    },
+    {
+      "id": "follow-game",
+      "title": "Switch to the game that was just started",
       "status": "todo",
       "evidence": ""
     },

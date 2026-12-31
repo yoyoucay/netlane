@@ -11,7 +11,7 @@ use crate::{
     error::{Error, Result},
     gpu, monitor, netmode,
     profile::{self, Profile},
-    servers, sys,
+    servers, session, sys,
     target::Target,
     tune::{self, Area},
 };
@@ -85,6 +85,8 @@ enum Action {
         #[arg(long, requires = "limit")]
         apply: bool,
     },
+    /// Show how your last games went
+    History,
     /// Undo everything that `--apply` changed
     Restore {
         /// Undo only this part
@@ -318,6 +320,25 @@ fn run(cli: Cli) -> Result<()> {
             }
             tune::apply(Area::Gpu, &plan)?;
             println!("\nApplied. Undo with `netlane restore --only gpu`.");
+            Ok(())
+        }
+        Action::History => {
+            let sessions = session::load()?;
+            if sessions.is_empty() {
+                println!("Nothing here yet. The window records your games while it is running.");
+            }
+            for session in sessions {
+                let when = session
+                    .start()
+                    .map_or_else(String::new, |s| s.format("%Y-%m-%d %H:%M").to_string());
+                let ping = session.ping_in_words().unwrap_or_default();
+                println!(
+                    "{when}  {}, {}. {ping} {}",
+                    session.game,
+                    session.length(),
+                    session.lag_in_words()
+                );
+            }
             Ok(())
         }
         Action::Restore { only } => {

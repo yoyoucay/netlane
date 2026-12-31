@@ -21,6 +21,8 @@ The pages:
 
 - GPU: temperature, power and fan of your graphics card, whatever its brand, and the programs that use it. AMD Radeon cards can also be set to use less power, with one-click undo. Windows only.
 
+- History: how your last games went: how long, ping, how often it lagged and why, and how hot the graphics card got.
+
 What Optimize does, and when it helps:
 
 | Setting | Helps when | Needs |
@@ -37,6 +39,7 @@ The same engine as a command line, for scripts and servers:
 netlane                                   live monitor in the terminal
 netlane diagnose                          30 s test with verdict; run it while in a zone
 netlane --game cs2 servers                nearest server locations of a game
+netlane history                           how your last games went
 netlane gpu                               temperature and power of the graphics card
 netlane gpu --limit -6 --apply            lower its power limit by 6%
 netlane diagnose --load                   also tests lag while the line is busy
@@ -101,6 +104,14 @@ While the game is open, a message tells you about:
 - Heat: the graphics card is hot for 30 seconds. See "Graphics card" below for what counts as hot.
 
 There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.
+
+## History
+
+While your game is open and netlane is running, it notes how the game goes. After you close the game, a message tells you, and the page History keeps the last 300 games. Games shorter than two minutes are left out, and lag within ten seconds counts once.
+
+If the game never shows its server, the ping is that to the internet. The mouse over the ping says which one it is.
+
+The file is `%APPDATA%\netlane\sessions.jsonl` or `~/.config/netlane/sessions.jsonl`. It holds no IP addresses, and nothing is sent anywhere. "Delete history" removes it.
 
 ## Server lists
 

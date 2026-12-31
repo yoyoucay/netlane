@@ -180,6 +180,34 @@ values = ["auto", "predictive"]
     user.is_refused(&mode("warp"));
 }
 
+#[test]
+fn c8_history_is_told_in_words() {
+    let user = User::new("c8");
+    assert!(user.succeeds(&["history"]).contains("Nothing here yet"));
+    let dir = user.home.join("netlane");
+    fs::create_dir_all(&dir).unwrap();
+    let game = |name: &str, lags: &str| {
+        format!(
+            r#"{{"game":"{name}","start":1800000000,"seconds":4350,"ping":3.0,"to_server":true,"lost_percent":0.0,"lags":{lags},"hottest":61.0}}"#
+        )
+    };
+    let text = format!(
+        "{}\nnonsense\n{}\n",
+        game("Old Game", "[0,0,0]"),
+        game("New Game", "[0,2,1]")
+    );
+    fs::write(dir.join("sessions.jsonl"), text).unwrap();
+    let history = user.succeeds(&["history"]);
+    let lines: Vec<&str> = history.lines().collect();
+    assert_eq!(lines.len(), 2, "{history}");
+    assert!(
+        lines[0].contains("New Game, 1 h 12 min. Your ping was 3 ms."),
+        "{history}"
+    );
+    assert!(lines[0].contains("lagged 3 times, mostly because of your internet"));
+    assert!(lines[1].contains("Old Game") && lines[1].contains("never lagged"));
+}
+
 /// Without `--apply` this only prints. The plan is the same one that the window shows.
 #[cfg(windows)]
 #[test]

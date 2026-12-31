@@ -14,6 +14,7 @@ Code: `tests/cli.rs`.
 | C4 | Test a steady connection | "Your connection is fine" |
 | C5 | Record to a CSV file, then again to the same file | Samples in the file. The second run refuses to overwrite |
 | C6 | Change the network mode of a game | Only that value changes, the original is kept, unknown values are refused |
+| C8 | Show the history, with a damaged line in the file | The other games are shown in words |
 | C7 | Show the tuning plan on Windows | Names each change, changes nothing, refuses to limit the game itself |
 
 ## Graphics card without a card
@@ -58,6 +59,8 @@ Code: `tests/cli.rs`.
 | W20 | Alert about lag | W19 with the window closed. Start a big upload or download that causes spikes | A message with the right cause, or only the sound in a full-screen game. Not again within five minutes |
 | W21 | Alert about heat | The same with the graphics card at 95 °C or more | A message after about 30 seconds |
 | W22 | Switch it off | Optimize, untick "Keep running when I close the window", close | netlane is gone |
+| W23 | Look back at a game | Play for more than two minutes with the window closed, close the game, then open History | A message says how long, the ping, and how often it lagged and why. History shows the same with the time and the graphics card |
+| W24 | Quit netlane during a game | Play for more than two minutes, quit netlane, start it again | The game up to then is in History |
 
 W9 to W12, W14 to W17 and W19 to W22 need Windows. W11 changes the machine until it is undone.
 
@@ -67,7 +70,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 
 | Id | Linux | Wine | Real Windows |
 |---|---|---|---|
-| C1 to C6 | Passed | Passed | Not run |
+| C1 to C6, C8 | Passed | Passed | Not run |
 | C7 | Windows only | Passed | Not run |
 | W1, W2, W3, W4, W6 | Passed | Not run | Not run |
 | W5 | Passed with local addresses in place of the real servers | Not run | Singapore chosen and measured at 4 ms. The sorted list itself was not recorded |
@@ -89,6 +92,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W19 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Passed with version 0.5.0: icon and menu seen. The owner reports that the trial message, opening and "Quit" work. The second start was not reported |
 | W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
+| W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | Not run |
 | W21 | Windows only | Passed with version 0.5.0 and `FAKE_ADLX=hot`, window closed | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.

@@ -6,6 +6,7 @@ mod chart;
 mod elevated;
 mod fix;
 mod gpu;
+mod history;
 mod icons;
 mod live;
 mod route;
