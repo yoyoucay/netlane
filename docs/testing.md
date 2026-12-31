@@ -13,7 +13,7 @@ Code: `tests/cli.rs`.
 | C3 | Start with a broken game list | Exit code 2 and the path of the file |
 | C4 | Test a steady connection | "Network path is clean" |
 | C5 | Record to a CSV file, then again to the same file | Samples in the file. The second run refuses to overwrite |
-| C6 | Change the network mode of Path of Exile 2 | Only that value changes, the original is kept, unknown values are refused |
+| C6 | Change the network mode of a game | Only that value changes, the original is kept, unknown values are refused |
 | C7 | Show the tuning plan on Windows | Names each change, changes nothing, refuses to limit the game itself |
 
 ## Window

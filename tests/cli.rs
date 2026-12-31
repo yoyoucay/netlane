@@ -137,12 +137,38 @@ fn c5_monitor_records_and_never_overwrites() {
 #[test]
 fn c6_network_mode_keeps_the_original() {
     let user = User::new("c6");
+    // A made-up game, because netlane rightly refuses while the real one is open.
+    let games = user.home.join("games-with-mode.toml");
+    fs::write(
+        &games,
+        r#"[[game]]
+id = "e2e"
+name = "End to end"
+processes = ["netlane-no-such-game.exe"]
+[game.net_mode]
+documents_path = "none.ini"
+key = "networking_type"
+values = ["auto", "predictive"]
+"#,
+    )
+    .unwrap();
     let config = user.home.join("game.ini");
     let original = "[NETWORKING]\r\nnetworking_type=auto\r\n";
     fs::write(&config, original).unwrap();
-    let path = config.to_str().unwrap();
+    let mode = |value| {
+        [
+            "--profiles",
+            games.to_str().unwrap(),
+            "--game",
+            "e2e",
+            "netmode",
+            value,
+            "--config",
+            config.to_str().unwrap(),
+        ]
+    };
 
-    user.succeeds(&["--game", "poe2", "netmode", "predictive", "--config", path]);
+    user.succeeds(&mode("predictive"));
     assert!(
         fs::read_to_string(&config)
             .unwrap()
@@ -151,7 +177,7 @@ fn c6_network_mode_keeps_the_original() {
     let backup = user.home.join("game.ini.netlane.bak");
     assert_eq!(fs::read_to_string(backup).unwrap(), original);
 
-    user.is_refused(&["--game", "poe2", "netmode", "warp", "--config", path]);
+    user.is_refused(&mode("warp"));
 }
 
 /// Without `--apply` this only prints. The plan is the same one that the window shows.
