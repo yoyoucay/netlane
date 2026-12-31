@@ -1,5 +1,6 @@
 //! Engine shared by the `netlane` command line and the `netlane-gui` window.
 
+pub mod alerts;
 pub mod analysis;
 pub mod boost;
 pub mod cli;

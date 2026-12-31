@@ -1,6 +1,7 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 mod app;
+mod background;
 mod chart;
 mod elevated;
 mod fix;
@@ -22,6 +23,10 @@ fn main() -> ExitCode {
     // The Fix page restarts this program elevated with command line arguments.
     if std::env::args_os().len() > 1 {
         return netlane::cli::main();
+    }
+    // A second start only brings up the window that may be closed to an icon.
+    if netlane::sys::open_running_window() {
+        return ExitCode::SUCCESS;
     }
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()

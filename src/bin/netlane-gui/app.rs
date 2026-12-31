@@ -3,19 +3,22 @@ use std::{path::PathBuf, time::Duration};
 use eframe::egui::{self, Align, Layout, Margin, RichText};
 use netlane::{
     error::Result,
-    monitor::{Monitor, Source},
+    monitor::{Event, Monitor, Source},
     profile::{self, Profile},
     sys::{self, Program},
     target::Target,
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{fix::Fix, gpu::Gpu, live::Live, servers::Servers, test::Test, theme};
+use crate::{
+    background::Background, fix::Fix, gpu::Gpu, live::Live, servers::Servers, test::Test, theme,
+};
 
 const SAMPLE_EVERY: Duration = Duration::from_millis(500);
 const REPAINT_EVERY: Duration = Duration::from_millis(200);
 /// Makes text fields as tall as the buttons beside them.
 const FIELD: Margin = Margin::symmetric(8, 6);
+const REPAINT_HIDDEN_EVERY: Duration = Duration::from_secs(1);
 const SETTINGS: &str = "settings";
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -94,6 +97,7 @@ struct Settings {
     page: Page,
     choice: Choice,
     fix: crate::fix::Form,
+    background: crate::background::Form,
 }
 
 /// Lists for the pickers, refreshed whenever one opens.
@@ -138,6 +142,7 @@ pub struct App {
     test: Test,
     fix: Fix,
     gpu: Gpu,
+    background: Background,
 }
 
 impl App {
@@ -185,6 +190,7 @@ impl App {
             test: Test::default(),
             fix: Fix::new(settings.fix),
             gpu: Gpu::new(),
+            background: Background::new(&context.egui_ctx, settings.background),
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
@@ -478,6 +484,7 @@ impl App {
             self.fix.game_changed();
             let profile = self.profile();
             self.fix.follow_game(profile);
+            self.background.game_changed();
             self.restart_monitor();
         }
     }
@@ -544,7 +551,12 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         if let Some(monitor) = &self.monitor {
             for event in monitor.events.try_iter() {
-                self.live.handle(event);
+                if matches!(event, Event::Path(..)) {
+                    self.background.new_server();
+                }
+                if let Some(spike) = self.live.handle(event) {
+                    self.background.spike(spike.cause);
+                }
             }
         }
         // The load test would show up as lag that the user did not cause.
@@ -553,11 +565,19 @@ impl eframe::App for App {
         }
         self.fix.poll();
         self.gpu.poll();
-        if self.page != Page::Gpu {
-            self.gpu.hide();
-        }
         self.servers.poll();
-        ctx.request_repaint_after(REPAINT_EVERY);
+        self.background.handle_close(ctx);
+        let hidden = self.background.hidden();
+        if hidden || self.page != Page::Gpu {
+            self.gpu.hide(self.background.watching());
+        }
+        let profile = self.profile().ok();
+        self.background.update(profile.as_ref(), self.gpu.latest());
+        ctx.request_repaint_after(if hidden {
+            REPAINT_HIDDEN_EVERY
+        } else {
+            REPAINT_EVERY
+        });
     }
 
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
@@ -615,7 +635,8 @@ impl eframe::App for App {
                 }
                 Page::Fix => {
                     let (profile, args) = (self.profile(), self.choice_args());
-                    self.fix.show(ui, profile, &args, &mut self.programs);
+                    self.fix
+                        .show(ui, profile, &args, &mut self.programs, &mut self.background);
                 }
             });
     }
@@ -625,6 +646,7 @@ impl eframe::App for App {
             page: self.page,
             choice: self.active.clone(),
             fix: self.fix.form.clone(),
+            background: self.background.form.clone(),
         };
         eframe::set_value(storage, SETTINGS, &settings);
     }

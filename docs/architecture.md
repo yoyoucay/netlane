@@ -16,6 +16,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/load.rs` | Fills the line with transfers for the busy-line test |
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
+| `src/alerts.rs` | Decides when to tell the player about lag or heat |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
@@ -69,6 +70,12 @@ On Windows, programs without administrator rights can write to ProgramData. A pl
 ## Game mode
 
 `GameMode` runs one thread that checks every 5 s whether the game is open. While it is, `sys::QuietWifi` holds a session with the Windows WLAN service in which background scans are off and streaming mode is on. Windows keeps both per session: other programs are not affected, and a crash of netlane ends them. That is why this needs no journal. A reconnect of the Wi-Fi resets both, so every check sets them again.
+
+## In the background
+
+`sys::Tray` owns the icon, its menu and its messages on a thread of its own with a hidden window. The class name of that window is also how a second start finds the first one and opens it. If there is no taskbar, closing the window quits, because nothing could open it again.
+
+eframe calls `App::logic` while the window is hidden, so measuring goes on. `background.rs` looks every 5 s whether the game is open, and passes spikes and the card's temperature to `Alerts`, which holds all rules and no clock of its own. While only alerts need it, `gpu::Monitor` reads the card every 10 s and closes the driver in between.
 
 ## Graphics card
 

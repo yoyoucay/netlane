@@ -14,6 +14,8 @@ mod linux;
 #[cfg(windows)]
 mod radeon;
 #[cfg(windows)]
+mod tray;
+#[cfg(windows)]
 mod wifi;
 #[cfg(windows)]
 mod windows;
@@ -24,6 +26,8 @@ pub use gpu_load::GpuLoad;
 pub use linux::*;
 #[cfg(windows)]
 pub use radeon::Gpu;
+#[cfg(windows)]
+pub use tray::{Tray, open_running_window};
 #[cfg(windows)]
 pub use wifi::QuietWifi;
 #[cfg(windows)]
@@ -48,6 +52,13 @@ pub struct Process {
     pub name: String,
     /// Directories that may contain the game install.
     pub dirs: Vec<PathBuf>,
+}
+
+/// What the player picked on the icon beside the clock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TrayEvent {
+    Open,
+    Quit,
 }
 
 /// A program the user has open, for pickers.

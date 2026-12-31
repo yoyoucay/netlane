@@ -17,7 +17,7 @@ The pages:
 - Live: the road from this PC to the game server. The stretch that causes lag lights up. Follows zone changes.
 - Servers: pings the published server locations of your game and names the nearest one, for the games listed above. "Watch" measures one of them until you click "Back to automatic". For Path of Exile 2 it also ends when you close netlane, because netlane finds the real server by itself.
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
-- Optimize: game mode, upload limits, Path of Exile 2 network mode, one-click undo.
+- Optimize: alerts while you play, game mode, upload limits, Path of Exile 2 network mode, one-click undo.
 
 - GPU: temperature, power and fan of an AMD Radeon card, a lower power limit with one-click undo, and the programs that use the card, on any card. Windows only.
 
@@ -90,6 +90,17 @@ servers = "valve"                    # optional, a list in profiles/servers.toml
 ```
 
 Then `netlane --game mygame`.
+
+## In the background
+
+Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. Click the icon to open it again, right-click it to quit. Quit netlane before you replace it with a newer version: a second start only opens the one that is running.
+
+While the game is open, a message tells you about:
+
+- Lag: three spikes from the same place within a minute. It names your own network, your provider, or what lies beyond.
+- Heat: the graphics card's hottest point at 95 °C or more for 30 seconds. AMD Radeon cards only.
+
+There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.
 
 ## Server lists
 

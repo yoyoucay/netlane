@@ -1,6 +1,6 @@
 use eframe::egui::{self, RichText};
 use netlane::{
-    gpu::{self, App, Heat, Monitor, PowerLimit, Reading},
+    gpu::{self, App, Detail, Heat, Monitor, PowerLimit, Reading, Snapshot},
     tune::{self, Area, Change},
 };
 
@@ -31,11 +31,17 @@ impl Gpu {
         }
     }
 
-    /// Sensors are only read while somebody looks at them.
-    pub fn hide(&mut self) {
-        self.monitor = None;
+    /// While nobody looks at the page, the card is only read for alerts.
+    pub fn hide(&mut self, watch: bool) {
+        let kept = self.monitor.take().filter(|m| m.detail == Detail::Card);
+        self.monitor = watch.then(|| kept.unwrap_or_else(|| Monitor::start(Detail::Card)));
         self.closing = None;
         self.close_note = None;
+    }
+
+    /// The card as last read, or `None` before the first reading.
+    pub fn latest(&self) -> Option<Snapshot> {
+        self.monitor.as_ref()?.latest()
     }
 
     pub fn poll(&mut self) {
@@ -50,10 +56,14 @@ impl Gpu {
 
     /// `games` are program names that must not be offered for closing.
     pub fn show(&mut self, ui: &mut egui::Ui, games: Vec<String>) {
-        let latest = self
-            .monitor
-            .get_or_insert_with(|| Monitor::start(games))
-            .latest();
+        let detail = Detail::Everything(games);
+        let latest = match &self.monitor {
+            Some(monitor) if monitor.detail == detail => monitor.latest(),
+            _ => {
+                self.monitor = Some(Monitor::start(detail));
+                None
+            }
+        };
         column(ui, |ui| {
             let Some(snapshot) = latest else {
                 theme::heading(ui, "Reading the graphics card", theme::HEADLINE);

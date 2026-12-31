@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Process, Program, Reply, in_game_folder};
+use super::{Process, Program, Reply, TrayEvent, in_game_folder};
 use crate::{
     error::{Error, Result},
     gpu::Reading,
@@ -374,6 +374,25 @@ impl GpuLoad {
 
 pub fn close_program(exe: &str) -> Result<()> {
     Err(Error::NothingToClose(exe.into()))
+}
+
+/// Icons beside the clock differ between Linux desktops, so there is none.
+pub struct Tray;
+
+impl Tray {
+    pub fn start(_: impl Fn(TrayEvent) + Send + 'static) -> Option<Self> {
+        None
+    }
+
+    pub fn is_shown(&self) -> bool {
+        false
+    }
+
+    pub fn notify(&self, _: &str, _: &str, _: bool) {}
+}
+
+pub fn open_running_window() -> bool {
+    false
 }
 
 /// Linux has no per-program switch for Wi-Fi scans, so there is never one to open.

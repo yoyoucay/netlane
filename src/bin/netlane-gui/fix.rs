@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     app::{Programs, program_picker},
+    background::Background,
     column,
     elevated::Job,
     theme,
@@ -147,8 +148,10 @@ impl Fix {
         profile: Result<Profile>,
         game_args: &[String],
         programs: &mut Programs,
+        background: &mut Background,
     ) {
         column(ui, |ui| {
+            background.show(ui);
             let profile = match profile {
                 Ok(profile) => profile,
                 Err(error) => {

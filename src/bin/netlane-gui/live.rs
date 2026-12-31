@@ -41,7 +41,8 @@ impl Live {
         self.notice = Some(error);
     }
 
-    pub fn handle(&mut self, event: Event) {
+    /// Returns the spike that the event contains, if any.
+    pub fn handle(&mut self, event: Event) -> Option<Spike> {
         match event {
             Event::Path(target, path) => {
                 // Figures describe the current server only. Spike counts cover the session.
@@ -66,10 +67,12 @@ impl Live {
                     self.spikes.push_front((at, spike));
                     self.spikes.truncate(KEEP);
                 }
+                return spike;
             }
             Event::Notice(text) => self.notice = Some(text),
             Event::Fatal(error) => self.notice = Some(error.to_string()),
         }
+        None
     }
 
     /// Returns true when the user wants to go to the test.

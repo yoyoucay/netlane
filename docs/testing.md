@@ -53,8 +53,12 @@ Code: `tests/cli.rs`.
 | W16 | Card refuses the limit | W15 with automatic tuning on in AMD Software | Says to change that first. Nothing stays applied |
 | W17 | Programs that use the card | GPU, with a game and a browser playing a video open. "Close", then "Close all its windows" for the browser | Numbers close to those in Task Manager. No button for the game. Only the browser closes |
 | W18 | Start again after watching a server | W5, wait 30 s, close and open netlane, then enter the game world | Path of Exile 2: the address is gone, and Live shows the game's own server a few seconds after entering. Games that hide their server: the address is still set |
+| W18 | Passed with version 0.4.2, local addresses and a log file written by hand | Not run | Passed with version 0.4.2 and Path of Exile 2: the watched address was gone, and Live followed the game's server at 3 ms |
+| W19 | Close to the icon | Close the window with a game open. Click the icon, close again, start netlane a second time, then right-click the icon and pick "Quit" | The first time, a message says where netlane went. The icon and the second start open the same window. After "Quit" no netlane is left in Task Manager |
+| W20 | Alert about lag | W19 with the window closed. Start a big upload or download that causes spikes | A message with the right cause, or only the sound in a full-screen game. Not again within five minutes |
+| W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
 
-W9 to W12 and W14 to W17 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17 and W19 to W22 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -79,7 +83,10 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, but wrongly said that the card was back at another limit. The owner reports that undo works. 0.4.1 not run |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |
-| W18 | Passed with version 0.4.2, local addresses and a log file written by hand | Not run | Passed with version 0.4.2 and Path of Exile 2: the watched address was gone, and Live followed the game's server at 3 ms |
+| W21 | Alert about heat | The same with the graphics card at 95 °C or more | A message after about 30 seconds |
+| W19, W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
+| W21 | Windows only | Passed with version 0.5.0 and `FAKE_ADLX=hot`, window closed | Not run |
+| W22 | Switch it off | Optimize, untick "Keep running when I close the window", close | netlane is gone |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 

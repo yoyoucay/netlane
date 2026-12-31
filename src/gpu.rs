@@ -18,6 +18,8 @@ use crate::{
 const READ_EVERY: Duration = Duration::from_secs(1);
 /// An open interface does not notice when another program changes the power limit.
 const READINGS_PER_OPENING: usize = 5;
+/// Heat changes slowly, and reading should not cost the game anything.
+const WATCH_EVERY: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Reading {
@@ -181,18 +183,28 @@ pub struct Snapshot {
     pub apps: std::result::Result<Vec<App>, String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Detail {
+    /// The card and the programs, every second. Holds the program names of known games.
+    Everything(Vec<String>),
+    /// Only the card, now and then, for alerts.
+    Card,
+}
+
 /// Reads the card in the background until dropped.
 pub struct Monitor {
+    pub detail: Detail,
     latest: Arc<Mutex<Option<Snapshot>>>,
     _stop: Sender<()>,
 }
 
 impl Monitor {
-    pub fn start(games: Vec<String>) -> Self {
+    pub fn start(detail: Detail) -> Self {
         let latest: Arc<Mutex<Option<Snapshot>>> = Arc::default();
         let (stop, stopped) = mpsc::channel::<()>();
         thread::spawn({
             let latest = Arc::clone(&latest);
+            let detail = detail.clone();
             move || {
                 // Kept open between readings. The driver interface stays on this one thread.
                 let mut gpu = None;
@@ -201,18 +213,28 @@ impl Monitor {
                     if reading.is_multiple_of(READINGS_PER_OPENING) {
                         gpu = None;
                     }
-                    let snapshot = Snapshot {
-                        card: read_with(&mut gpu).map_err(|e| e.to_string()),
-                        apps: apps_with(&mut load, &games).map_err(|e| e.to_string()),
+                    let card = read_with(&mut gpu).map_err(|e| e.to_string());
+                    let (apps, pause) = match &detail {
+                        Detail::Everything(games) => {
+                            let apps = apps_with(&mut load, games).map_err(|e| e.to_string());
+                            (apps, READ_EVERY)
+                        }
+                        Detail::Card => {
+                            // Another reader may need the driver before the next turn.
+                            gpu = None;
+                            (Ok(Vec::new()), WATCH_EVERY)
+                        }
                     };
+                    let snapshot = Snapshot { card, apps };
                     *latest.lock().unwrap_or_else(PoisonError::into_inner) = Some(snapshot);
-                    if stopped.recv_timeout(READ_EVERY) != Err(RecvTimeoutError::Timeout) {
+                    if stopped.recv_timeout(pause) != Err(RecvTimeoutError::Timeout) {
                         return;
                     }
                 }
             }
         });
         Self {
+            detail,
             latest,
             _stop: stop,
         }

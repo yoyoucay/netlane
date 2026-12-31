@@ -7,8 +7,8 @@
  * it would replace a driver file.
  *
  * The limit is kept in C:\fake_adlx.txt, because the change is made by another process.
- * FAKE_ADLX selects a case: nocard, integrated, locked, auto, ignore, fail, and cached, in which a
- * running program does not notice that another one changed the limit. */
+ * FAKE_ADLX selects a case: nocard, integrated, locked, auto, ignore, fail, hot, and cached, in
+ * which a running program does not notice that another one changed the limit. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -163,7 +163,7 @@ static ADLX_RESULT ADLX_STD_CALL edge(IADLXGPUMetrics *self, adlx_double *value)
 static ADLX_RESULT ADLX_STD_CALL hotspot(IADLXGPUMetrics *self, adlx_double *value)
 {
     if (measured != &cards[1]) return ADLX_NOT_SUPPORTED;
-    *value = 88.0 + load();
+    *value = (mode("hot") ? 99.0 : 88.0) + load();
     return ADLX_OK;
 }
 static ADLX_RESULT ADLX_STD_CALL chip_watts(IADLXGPUMetrics *self, adlx_double *value)

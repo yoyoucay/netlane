@@ -4,12 +4,13 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.4.2, no release published yet. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.5.0, no release published yet. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
 ## Not verified
 
+- The icon, messages and sound on real Windows, above all during a full-screen game (W19 to W22).
 - That 0.4.1 shows an applied limit correctly on a real card, and closing a program from the GPU page. Reading, applying and undoing work on the owner's Radeon RX 7600 XT, which allows -6% at most.
 - Whether the addresses in `profiles/servers.toml` answer pings, except Singapore in the Path of Exile list.
 - Real games other than Path of Exile 2: detection, server list and program names in `profiles/builtin.toml`.
@@ -19,8 +20,9 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
-- Pull request for 0.4.2 into `master`. The owner wants to do this later.
-- Then `tray-alerts`, the first entry of `docs/roadmap.md`. That file has everything planned, in order.
+- W19 to W22 on real Windows, then set `tray-alerts` to done.
+- Pull request for 0.4.2 and 0.5.0 into `master`. The owner wants to do this later.
+- Then `session-report`, the next entry of `docs/roadmap.md`. That file has everything planned, in order.
 - `gpu-limit`, `gpu-programs` and `game-mode` in `feature_list.json` still need a run on real Windows, see `docs/testing.md`.
 
 ## Known limits
