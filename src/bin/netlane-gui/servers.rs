@@ -11,7 +11,7 @@ use netlane::{
     servers::{self, Location},
 };
 
-use crate::{column, theme, widgets};
+use crate::{column, remembered, theme, widgets};
 
 #[derive(Default)]
 enum State {
@@ -40,7 +40,7 @@ impl Servers {
         };
         self.state = match result.try_recv() {
             Ok(Ok(locations)) => State::Done(locations),
-            Ok(Err(error)) => State::Failed(error.to_string()),
+            Ok(Err(error)) => State::Failed(remembered(error)),
             Err(TryRecvError::Empty) => return,
             Err(TryRecvError::Disconnected) => State::Failed("the search stopped early".into()),
         };

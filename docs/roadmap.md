@@ -34,7 +34,6 @@ What to improve, most useful first. The status of each entry is in `feature_list
 |---|---|---|---|---|
 | `windows-checks` | Automatic checks on real Windows | Mistakes only show on the owner's PC today | Every push is built and tested. Needs billing for GitHub Actions, or a public repository | S |
 | `open-scenarios` | The scenarios that never ran on real Windows, see `docs/testing.md` | Game mode on Wi-Fi, refusing the administrator question, closing a program, tuning after a restart | All have a result | S |
-| `problem-report` | One button that collects version, settings and errors as text | Other people cannot describe a problem as well as a screenshot | The player sees the text and copies it. Nothing is sent, and addresses of the home network are left out | S |
 
 ## Not planned
 

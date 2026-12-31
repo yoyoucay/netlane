@@ -18,7 +18,7 @@ use netlane::{
     verdict::Kind,
 };
 
-use crate::{column, theme, widgets};
+use crate::{column, remembered, theme, widgets};
 
 pub enum Action {
     None,
@@ -154,7 +154,7 @@ impl Test {
         let profile = match profile {
             Ok(profile) => profile,
             Err(error) => {
-                self.state = State::Failed(error.to_string());
+                self.state = State::Failed(remembered(error));
                 return;
             }
         };
@@ -218,7 +218,7 @@ impl Test {
                         State::Done(Box::new(report))
                     }
                     Err(Error::Cancelled) => State::Idle,
-                    Err(error) => State::Failed(error.to_string()),
+                    Err(error) => State::Failed(remembered(error)),
                 },
                 Err(TryRecvError::Empty) => return false,
                 Err(TryRecvError::Disconnected) => State::Failed("the test stopped early".into()),

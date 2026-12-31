@@ -11,7 +11,7 @@ use crate::{
     error::{Error, Result},
     gpu, monitor, netmode,
     profile::{self, Profile},
-    servers, session, sys,
+    report, servers, session, sys,
     target::Target,
     tune::{self, Area},
 };
@@ -87,6 +87,8 @@ enum Action {
     },
     /// Show how your last games went
     History,
+    /// Print a text about netlane and this PC for someone who helps you. Sends nothing
+    Report,
     /// Undo everything that `--apply` changed
     Restore {
         /// Undo only this part
@@ -339,6 +341,16 @@ fn run(cli: Cli) -> Result<()> {
                     session.lag_in_words()
                 );
             }
+            Ok(())
+        }
+        Action::Report => {
+            let game = cli.game.profile()?;
+            let facts = report::Facts {
+                game: Some(&game),
+                card: Some(gpu::read().map_err(|e| e.to_string())),
+                ..report::Facts::default()
+            };
+            println!("{}", report::text(&facts));
             Ok(())
         }
         Action::Restore { only } => {

@@ -5,10 +5,11 @@ use std::{
 
 use eframe::egui::{self, Align, Layout, Margin};
 use netlane::{
-    error::Result,
+    error::{Error, Result},
     follow::Follower,
     monitor::{Event, Monitor, Source},
     profile::{self, Profile},
+    report,
     sys::{self, Program},
     target::Target,
 };
@@ -18,6 +19,7 @@ use crate::{
     background::Background,
     fix::Fix,
     gpu::Gpu,
+    help::Help,
     history::History,
     live::Live,
     servers::Servers,
@@ -183,6 +185,7 @@ pub struct App {
     gpu: Gpu,
     background: Background,
     history: History,
+    help: Help,
     follower: Follower,
     looked: Instant,
 }
@@ -231,6 +234,7 @@ impl App {
             gpu: Gpu::new(),
             background: Background::new(&context.egui_ctx, settings.background, in_background),
             history: History::default(),
+            help: Help::default(),
             follower: Follower::default(),
             looked: Instant::now(),
         };
@@ -266,9 +270,14 @@ impl App {
     fn reload_games(&mut self) {
         match profile::load(self.profiles_file.as_deref()) {
             Ok(profiles) => self.profiles = profiles,
-            Err(error) => self.list_error = Some(error.to_string()),
+            Err(error) => self.list_failed(&error),
         }
         self.saved = saved_ids();
+    }
+
+    fn list_failed(&mut self, error: &Error) {
+        report::remember(error);
+        self.list_error = Some(error.to_string());
     }
 
     fn save_game(&mut self) {
@@ -283,7 +292,7 @@ impl App {
                 };
                 self.accept_choice();
             }
-            Err(error) => self.list_error = Some(error.to_string()),
+            Err(error) => self.list_failed(&error),
         }
     }
 
@@ -301,7 +310,7 @@ impl App {
                 };
                 self.accept_choice();
             }
-            Err(error) => self.list_error = Some(error.to_string()),
+            Err(error) => self.list_failed(&error),
         }
     }
 
@@ -384,6 +393,22 @@ impl App {
         if let Some(error) = &self.list_error {
             ui.label(error);
         }
+    }
+
+    fn show_help(&mut self, ctx: &egui::Context) {
+        let mut help = std::mem::take(&mut self.help);
+        help.show(ctx, self.gpu.latest(), |card| {
+            let game = self.profile().ok();
+            let mut settings = self.background.settings();
+            settings.push(("Game mode", self.fix.game_mode_in_words()));
+            report::text(&report::Facts {
+                game: game.as_ref(),
+                connection: self.live.connection(),
+                card: card.map(|snapshot| snapshot.card),
+                settings,
+            })
+        });
+        self.help = help;
     }
 
     fn show_page(&mut self, ui: &mut egui::Ui) {
@@ -756,7 +781,8 @@ impl eframe::App for App {
         let hidden = self.background.hidden();
         let greeting = self.welcome.is_some();
         if hidden || greeting || self.page != Page::Gpu {
-            self.gpu.hide(greeting || self.background.playing());
+            let needed = greeting || self.help.needs_card() || self.background.playing();
+            self.gpu.hide(needed);
         }
         let profile = self.profile().ok();
         let ended = self.background.update(profile.as_ref(), self.gpu.latest());
@@ -788,6 +814,11 @@ impl eframe::App for App {
             .frame(bar)
             .show_separator_line(false)
             .show(ui, |ui| self.top_bar(ui));
+        egui::Panel::bottom("help")
+            .frame(bar.inner_margin(Margin::symmetric(20, 2)))
+            .show_separator_line(false)
+            .show(ui, |ui| self.help.show_line(ui));
+        self.show_help(ui.ctx());
 
         egui::CentralPanel::no_frame()
             .frame(content)

@@ -15,6 +15,7 @@ Code: `tests/cli.rs`.
 | C5 | Record to a CSV file, then again to the same file | Samples in the file. The second run refuses to overwrite |
 | C6 | Change the network mode of a game | Only that value changes, the original is kept, unknown values are refused |
 | C8 | Show the history, with a damaged line in the file | The other games are shown in words |
+| C9 | Print the text for a helper, once with a history that cannot be read | Version, system, game and card are in it. The error is too, without the name of the user folder |
 | C7 | Show the tuning plan on Windows | Names each change, changes nothing, refuses to limit the game itself |
 
 ## Graphics card without a card
@@ -68,6 +69,7 @@ Code: `tests/cli.rs`.
 | W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
 | W30 | Welcome | Open netlane with and without a game open, and once after "Greet me when netlane starts" was switched off | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Switched off, the last page opens |
 | W31 | Close what uses the card | GPU, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
+| W32 | Report a problem | Provoke an error, for example a damaged game list, then click "Something not working?" and "Copy" | The text names version, system, game, measurements, card, changes and the error. No address and no user name |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29 and W31 need Windows. W11 changes the machine until it is undone.
 
@@ -77,7 +79,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 
 | Id | Linux | Wine | Real Windows |
 |---|---|---|---|
-| C1 to C6, C8 | Passed | Passed | Not run |
+| C1 to C6, C8, C9 | Passed | Passed | Not run |
 | C7 | Windows only | Passed | Not run |
 | W1, W2, W3, W4, W6 | Passed | Not run | Not run |
 | W5 | Passed with local addresses in place of the real servers | Not run | Singapore chosen and measured at 4 ms. The sorted list itself was not recorded |
@@ -101,6 +103,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
 | W30 | Passed with version 0.10.0 | Passed with version 0.10.0 | Not run |
 | W31 | Windows only | Passed with version 0.10.0 and made-up usage | Not run |
+| W32 | Passed with version 0.11.0 | Passed with version 0.11.0 | Not run |
 | W27 to W29 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |

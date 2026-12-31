@@ -109,6 +109,10 @@ While the game is open, a message tells you about:
 
 There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.
 
+## Something not working?
+
+Click "Something not working?" at the bottom right, then "Copy", and send the text to the person who helps you. It holds the version, your system, what netlane measures, your graphics card, what netlane changed, and what went wrong since you opened it. Network addresses and the name of your user folder are left out. Read it before you send it: names of games and programs are in it. netlane sends nothing by itself. On the command line, `netlane report` prints it without the live values.
+
 ## VPN
 
 Live says when the way to the game leads through a VPN, such as Cloudflare WARP, and names it. A VPN that is open but does not carry this traffic is not mentioned.

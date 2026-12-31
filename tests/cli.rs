@@ -104,6 +104,33 @@ fn c3_broken_game_list_names_the_file() {
 }
 
 #[test]
+fn c9_report_names_no_user_and_no_address() {
+    let user = User::new("c9");
+    let report = user.succeeds(&["report"]);
+    assert!(report.starts_with(concat!("netlane ", env!("CARGO_PKG_VERSION"))));
+    for part in ["System: ", "Game: ", "Graphics card: ", "Last games: none"] {
+        assert!(report.contains(part), "{part} is missing in {report}");
+    }
+
+    // The error names the file, which is in a folder with the name of the user.
+    let dir = user.home.join("netlane");
+    fs::create_dir_all(&dir).unwrap();
+    fs::create_dir_all(dir.join("sessions.jsonl")).unwrap();
+    let output = Command::new(env!("CARGO_BIN_EXE_netlane"))
+        .arg("report")
+        .env("XDG_CONFIG_HOME", &user.home)
+        .env("APPDATA", &user.home)
+        .env("HOME", &user.home)
+        .env("USERPROFILE", &user.home)
+        .stdin(Stdio::null())
+        .output()
+        .unwrap();
+    let report = String::from_utf8(output.stdout).unwrap();
+    assert!(report.contains("(your folder)"), "{report}");
+    assert!(!report.contains(user.home.to_str().unwrap()), "{report}");
+}
+
+#[test]
 fn c4_test_gives_a_verdict() {
     let user = User::new("c4");
     let report = user.succeeds(&["diagnose", "--target", "127.0.0.1", "--seconds", "5"]);

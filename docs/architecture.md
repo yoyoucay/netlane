@@ -16,6 +16,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/load.rs` | Fills the line with transfers for the busy-line test |
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
+| `src/report.rs` | Text for someone who helps the player, and the problems since the start |
 | `src/vpn.rs` | Notices when the way to a server leads through a VPN |
 | `src/follow.rs` | Decides when to move on to another game |
 | `src/alerts.rs` | Decides when to tell the player about lag or heat |
@@ -88,6 +89,7 @@ While the GPU page is closed, `gpu::Monitor` reads the card every 10 s and close
 
 ## Window
 
+- An error that a page shows also goes to `report::remember`, or it is missing in the text under "Something not working?". Private details are removed from the finished text, not from each part.
 - `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
 - `gpu::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The advice above the list is `gpu::advice`.

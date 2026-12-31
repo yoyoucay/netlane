@@ -6,7 +6,7 @@ use netlane::{
     verdict::Quality,
 };
 
-use crate::{column, theme, widgets};
+use crate::{column, remembered, theme, widgets};
 
 #[derive(Default)]
 pub struct History {
@@ -18,7 +18,7 @@ pub struct History {
 
 impl History {
     pub fn add(&mut self, session: &Session) {
-        self.problem = session::save(session).err().map(|e| e.to_string());
+        self.problem = session::save(session).err().map(remembered);
         self.sessions = None;
     }
 
@@ -26,7 +26,7 @@ impl History {
         column(ui, |ui| {
             let sessions = self
                 .sessions
-                .get_or_insert_with(|| session::load().map_err(|e| e.to_string()));
+                .get_or_insert_with(|| session::load().map_err(remembered));
             match sessions {
                 Err(error) => {
                     theme::heading(ui, "Your history cannot be read", theme::HEADLINE);

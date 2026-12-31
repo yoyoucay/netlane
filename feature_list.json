@@ -218,8 +218,8 @@
     {
       "id": "problem-report",
       "title": "One button that collects version, settings and errors as text",
-      "status": "todo",
-      "evidence": ""
+      "status": "in_progress",
+      "evidence": "C9, W32 on Linux and Wine, tests in src/report.rs. Not yet run on real Windows."
     }
   ]
 }

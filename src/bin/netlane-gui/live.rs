@@ -6,6 +6,7 @@ use netlane::{
     analysis::{Analyzer, Probe, Segment, Spike, Tick, ms, times},
     monitor::{Event, spike_size},
     path::NetPath,
+    report::{self, Connection},
     target::Target,
     verdict::Quality,
 };
@@ -38,6 +39,7 @@ pub struct Live {
 
 impl Live {
     pub fn stop_with(&mut self, error: String) {
+        report::remember(&error);
         self.notice = Some(error);
     }
 
@@ -69,8 +71,8 @@ impl Live {
                 }
                 return spike;
             }
-            Event::Notice(text) => self.notice = Some(text),
-            Event::Fatal(error) => self.notice = Some(error.to_string()),
+            Event::Notice(text) => self.stop_with(text),
+            Event::Fatal(error) => self.stop_with(error.to_string()),
         }
         None
     }
@@ -91,6 +93,16 @@ impl Live {
             problem: self.notice.clone(),
             ..Facts::default()
         }
+    }
+
+    /// The same for someone who helps the player.
+    pub fn connection(&self) -> Option<Connection<'_>> {
+        self.server.as_ref().map(|(target, path)| Connection {
+            target,
+            path,
+            analyzer: &self.analyzer,
+            lagged: self.totals,
+        })
     }
 
     /// Says at a glance how it goes.

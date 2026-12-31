@@ -6,6 +6,7 @@ mod chart;
 mod elevated;
 mod fix;
 mod gpu;
+mod help;
 mod history;
 mod icons;
 mod live;
@@ -81,6 +82,12 @@ fn show_fatal(message: &str) {
 #[cfg(not(windows))]
 fn show_fatal(message: &str) {
     eprintln!("error: {message}");
+}
+
+/// The text of an error that is shown on a page, kept for whoever helps the player.
+fn remembered(error: netlane::error::Error) -> String {
+    netlane::report::remember(&error);
+    error.to_string()
 }
 
 /// Keeps text lines readable on wide windows.

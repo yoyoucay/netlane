@@ -13,7 +13,7 @@ use crate::{
     background::Background,
     column,
     elevated::Job,
-    theme, widgets,
+    remembered, theme, widgets,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -99,7 +99,7 @@ impl Fix {
     pub fn new(form: Form) -> Self {
         Self {
             form,
-            applied: tune::applied(Area::Network).map_err(|e| e.to_string()),
+            applied: tune::applied(Area::Network).map_err(remembered),
             plan: None,
             job: Job::default(),
             outcome: None,
@@ -123,6 +123,16 @@ impl Fix {
         self.game_mode.as_ref().map(GameMode::status)
     }
 
+    pub fn game_mode_in_words(&self) -> String {
+        match self.status() {
+            None => "off".into(),
+            Some(Status::WaitingForGame) => "waits for the game".into(),
+            Some(Status::Active) => "active".into(),
+            Some(Status::NoWifi) => "not needed, no Wi-Fi".into(),
+            Some(Status::Failed(error)) => format!("failed: {error}"),
+        }
+    }
+
     pub fn game_changed(&mut self) {
         self.plan = None;
         self.mode = None;
@@ -134,7 +144,7 @@ impl Fix {
             return;
         };
         self.plan = None;
-        self.applied = tune::applied(Area::Network).map_err(|e| e.to_string());
+        self.applied = tune::applied(Area::Network).map_err(remembered);
         if result.is_ok() {
             let active = self
                 .applied
@@ -147,7 +157,7 @@ impl Fix {
             };
             widgets::toast(ctx, done);
         }
-        self.outcome = result.err().map(|e| e.to_string());
+        self.outcome = result.err().map(remembered);
     }
 
     fn run_elevated(&mut self, args: Vec<String>) {
@@ -436,7 +446,7 @@ impl Fix {
                             backup.display()
                         )),
                         Ok(None) => None,
-                        Err(error) => Some(error.to_string()),
+                        Err(error) => Some(remembered(error)),
                     };
                     self.mode = None;
                 }

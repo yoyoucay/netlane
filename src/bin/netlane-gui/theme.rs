@@ -195,6 +195,10 @@ pub fn primary(text: &str) -> egui::Button<'_> {
     .fill(TEXT)
 }
 
+pub fn small(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    ui.label(egui::RichText::new(text).small().color(MUTED))
+}
+
 pub fn muted(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
     ui.add(egui::Label::new(egui::RichText::new(text).color(MUTED)).wrap())
 }

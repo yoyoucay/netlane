@@ -21,7 +21,7 @@ use netlane::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{theme, widgets};
+use crate::{remembered, theme, widgets};
 
 const LOOK_FOR_GAME: Duration = Duration::from_secs(5);
 
@@ -104,8 +104,23 @@ impl Background {
             start_hidden,
             autostart: sys::starts_with_system(),
             // Without this repair, only the next sign-in would show that something is wrong.
-            autostart_problem: sys::repair_autostart().err().map(|e| e.to_string()),
+            autostart_problem: sys::repair_autostart().err().map(remembered),
         }
+    }
+
+    /// For the text that helps to find a problem.
+    pub fn settings(&self) -> Vec<(&'static str, String)> {
+        let icon = self.tray.as_ref().is_some_and(Tray::is_shown);
+        [
+            ("Icon beside the clock", icon),
+            ("Messages", self.form.alerts),
+            ("Sound", self.form.sound),
+            ("Message after a game", self.form.summary),
+            ("Keep running", self.form.keep_running),
+            ("Start with Windows", self.autostart),
+        ]
+        .map(|(name, on)| (name, if on { "on" } else { "off" }.to_owned()))
+        .into()
     }
 
     pub fn hidden(&self) -> bool {
@@ -287,7 +302,7 @@ impl Background {
         ui.add_space(6.0);
         if widgets::switch(ui, &mut self.autostart, "Start with Windows").changed() {
             let result = sys::start_with_system(self.autostart);
-            self.autostart_problem = result.err().map(|e| e.to_string());
+            self.autostart_problem = result.err().map(remembered);
             self.autostart = sys::starts_with_system();
         }
         theme::muted(

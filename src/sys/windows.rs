@@ -13,6 +13,8 @@ use std::{
     time::Duration,
 };
 
+use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
+use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
 use windows_sys::Win32::{
     Foundation::{
         CloseHandle, ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
@@ -374,6 +376,23 @@ pub fn tcp_endpoints(pids: &[u32]) -> Result<Vec<SocketAddrV4>> {
 }
 
 pub fn init() {}
+
+/// Windows 11 still calls itself version 10, only the build tells them apart.
+pub fn os_name() -> String {
+    const FIRST_WINDOWS_11: u32 = 22_000;
+    // SAFETY: OSVERSIONINFOW is plain data for which zero is valid.
+    let mut info: OSVERSIONINFOW = unsafe { zeroed() };
+    info.dwOSVersionInfoSize = size_of::<OSVERSIONINFOW>() as u32;
+    // SAFETY: `info` is a live local and says how large it is.
+    if unsafe { RtlGetVersion(&raw mut info) } != 0 {
+        return "Windows, version unknown".into();
+    }
+    let name = match info.dwMajorVersion {
+        10 if info.dwBuildNumber >= FIRST_WINDOWS_11 => 11,
+        major => major,
+    };
+    format!("Windows {name}, build {}", info.dwBuildNumber)
+}
 
 pub fn message_box(title: &str, text: &str) {
     // SAFETY: both strings are NUL-terminated and outlive the call.

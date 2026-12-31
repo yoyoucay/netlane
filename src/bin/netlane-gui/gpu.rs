@@ -3,14 +3,14 @@ use std::time::{Duration, Instant};
 use eframe::egui::{self, Align, Color32, Layout, Margin, RichText};
 use netlane::{
     gpu::{self, App, Detail, Kind, Monitor, PowerLimit, Reading, Snapshot},
-    sys,
+    report, sys,
     tune::{self, Area, Change},
 };
 
 use crate::{
     column,
     elevated::Job,
-    theme,
+    remembered, theme,
     widgets::{self, Step},
 };
 
@@ -77,7 +77,7 @@ impl Gpu {
                 };
                 widgets::toast(ctx, done);
             }
-            self.problem = result.err().map(|e| e.to_string());
+            self.problem = result.err().map(remembered);
             // A new one sees the change at once.
             self.monitor = None;
             self.wanted = None;
@@ -114,6 +114,7 @@ impl Gpu {
         theme::heading(ui, "What uses your graphics card", theme::HEADLINE);
         let apps = match apps {
             Err(error) => {
+                report::remember(&error);
                 ui.label("Windows cannot show this on your PC.");
                 theme::muted(ui, error);
                 return;
@@ -221,6 +222,7 @@ impl Gpu {
                             });
                         }
                         Err(error) => {
+                            report::remember(&error);
                             widgets::toast(
                                 ui.ctx(),
                                 format!("{name} could not be closed: {error}"),
@@ -337,7 +339,7 @@ impl Gpu {
 }
 
 fn applied() -> std::result::Result<Vec<Change>, String> {
-    tune::applied(Area::Gpu).map_err(|e| e.to_string())
+    tune::applied(Area::Gpu).map_err(remembered)
 }
 
 /// Returns what is known about the power limit, or `None` without a card.

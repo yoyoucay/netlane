@@ -14,6 +14,7 @@ pub mod monitor;
 pub mod netmode;
 pub mod path;
 pub mod profile;
+pub mod report;
 pub mod servers;
 pub mod session;
 pub mod sys;
