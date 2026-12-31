@@ -6,6 +6,7 @@ pub mod cli;
 pub mod diagnose;
 mod discover;
 pub mod error;
+pub mod gpu;
 mod load;
 pub mod monitor;
 pub mod netmode;

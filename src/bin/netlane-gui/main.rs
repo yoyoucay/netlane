@@ -2,7 +2,9 @@
 
 mod app;
 mod chart;
+mod elevated;
 mod fix;
+mod gpu;
 mod icons;
 mod live;
 mod route;

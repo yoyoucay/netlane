@@ -17,6 +17,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
+| `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
 | `src/netmode.rs` | Reads and writes the network mode in a game's config file |
 | `src/sys/` | System calls, one file per operating system |
@@ -58,7 +59,8 @@ The limits for findings are constants at the top of `src/verdict.rs`.
 ## Tuning and undo
 
 - `tune::plan` returns a list of `Change`s without touching anything.
-- `tune::apply` writes the list to the journal `applied.json`, then makes the changes. If one fails, all are reverted. An interrupted run can be undone from the journal.
+- Network and graphics card are separate `Area`s with a journal each, `applied.json` and `gpu.json`.
+- `tune::apply` writes the list to the journal, then makes the changes. If one fails, all are reverted. An interrupted run can be undone from the journal.
 - `tune::restore` reverts in reverse order and deletes the journal.
 - The window has no administrator rights. It starts itself elevated with command line arguments for these steps, and reads a failure from `last-error.txt`.
 
@@ -67,6 +69,14 @@ On Windows, programs without administrator rights can write to ProgramData. A pl
 ## Game mode
 
 `GameMode` runs one thread that checks every 5 s whether the game is open. While it is, `sys::QuietWifi` holds a session with the Windows WLAN service in which background scans are off and streaming mode is on. Windows keeps both per session: other programs are not affected, and a crash of netlane ends them. That is why this needs no journal. A reconnect of the Wi-Fi resets both, so every check sets them again.
+
+## Graphics card
+
+`src/sys/radeon.rs` uses ADLX, the interface that comes with AMD's driver. ADLX objects are tables of functions, and the file lists the positions it needs from AMD's headers. It starts ADLX as version 1.0, so that older drivers accept it too.
+
+`gpu::Monitor` reads the card once a second on its own thread, only while the GPU page is open. The power limit is a `tune::Change`, so it goes through the elevated copy and the journal. The driver's range is checked when planning and again when setting, because the journal could have been changed.
+
+`tests/fake_adlx.c` is a stand-in for the driver, built against AMD's headers. It is how this code is tested without a card.
 
 ## How to extend
 

@@ -19,6 +19,8 @@ The pages:
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
 - Optimize: game mode, upload limits, Path of Exile 2 network mode, one-click undo.
 
+- GPU: temperature, power and fan of an AMD Radeon card, and a lower power limit with one-click undo. Windows only.
+
 What Optimize does, and when it helps:
 
 | Setting | Helps when | Needs |
@@ -35,6 +37,8 @@ The same engine as a command line, for scripts and servers:
 netlane                                   live monitor in the terminal
 netlane diagnose                          30 s test with verdict; run it while in a zone
 netlane --game cs2 servers                nearest server locations of a game
+netlane gpu                               temperature and power of the graphics card
+netlane gpu --limit -6 --apply            lower its power limit by 6%
 netlane diagnose --load                   also tests lag while the line is busy
 ```
 
@@ -112,6 +116,18 @@ Addresses change over time, those of Epic most often. If many show "no answer", 
 
 `netlane netmode [auto|lockstep|predictive]` shows or sets `networking_type` in the PoE2 config. Close the game first. The first original is kept as `*.netlane.bak`. GGG does not document this setting for PoE2, and player reports on its effect are mixed.
 
+## Graphics card
+
+Needs an AMD Radeon card with AMD's driver on Windows. NVIDIA and Intel are not supported yet.
+
+- The power limit can only go down, within the range the driver allows for the card. That range is often small, for example 10%. A frame limit in the game usually cools more.
+- Fans, voltage and clock speeds are never touched.
+- `netlane restore --only gpu` undoes it. Plain `netlane restore` undoes network tuning too.
+- The driver can go back to normal by itself, for example after a restart or an update. The GPU page says so.
+- If AMD Software tunes the card automatically, the limit is refused. Set tuning to default or custom there first.
+
+The word next to the temperature describes the hottest point of the chip: cool below 80 °C, warm below 95 °C, hot from there. Cards slow themselves down somewhere around 100 to 110 °C.
+
 ## Configuration
 
 | Variable | Meaning |
@@ -119,7 +135,7 @@ Addresses change over time, those of Epic most often. If many show "no answer", 
 | `NETLANE_PROFILES` | Same as `--profiles`. Also used by the window |
 | `NETLANE_LOAD_URL` | Speed test server for the window. Default `https://speed.cloudflare.com` |
 
-State file: `%ProgramData%\netlane\applied.json` or `/var/lib/netlane/applied.json`.
+State files: `applied.json` and `gpu.json` in `%ProgramData%\netlane` or `/var/lib/netlane`.
 
 Exit codes: 0 success, 1 runtime failure, 2 invalid input, 3 not elevated.
 

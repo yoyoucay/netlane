@@ -1,22 +1,18 @@
-use std::{
-    sync::mpsc::{self, Receiver, TryRecvError},
-    thread,
-};
-
 use eframe::egui;
 use netlane::{
     boost::{GameMode, Status},
     error::{Error, Result},
     netmode::{self, Setting},
     profile::Profile,
-    sys,
-    tune::{self, Change, Options},
+    tune::{self, Area, Change, Options},
 };
 use serde::{Deserialize, Serialize};
 
 use crate::{
     app::{Programs, program_picker},
-    column, theme,
+    column,
+    elevated::Job,
+    theme,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -89,7 +85,7 @@ pub struct Fix {
     pub form: Form,
     applied: std::result::Result<Vec<Change>, String>,
     plan: Option<Plan>,
-    job: Option<Receiver<Result<()>>>,
+    job: Job,
     outcome: Option<String>,
     mode: Option<std::result::Result<Setting, String>>,
     mode_outcome: Option<String>,
@@ -101,9 +97,9 @@ impl Fix {
     pub fn new(form: Form) -> Self {
         Self {
             form,
-            applied: tune::applied().map_err(|e| e.to_string()),
+            applied: tune::applied(Area::Network).map_err(|e| e.to_string()),
             plan: None,
-            job: None,
+            job: Job::default(),
             outcome: None,
             mode: None,
             mode_outcome: None,
@@ -132,28 +128,17 @@ impl Fix {
     }
 
     pub fn poll(&mut self) {
-        let Some(job) = &self.job else { return };
-        let result = match job.try_recv() {
-            Err(TryRecvError::Empty) => return,
-            Ok(result) => result,
-            Err(TryRecvError::Disconnected) => {
-                Err(Error::Elevated("the step stopped early".into()))
-            }
+        let Some(result) = self.job.poll() else {
+            return;
         };
-        self.job = None;
         self.plan = None;
-        self.applied = tune::applied().map_err(|e| e.to_string());
+        self.applied = tune::applied(Area::Network).map_err(|e| e.to_string());
         self.outcome = result.err().map(|e| e.to_string());
     }
 
     fn run_elevated(&mut self, args: Vec<String>) {
-        let (sender, receiver) = mpsc::channel();
-        thread::spawn(move || {
-            // Nobody is listening if the window closed meanwhile; the change itself still counts.
-            let _ = sender.send(sys::run_elevated(&args));
-        });
         self.outcome = None;
-        self.job = Some(receiver);
+        self.job.start(args);
     }
 
     pub fn show(
@@ -276,7 +261,7 @@ impl Fix {
             });
         }
         ui.add_space(12.0);
-        let mut ready = self.job.is_none();
+        let mut ready = !self.job.running();
         match self.plan.as_ref().map(|p| &p.result) {
             Some(Ok(lines)) => {
                 theme::heading(ui, "What will change", theme::SECTION);
@@ -291,7 +276,7 @@ impl Fix {
             None => {}
         }
         ui.add_space(6.0);
-        let label = if self.job.is_some() {
+        let label = if self.job.running() {
             "Applying"
         } else {
             "Apply changes"
@@ -374,16 +359,16 @@ impl Fix {
             ui.label("Restart Windows once so all of it takes effect.");
         }
         ui.add_space(6.0);
-        let label = if self.job.is_some() {
+        let label = if self.job.running() {
             "Undoing"
         } else {
             "Undo changes"
         };
         if ui
-            .add_enabled(self.job.is_none(), theme::primary(label))
+            .add_enabled(!self.job.running(), theme::primary(label))
             .clicked()
         {
-            self.run_elevated(vec!["restore".into()]);
+            self.run_elevated(vec!["restore".into(), "--only=network".into()]);
         }
     }
 

@@ -16,6 +16,19 @@ Code: `tests/cli.rs`.
 | C6 | Change the network mode of a game | Only that value changes, the original is kept, unknown values are refused |
 | C7 | Show the tuning plan on Windows | Names each change, changes nothing, refuses to limit the game itself |
 
+## Graphics card without a card
+
+`tests/fake_adlx.c` stands in for the Radeon driver under Wine. Its header says how to build it. Run `netlane gpu`, `gpu --limit`, `gpu --limit --apply` and `restore` for each value of `FAKE_ADLX`:
+
+| Id | Case | Expected |
+|---|---|---|
+| G1 | No driver, `nocard` | "no AMD graphics card" and no change |
+| G2 | Normal | All values. The limit is applied, survives `restore --only network`, and is undone by `restore` |
+| G3 | `integrated`, `locked` | Missing sensors are "not known". The limit cannot be changed |
+| G4 | A limit above 0%, below the range, or the present one | Refused with exit code 2 |
+| G5 | `auto`, `ignore`, `fail` | Says why. Nothing stays applied |
+| G6 | The card went back to normal by itself, then `restore` | Works |
+
 ## Window
 
 | Id | Scenario | Steps | Expected |
@@ -33,8 +46,11 @@ Code: `tests/cli.rs`.
 | W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Tuning is active" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
 | W12 | Refuse the administrator question | "Apply changes", then "No" | "Not applied. Your settings are as they were." |
 | W13 | Return from a watched server | After W5, "Back to automatic" | The address is gone. Live follows the game again |
+| W14 | Temperature and power | GPU | Name, temperatures, power and fan of the card, changing once a second |
+| W15 | Lower the power limit and undo it | GPU, choose a value, "Apply limit", allow it, then "Undo limit" | The limit is shown as active, power falls under load, then the slider returns and the limit is as before |
+| W16 | Card refuses the limit | W15 with automatic tuning on in AMD Software | Says to change that first. Nothing stays applied |
 
-W9 to W12 need Windows. W11 changes the machine until it is undone.
+W9 to W12 and W14 to W16 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -52,6 +68,9 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W10 | Windows only | Passed | Not run |
 | W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Tuning is active" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
 | W12 | Windows only | Not possible, Wine has no administrator question | Not run |
+| G1 to G6 | Windows only | Passed with version 0.4.0 | Not run, W14 to W16 instead |
+| W14 | Windows only | Passed with the stand-in | Not run |
+| W15, W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.

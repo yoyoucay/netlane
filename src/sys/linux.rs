@@ -13,6 +13,7 @@ use std::{
 use super::{Process, Program, Reply, in_game_folder};
 use crate::{
     error::{Error, Result},
+    gpu::Reading,
     profile::NetMode,
 };
 
@@ -334,6 +335,19 @@ fn program_name(process: &Path) -> Option<String> {
     let first = first_argument(process)?;
     let name = first.rsplit(['/', '\\']).next()?;
     (!name.is_empty()).then(|| name.to_owned())
+}
+
+/// Graphics cards are supported on Windows only.
+pub struct Gpu;
+
+impl Gpu {
+    pub fn open() -> Result<Option<Self>> {
+        Ok(None)
+    }
+
+    pub fn read(&self) -> Result<Reading> {
+        Err(Error::NoGpu)
+    }
 }
 
 /// Linux has no per-program switch for Wi-Fi scans, so there is never one to open.

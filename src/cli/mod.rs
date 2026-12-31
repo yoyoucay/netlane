@@ -8,12 +8,12 @@ use clap::{Args, Parser, Subcommand};
 use crate::{
     analysis::ms,
     diagnose,
-    error::Result,
-    monitor, netmode,
+    error::{Error, Result},
+    gpu, monitor, netmode,
     profile::{self, Profile},
     servers, sys,
     target::Target,
-    tune,
+    tune::{self, Area},
 };
 
 const DEFAULT_GAME: &str = "poe2";
@@ -76,8 +76,21 @@ enum Action {
         #[arg(long)]
         apply: bool,
     },
-    /// Undo everything `tune --apply` changed
-    Restore,
+    /// Show temperature and power of the graphics card, or lower its power limit
+    Gpu {
+        /// Percent below normal, e.g. -6. 0 is normal
+        #[arg(long, value_name = "PERCENT", allow_negative_numbers = true)]
+        limit: Option<i32>,
+        /// Make the change. Needs administrator rights
+        #[arg(long, requires = "limit")]
+        apply: bool,
+    },
+    /// Undo everything that `--apply` changed
+    Restore {
+        /// Undo only this part
+        #[arg(long)]
+        only: Option<Area>,
+    },
     /// Show or set the game's own network mode in its config file
     Netmode {
         value: Option<String>,
@@ -181,6 +194,28 @@ pub fn main() -> ExitCode {
     code
 }
 
+fn show_gpu(card: &gpu::Reading) -> Result<()> {
+    let show = |value: Option<f64>, unit: &str| {
+        value.map_or_else(|| "not known".into(), |v| format!("{v:.0} {unit}"))
+    };
+    println!("{}", card.name);
+    println!("  Hottest point  {}", show(card.hotspot, "C"));
+    println!("  Chip           {}", show(card.temperature, "C"));
+    println!("  Power          {}", show(card.watts, "W"));
+    println!(
+        "  Fan            {}",
+        show(card.fan_rpm.map(f64::from), "rpm")
+    );
+    match card.limit {
+        Some(limit) => println!(
+            "  Power limit    {}% (this card allows {}% to 0%)",
+            limit.percent, limit.lowest
+        ),
+        None => println!("  Power limit    cannot be changed on this card"),
+    }
+    Ok(())
+}
+
 fn run(cli: Cli) -> Result<()> {
     match cli
         .command
@@ -249,15 +284,36 @@ fn run(cli: Cli) -> Result<()> {
                 println!("\nNothing changed yet. Repeat with --apply to use it.");
                 return Ok(());
             }
-            tune::apply(&plan)?;
+            tune::apply(Area::Network, &plan)?;
             println!("\nApplied. Undo with `netlane restore`.");
             if tune::needs_restart(&plan) {
                 println!("Restart Windows for the registry changes to take effect.");
             }
             Ok(())
         }
-        Action::Restore => {
-            let reverted = tune::restore()?;
+        Action::Gpu { limit, apply } => {
+            let Some(percent) = limit else {
+                return show_gpu(&gpu::read()?.ok_or(Error::NoGpu)?);
+            };
+            let plan = tune::plan_gpu(percent)?;
+            for change in &plan {
+                println!("{}", change.describe());
+            }
+            if !apply {
+                println!("\nNothing changed yet. Repeat with --apply to use it.");
+                return Ok(());
+            }
+            tune::apply(Area::Gpu, &plan)?;
+            println!("\nApplied. Undo with `netlane restore --only gpu`.");
+            Ok(())
+        }
+        Action::Restore { only } => {
+            let mut reverted = Vec::new();
+            for area in Area::ALL {
+                if only.is_none_or(|only| only == area) {
+                    reverted.extend(tune::restore(area)?);
+                }
+            }
             if reverted.is_empty() {
                 println!("Nothing to restore.");
             }

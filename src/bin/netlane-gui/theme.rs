@@ -4,7 +4,7 @@ use eframe::egui::{
     self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Pos2, Shape,
     Stroke, TextStyle, Vec2, Visuals,
 };
-use netlane::{analysis::Segment, verdict::Quality};
+use netlane::{analysis::Segment, gpu::Heat, verdict::Quality};
 
 pub const BACKGROUND: Color32 = Color32::from_rgb(0x12, 0x21, 0x2a);
 pub const SURFACE: Color32 = Color32::from_rgb(0x18, 0x2a, 0x33);
@@ -36,6 +36,14 @@ pub fn quality(quality: Quality) -> Color32 {
         Quality::Slow => Color32::from_rgb(0xf0, 0xcf, 0x5a),
         Quality::Bad => Color32::from_rgb(0xff, 0x7a, 0x66),
     }
+}
+
+pub fn heat(heat: Heat) -> Color32 {
+    quality(match heat {
+        Heat::Cool => Quality::Good,
+        Heat::Warm => Quality::Slow,
+        Heat::Hot => Quality::Bad,
+    })
 }
 
 pub fn name(segment: Segment) -> &'static str {
