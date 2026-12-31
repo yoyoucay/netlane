@@ -164,6 +164,7 @@ Rust 1.92+. On Windows, install the MSVC C++ build tools. Without the window: `c
 
 `./init.sh` runs every check: format, lint and tests. On Windows, use Git Bash.
 
+- `docs/roadmap.md`: what is planned, in order, and what is not
 - `docs/testing.md`: end-to-end scenarios and their latest results
 - `docs/architecture.md`: how measuring, verdicts and undo work, and how to add a game or option
 - `AGENTS.md`: work routine, commit rules and code rules, for people and AI agents

@@ -100,6 +100,120 @@
       "title": "Follow the game's own server after a restart of netlane",
       "status": "done",
       "evidence": "W18 on Linux and on real Windows with Path of Exile 2, test in src/bin/netlane-gui/app.rs."
+    },
+    {
+      "id": "tray-alerts",
+      "title": "Keep running in the tray, and tell the player about lag and heat",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "session-report",
+      "title": "Summary after the game closes",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "vpn-notice",
+      "title": "Say when a VPN such as Cloudflare WARP is connected",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "fps-limit",
+      "title": "Frame limit for Radeon cards, with undo",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "plain-words",
+      "title": "Replace the last technical words in the window: \"last hop that answers\", \"jitter\", \"DSCP\"",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "licence",
+      "title": "Choose a licence",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "release",
+      "title": "Publish the zip on GitHub",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "installer",
+      "title": "Installer with \"Start with Windows\"",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "signing",
+      "title": "Sign the programs",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "update-notice",
+      "title": "Say when a newer version exists",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "languages",
+      "title": "Window in other languages",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "try-games",
+      "title": "Try the listed games for real: Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock, Fortnite",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "more-servers",
+      "title": "More server lists",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "fresh-servers",
+      "title": "Newer server addresses without a new version",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "other-gpus",
+      "title": "Temperature on NVIDIA and Intel cards, power limit on NVIDIA",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "ipv6",
+      "title": "Measure over IPv6",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "windows-checks",
+      "title": "Automatic checks on real Windows",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "open-scenarios",
+      "title": "The scenarios that never ran on real Windows, see `docs/testing.md`",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "problem-report",
+      "title": "One button that collects version, settings and errors as text",
+      "status": "todo",
+      "evidence": ""
     }
   ]
 }

@@ -19,10 +19,9 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
-- `gpu-limit` and `gpu-programs` in `feature_list.json`: finish W15 and W17 on real Windows.
-- Run the scenarios in `docs/testing.md` on real Windows with a game open and note the results.
-- Create a release on GitHub with the zip from `tools/package-windows.sh`.
-- Choose a licence, and sign the programs before giving them to many people.
+- Pull request for 0.4.2 into `master`. The owner wants to do this later.
+- Then `tray-alerts`, the first entry of `docs/roadmap.md`. That file has everything planned, in order.
+- `gpu-limit`, `gpu-programs` and `game-mode` in `feature_list.json` still need a run on real Windows, see `docs/testing.md`.
 
 ## Known limits
 

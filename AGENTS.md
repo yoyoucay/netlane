@@ -6,7 +6,7 @@ netlane finds where game lag comes from and applies reversible network tuning. R
 
 1. Read `progress.md`, then `git log --oneline -10`.
 2. Run `./init.sh`. If it fails before you changed anything, fix that first, in its own commit.
-3. Take one task: the one you were given, or one `todo` from `feature_list.json`.
+3. Take one task: the one you were given, or the first `todo` in `docs/roadmap.md` that this machine can verify.
 4. Change only what that task needs. Write other finds under "Next" in `progress.md`.
 5. Run `./init.sh` and the scenarios in `docs/testing.md` that the change touches. Update their results there. For changes to the window, also open it and look: `cargo run --bin netlane-gui`.
 6. Commit as described below.
