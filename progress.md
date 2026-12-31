@@ -10,7 +10,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Not verified
 
-- The GPU page on a real card (W14 to W17). It was only run with stand-ins for the driver and the counters.
+- Undoing the power limit on a real card, and closing a program from the GPU page. Reading the card and the programs works on the owner's Radeon RX 7600 XT, which allows -6% at most.
 - Whether the addresses in `profiles/servers.toml` answer pings, except Singapore in the Path of Exile list.
 - Any real game: detection, server list and program names in `profiles/builtin.toml`.
 - That Path of Exile 2 plays from the same places as the speed test hosts of Path of Exile.
@@ -19,7 +19,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
-- `gpu-limit` and `gpu-programs` in `feature_list.json`: the owner has a Radeon RX 7600 XT.
+- `gpu-limit` and `gpu-programs` in `feature_list.json`: finish W15 and W17 on real Windows.
 - Run the scenarios in `docs/testing.md` on real Windows with a game open and note the results.
 - Create a release on GitHub with the zip from `tools/package-windows.sh`.
 - Choose a licence, and sign the programs before giving them to many people.

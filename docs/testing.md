@@ -72,10 +72,10 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W12 | Windows only | Not possible, Wine has no administrator question | Not run |
 | G1 to G7 | Windows only | Passed with version 0.4.0 | Not run, W14 to W17 instead |
 | W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
-| W14 | Windows only | Passed with the stand-in | Not run |
-| W15 | Windows only | Passed with the stand-in | Not run |
+| W14 | Windows only | Passed with the stand-in | All values read on a Radeon RX 7600 XT with driver 32.0.31041.1004, through `netlane gpu`. Not compared with AMD Software |
+| W15 | Windows only | Passed with the stand-in | The card reports a range down to -6% and was at -6%. Who set it and undoing it were not recorded |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
-| W17 | Windows only | Passed with stand-in counters and programs | Not run |
+| W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 

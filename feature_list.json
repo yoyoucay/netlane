@@ -87,13 +87,13 @@
       "id": "gpu-limit",
       "title": "Show the temperature of Radeon cards and lower their power limit",
       "status": "in_progress",
-      "evidence": "G1 to G6, W14 to W16 under Wine with tests/fake_adlx.c. Not yet run on a real card."
+      "evidence": "G1 to G6, W14 to W16 under Wine with tests/fake_adlx.c. Values and range read on a real Radeon RX 7600 XT. Undo not yet confirmed there."
     },
     {
       "id": "gpu-programs",
       "title": "List the programs that use the graphics card and close them on request",
       "status": "in_progress",
-      "evidence": "G7 and W17 under Wine with tests/fake_pdh.c, tests in src/gpu.rs. Not yet compared with Task Manager on real Windows."
+      "evidence": "G7 and W17 under Wine with tests/fake_pdh.c, tests in src/gpu.rs. Programs listed on real Windows. Closing not yet run there."
     }
   ]
 }
