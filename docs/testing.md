@@ -16,6 +16,7 @@ Code: `tests/cli.rs`.
 | C6 | Change the network mode of a game | Only that value changes, the original is kept, unknown values are refused |
 | C8 | Show the history, with a damaged line in the file | The other games are shown in words |
 | C9 | Print the text for a helper, once with a history that cannot be read | Version, system, game and card are in it. The error is too, without the name of the user folder |
+| C10 | List what programs take | The whole PC, a sentence of advice, and a line per program |
 | C7 | Show the tuning plan on Windows | Names each change, changes nothing, refuses to limit the game itself |
 
 ## Graphics card without a card
@@ -51,7 +52,7 @@ Code: `tests/cli.rs`.
 | W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Your game comes first" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
 | W12 | Refuse the administrator question | "Apply changes", then "No" | "Not applied. Your settings are as they were." |
 | W13 | Return from a watched server | After W5, "Back to automatic" | The address is gone. Live follows the game again |
-| W14 | Temperature and power | GPU, with a card of each brand | Name, temperature, power and fan, as far as the driver tells them, and the same temperature as in Task Manager |
+| W14 | Temperature and power | PC, with a card of each brand | Name, temperature, power and fan, as far as the driver tells them, and the same temperature as in Task Manager |
 | W15 | Lower the power limit and undo it | GPU, choose a value, "Use less power", allow it, then "Back to normal power" | The limit is shown as active, power falls under load, then the slider returns and the limit is as before |
 | W16 | Card refuses the limit | W15 with automatic tuning on in AMD Software | Says to change that first. Nothing stays applied |
 | W17 | Programs that use the card | GPU, with a game and a browser playing a video open. "Close", then "Close all its windows" for the browser | Numbers close to those in Task Manager. No button for the game. Only the browser closes |
@@ -68,12 +69,15 @@ Code: `tests/cli.rs`.
 | W28 | Update | Run a newer setup while netlane is running | netlane closes by itself and is replaced. Games and history are still there |
 | W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
 | W30 | Welcome | Open netlane with and without a game open, and once after "Greet me when netlane starts" was switched off | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Switched off, the last page opens |
-| W31 | Close what uses the card | GPU, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
+| W31 | Close what uses the card | PC, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
 | W32 | Report a problem | Provoke an error, for example a damaged game list, then click "Something not working?" and "Copy" | The text names version, system, game, measurements, card, changes and the error. No address and no user name |
 | W33 | Update from the window | Switch off "Start with Windows", then click "Update to ..." in an older installed version, once with a damaged download | The damaged one is refused and nothing changes. The good one is installed, and netlane opens again by itself with the new version. "Start with Windows" is still off |
 | W34 | No release to see | Click "Look for updates" while the repository is private | A message says that no public release was found, and where to get the setup |
+| W35 | Free the PC | PC, with a game, a browser and others open. Tick two, one of them with unsaved work, and close them | The game is on top and cannot be ticked. One is closed, the other is reported as still open. A line says how much memory is free again. The figures match Task Manager roughly |
+| W36 | Lower the ping | Optimize, before and after a search under Servers, with a VPN and with OneDrive open | What needs attention is on top with a button to the right page, and becomes green once it is done |
+| W37 | netlane is modest | Close the window, play, and look at netlane in Task Manager | Close to 0% of the processor |
 
-W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31 and W33 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35 and W37 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -81,7 +85,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 
 | Id | Linux | Wine | Real Windows |
 |---|---|---|---|
-| C1 to C6, C8, C9 | Passed | Passed | Not run |
+| C1 to C6, C8 to C10 | Passed | Passed | Not run |
 | C7 | Windows only | Passed | Not run |
 | W1, W2, W3, W4, W6 | Passed | Not run | Not run |
 | W5 | Passed with local addresses in place of the real servers | Not run | Singapore chosen and measured at 4 ms. The sorted list itself was not recorded |
@@ -108,6 +112,9 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W32 | Passed with version 0.11.0 | Passed with version 0.11.0 | Not run |
 | W33 | Windows only | Passed with version 0.11.0, with a local stand-in for GitHub | Not run |
 | W34 | Passed with version 0.11.0 | Not run | Not run |
+| W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | Not run |
+| W36 | Passed with version 0.12.0, without a VPN and OneDrive | Passed with version 0.12.0, the same | Not run |
+| W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | Not run |
 | W27 to W29 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
