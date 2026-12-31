@@ -4,6 +4,7 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2026-12-31 | The agent opens the pull request for 0.12.0, the owner merges it | The owner asked the agent to decide open questions. What gets into `master` stays in the owner's hands, best after a try on real Windows | Agent |
 | 2026-12-31 | Licence: Apache 2.0 with a `NOTICE` file | The owner wants that others may change netlane, but have to name them as the first creator. Apache 2.0 demands that a `NOTICE` file is passed on. MIT only protects the licence text, and GPL would also force others to publish their changes | Agent |
 | 2026-12-31 | The name is also in the window, the programs, the setup and the README | Then it is seen, and not only in a file | Agent |
 | 2026-12-31 | Repository and releases stay private | The owner's wish | Owner |
