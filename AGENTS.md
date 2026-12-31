@@ -35,6 +35,7 @@ git config --local commit.gpgsign false
 - Every system change is a `tune::Change` with a working `revert`, and is in the journal before it is applied.
 - The exception are settings that Windows drops together with the program, such as game mode. They need a guard type whose `Drop` undoes them.
 - The graphics card's power limit only goes down from normal and stays in the driver's range. Never change fans, voltage or clock speeds: a mistake there can damage the card.
+- netlane closes a program only after the player confirmed it, by asking its windows. Never end a process, and never offer it for games: some anti-cheat systems watch for that.
 - Names that reach PowerShell pass `profile::check_executable`. Journal entries pass `Change::is_ours`.
 - System calls live in `src/sys`. A function used by shared code exists in both `linux.rs` and `windows.rs`.
 - `src/cli` and `src/bin/netlane-gui` only show results. Measuring and judging belong in the engine.

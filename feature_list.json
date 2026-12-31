@@ -82,6 +82,18 @@
       "title": "Windows zip that needs no installation",
       "status": "done",
       "evidence": "Built with tools/package-windows.sh. Started and used on real Windows by the owner. Not signed."
+    },
+    {
+      "id": "gpu-limit",
+      "title": "Show the temperature of Radeon cards and lower their power limit",
+      "status": "in_progress",
+      "evidence": "G1 to G6, W14 to W16 under Wine with tests/fake_adlx.c. Not yet run on a real card."
+    },
+    {
+      "id": "gpu-programs",
+      "title": "List the programs that use the graphics card and close them on request",
+      "status": "in_progress",
+      "evidence": "G7 and W17 under Wine with tests/fake_pdh.c, tests in src/gpu.rs. Not yet compared with Task Manager on real Windows."
     }
   ]
 }

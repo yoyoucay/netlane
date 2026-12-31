@@ -1,6 +1,6 @@
 use eframe::egui::{self, RichText};
 use netlane::{
-    gpu::{Heat, Monitor, PowerLimit, Reading},
+    gpu::{self, App, Heat, Monitor, PowerLimit, Reading},
     tune::{self, Area, Change},
 };
 
@@ -13,6 +13,9 @@ pub struct Gpu {
     wanted: Option<i32>,
     job: Job,
     problem: Option<String>,
+    /// Program whose "Close" was clicked once.
+    closing: Option<String>,
+    close_note: Option<String>,
 }
 
 impl Gpu {
@@ -23,12 +26,16 @@ impl Gpu {
             wanted: None,
             job: Job::default(),
             problem: None,
+            closing: None,
+            close_note: None,
         }
     }
 
     /// Sensors are only read while somebody looks at them.
     pub fn hide(&mut self) {
         self.monitor = None;
+        self.closing = None;
+        self.close_note = None;
     }
 
     pub fn poll(&mut self) {
@@ -38,29 +45,110 @@ impl Gpu {
         }
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui) {
-        let latest = self.monitor.get_or_insert_with(Monitor::start).latest();
-        column(ui, |ui| match latest {
-            None => {
+    /// `games` are program names that must not be offered for closing.
+    pub fn show(&mut self, ui: &mut egui::Ui, games: Vec<String>) {
+        let latest = self
+            .monitor
+            .get_or_insert_with(|| Monitor::start(games))
+            .latest();
+        column(ui, |ui| {
+            let Some(snapshot) = latest else {
                 theme::heading(ui, "Reading the graphics card", theme::HEADLINE);
                 ui.spinner();
-            }
-            Some(Err(error)) => {
+                return;
+            };
+            self.show_card(ui, snapshot.card);
+            ui.add_space(26.0);
+            self.show_apps(ui, snapshot.apps);
+        });
+    }
+
+    fn show_card(&mut self, ui: &mut egui::Ui, card: std::result::Result<Option<Reading>, String>) {
+        match card {
+            Err(error) => {
                 theme::heading(ui, "Cannot read the graphics card", theme::HEADLINE);
                 ui.label("Install or repair AMD Software from amd.com, then open netlane again.");
                 theme::muted(ui, error);
             }
-            Some(Ok(None)) => {
+            Ok(None) => {
                 theme::heading(ui, "No AMD graphics card found", theme::HEADLINE);
                 theme::muted(
                     ui,
-                    "This page needs an AMD Radeon card with its driver from amd.com. NVIDIA and Intel are not supported yet.",
+                    "Temperature and power need an AMD Radeon card with its driver from amd.com. NVIDIA and Intel are not supported yet.",
                 );
             }
-            Some(Ok(Some(reading))) => {
+            Ok(Some(reading)) => {
                 show_sensors(ui, &reading);
                 ui.add_space(26.0);
                 self.show_limit(ui, reading.limit);
+            }
+        }
+    }
+
+    fn show_apps(&mut self, ui: &mut egui::Ui, apps: std::result::Result<Vec<App>, String>) {
+        theme::heading(ui, "Programs that use the card", theme::HEADLINE);
+        theme::muted(
+            ui,
+            "Closing what you do not need while you play leaves more for the game and makes less heat.",
+        );
+        ui.add_space(8.0);
+        match apps {
+            Err(error) => {
+                ui.label("Windows does not show it on this PC.");
+                theme::muted(ui, error);
+            }
+            Ok(apps) if apps.is_empty() => {
+                ui.label("None right now.");
+            }
+            Ok(apps) => {
+                egui::Grid::new("apps")
+                    .num_columns(3)
+                    .spacing([28.0, 6.0])
+                    .show(ui, |ui| {
+                        for app in &apps {
+                            self.app_row(ui, app);
+                            ui.end_row();
+                        }
+                    });
+            }
+        }
+        if let Some(note) = &self.close_note {
+            theme::muted(ui, note);
+        }
+    }
+
+    fn app_row(&mut self, ui: &mut egui::Ui, app: &App) {
+        ui.label(format!("{:.0}%", app.percent));
+        let name = app.title.as_deref().unwrap_or(&app.exe);
+        ui.allocate_ui_with_layout(
+            egui::vec2(380.0, 24.0),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| {
+                ui.set_width(380.0);
+                ui.add(egui::Label::new(name).truncate())
+                    .on_hover_text(&app.exe);
+            },
+        );
+        if !app.can_close {
+            return;
+        }
+        ui.horizontal(|ui| {
+            if self.closing.as_ref() != Some(&app.exe) {
+                if ui.button("Close").clicked() {
+                    self.closing = Some(app.exe.clone());
+                    self.close_note = None;
+                }
+                return;
+            }
+            if ui.button("Close all its windows").clicked() {
+                self.closing = None;
+                self.close_note = Some(match gpu::close(app) {
+                    Ok(()) => format!("Asked {name} to close. It may ask you to save first."),
+                    Err(error) => format!("{name} could not be closed: {error}"),
+                });
+            }
+            if ui.button("Keep").clicked() {
+                self.closing = None;
             }
         });
     }

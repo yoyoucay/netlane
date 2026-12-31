@@ -577,7 +577,15 @@ impl eframe::App for App {
                         crate::test::Action::OpenFixes => self.page = Page::Fix,
                     }
                 }
-                Page::Gpu => self.gpu.show(ui),
+                Page::Gpu => {
+                    let games = self
+                        .profiles
+                        .iter()
+                        .flat_map(|p| p.processes.iter().cloned())
+                        .chain(std::iter::once(self.active.process.trim().to_owned()))
+                        .collect();
+                    self.gpu.show(ui, games);
+                }
                 Page::Fix => {
                     let (profile, args) = (self.profile(), self.choice_args());
                     self.fix.show(ui, profile, &args, &mut self.programs);

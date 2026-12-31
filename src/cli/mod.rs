@@ -194,7 +194,7 @@ pub fn main() -> ExitCode {
     code
 }
 
-fn show_gpu(card: &gpu::Reading) -> Result<()> {
+fn show_gpu(card: &gpu::Reading) {
     let show = |value: Option<f64>, unit: &str| {
         value.map_or_else(|| "not known".into(), |v| format!("{v:.0} {unit}"))
     };
@@ -213,7 +213,6 @@ fn show_gpu(card: &gpu::Reading) -> Result<()> {
         ),
         None => println!("  Power limit    cannot be changed on this card"),
     }
-    Ok(())
 }
 
 fn run(cli: Cli) -> Result<()> {
@@ -293,7 +292,18 @@ fn run(cli: Cli) -> Result<()> {
         }
         Action::Gpu { limit, apply } => {
             let Some(percent) = limit else {
-                return show_gpu(&gpu::read()?.ok_or(Error::NoGpu)?);
+                show_gpu(&gpu::read()?.ok_or(Error::NoGpu)?);
+                println!("\nPrograms that use the card");
+                // The card itself was read, so this is no failure of the command.
+                match gpu::read_apps(&[]) {
+                    Ok(apps) => {
+                        for app in apps {
+                            println!("  {:>3.0}%  {}", app.percent, app.exe);
+                        }
+                    }
+                    Err(error) => println!("  {error}"),
+                }
+                return Ok(());
             };
             let plan = tune::plan_gpu(percent)?;
             for change in &plan {

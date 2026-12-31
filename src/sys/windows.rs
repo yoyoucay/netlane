@@ -50,7 +50,7 @@ use windows_sys::Win32::{
         WindowsAndMessaging::{
             EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongW, GetWindowRect,
             GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MB_ICONERROR,
-            MessageBoxW, SW_HIDE, WS_EX_TOOLWINDOW,
+            MessageBoxW, PostMessageW, SW_HIDE, WM_CLOSE, WS_EX_TOOLWINDOW,
         },
     },
 };
@@ -181,59 +181,74 @@ fn is_helper_window(window: HWND) -> bool {
     }
 }
 
-/// Programs with a visible window, games first. Reads window titles and install folders only.
-pub fn open_programs() -> Result<Vec<Program>> {
-    /// Parts of Windows that always own a window.
-    const SHELL: [&str; 5] = [
-        "explorer.exe",
-        "ApplicationFrameHost.exe",
-        "TextInputHost.exe",
-        "SystemSettings.exe",
-        "Taskmgr.exe",
-    ];
+/// Parts of Windows that always own a window.
+const SHELL: [&str; 5] = [
+    "explorer.exe",
+    "ApplicationFrameHost.exe",
+    "TextInputHost.exe",
+    "SystemSettings.exe",
+    "Taskmgr.exe",
+];
 
-    unsafe extern "system" fn collect(window: HWND, found: LPARAM) -> i32 {
+struct Window {
+    handle: HWND,
+    pid: u32,
+    title: String,
+    helper: bool,
+}
+
+fn titled_windows() -> Result<Vec<Window>> {
+    unsafe extern "system" fn collect(handle: HWND, found: LPARAM) -> i32 {
         let mut title = [0u16; 256];
         let mut pid = 0u32;
-        // SAFETY: `window` is valid during the callback, the buffers are live locals, and `found`
-        // is the exclusive pointer that open_programs passes for the duration of EnumWindows.
+        // SAFETY: `handle` is valid during the callback, the buffers are live locals, and `found`
+        // is the exclusive pointer that titled_windows passes for the duration of EnumWindows.
         unsafe {
-            if IsWindowVisible(window) != 0
-                && GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32) > 0
+            if IsWindowVisible(handle) != 0
+                && GetWindowTextW(handle, title.as_mut_ptr(), title.len() as i32) > 0
             {
-                GetWindowThreadProcessId(window, &raw mut pid);
-                let helper = is_helper_window(window);
-                (*(found as *mut Vec<(u32, String, bool)>)).push((pid, from_wide(&title), helper));
+                GetWindowThreadProcessId(handle, &raw mut pid);
+                (*(found as *mut Vec<Window>)).push(Window {
+                    handle,
+                    pid,
+                    title: from_wide(&title).trim().to_owned(),
+                    helper: is_helper_window(handle),
+                });
             }
         }
         1
     }
 
-    let mut windows: Vec<(u32, String, bool)> = Vec::new();
+    let mut windows: Vec<Window> = Vec::new();
     // SAFETY: the callback matches the expected signature and `windows` outlives the call.
     if unsafe { EnumWindows(Some(collect), (&raw mut windows) as LPARAM) } == 0 {
         return Err(Error::Os("window listing", io::Error::last_os_error()));
     }
+    windows.retain(|w| w.pid != std::process::id() && !w.title.is_empty());
+    Ok(windows)
+}
+
+/// Programs with a visible window, games first. Reads window titles and install folders only.
+pub fn open_programs() -> Result<Vec<Program>> {
+    let mut windows = titled_windows()?;
     let processes = list_processes()?;
     let mut programs: Vec<Program> = Vec::new();
     // Main windows first, so a game is listed under its own title and not that of a helper.
-    windows.sort_by_key(|(_, _, helper)| *helper);
-    for (pid, title, helper) in windows {
-        let Some((_, exe)) = processes.iter().find(|(id, _)| *id == pid) else {
+    windows.sort_by_key(|w| w.helper);
+    for window in windows {
+        let Some((_, exe)) = processes.iter().find(|(id, _)| *id == window.pid) else {
             continue;
         };
-        let skip = pid == std::process::id()
-            || title.trim().is_empty()
-            || SHELL.iter().any(|s| s.eq_ignore_ascii_case(exe))
-            || programs.iter().any(|p| p.exe.eq_ignore_ascii_case(exe));
-        if skip {
+        if SHELL.iter().any(|s| s.eq_ignore_ascii_case(exe))
+            || programs.iter().any(|p| p.exe.eq_ignore_ascii_case(exe))
+        {
             continue;
         }
-        let is_game = image_path(pid).is_some_and(|p| in_game_folder(&p.to_string_lossy()));
-        if is_game || !helper {
+        let is_game = image_path(window.pid).is_some_and(|p| in_game_folder(&p.to_string_lossy()));
+        if is_game || !window.helper {
             programs.push(Program {
                 exe: exe.clone(),
-                title: title.trim().to_owned(),
+                title: window.title,
                 is_game,
             });
         }
@@ -242,7 +257,35 @@ pub fn open_programs() -> Result<Vec<Program>> {
     Ok(programs)
 }
 
-fn list_processes() -> Result<Vec<(u32, String)>> {
+/// Asks every window of the program to close, like its own X button. The program can still ask
+/// to save something, or refuse. It is never ended by force.
+pub fn close_program(exe: &str) -> Result<()> {
+    let nothing = || Error::NothingToClose(exe.into());
+    if SHELL.iter().any(|s| s.eq_ignore_ascii_case(exe)) {
+        return Err(nothing());
+    }
+    let pids: Vec<u32> = list_processes()?
+        .into_iter()
+        .filter(|(_, name)| name.eq_ignore_ascii_case(exe))
+        .map(|(pid, _)| pid)
+        .collect();
+    let windows: Vec<Window> = titled_windows()?
+        .into_iter()
+        .filter(|w| pids.contains(&w.pid) && !w.helper)
+        .collect();
+    if windows.is_empty() {
+        return Err(nothing());
+    }
+    for window in windows {
+        // SAFETY: posting a message to a window that is gone meanwhile only fails.
+        if unsafe { PostMessageW(window.handle, WM_CLOSE, 0, 0) } == 0 {
+            return Err(Error::Os("closing the program", io::Error::last_os_error()));
+        }
+    }
+    Ok(())
+}
+
+pub fn list_processes() -> Result<Vec<(u32, String)>> {
     // SAFETY: plain call; the result is checked before use.
     let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
     if snapshot == INVALID_HANDLE_VALUE {

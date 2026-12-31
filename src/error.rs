@@ -88,6 +88,12 @@ pub enum Error {
     NoGpu,
     #[error("the graphics driver failed at {action} (code {code})")]
     Gpu { action: &'static str, code: i32 },
+    #[error(
+        "Windows did not tell how much the graphics card is used: {action} failed (code {code:#x})"
+    )]
+    GpuLoad { action: &'static str, code: u32 },
+    #[error("{0} has no window that can be closed")]
+    NothingToClose(String),
     #[error("automatic tuning is on in AMD Software. Set tuning to default or custom there first")]
     GpuAutoTuning,
     #[error("the driver accepted the power limit but did not use it. Nothing changed")]

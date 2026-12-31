@@ -294,11 +294,21 @@ pub(super) fn spawn_elevated(program: &Path, args: &[String]) -> Result<i32> {
 }
 
 /// Names of running programs that have a file on disk, for pickers.
-pub fn process_names() -> Result<Vec<String>> {
+pub fn list_processes() -> Result<Vec<(u32, String)>> {
     let entries = fs::read_dir("/proc").map_err(Error::file("read", "/proc"))?;
     Ok(entries
         .flatten()
-        .filter_map(|entry| program_name(&entry.path()))
+        .filter_map(|entry| {
+            let pid = entry.file_name().to_str()?.parse().ok()?;
+            Some((pid, program_name(&entry.path())?))
+        })
+        .collect())
+}
+
+pub fn process_names() -> Result<Vec<String>> {
+    Ok(list_processes()?
+        .into_iter()
+        .map(|(_, name)| name)
         .collect())
 }
 
@@ -348,6 +358,22 @@ impl Gpu {
     pub fn read(&self) -> Result<Reading> {
         Err(Error::NoGpu)
     }
+}
+
+pub struct GpuLoad;
+
+impl GpuLoad {
+    pub fn open() -> Result<Self> {
+        Err(Error::NoGpu)
+    }
+
+    pub fn sample(&mut self) -> Result<Vec<(String, f64)>> {
+        Err(Error::NoGpu)
+    }
+}
+
+pub fn close_program(exe: &str) -> Result<()> {
+    Err(Error::NothingToClose(exe.into()))
 }
 
 /// Linux has no per-program switch for Wi-Fi scans, so there is never one to open.

@@ -19,7 +19,7 @@ The pages:
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
 - Optimize: game mode, upload limits, Path of Exile 2 network mode, one-click undo.
 
-- GPU: temperature, power and fan of an AMD Radeon card, and a lower power limit with one-click undo. Windows only.
+- GPU: temperature, power and fan of an AMD Radeon card, a lower power limit with one-click undo, and the programs that use the card, on any card. Windows only.
 
 What Optimize does, and when it helps:
 
@@ -118,11 +118,12 @@ Addresses change over time, those of Epic most often. If many show "no answer", 
 
 ## Graphics card
 
-Needs an AMD Radeon card with AMD's driver on Windows. NVIDIA and Intel are not supported yet.
+Temperature and power limit need an AMD Radeon card with AMD's driver on Windows. NVIDIA and Intel are not supported yet.
 
 - The power limit can only go down, within the range the driver allows for the card. That range is often small, for example 10%. A frame limit in the game usually cools more.
 - Fans, voltage and clock speeds are never touched.
-- `netlane restore --only gpu` undoes it. Plain `netlane restore` undoes network tuning too.
+- The list of programs works on every card. "Close" asks a program to close its windows, like its own X button, so it can still ask to save. netlane never closes anything by itself, never by force, and never a game it knows. It cannot make a running program use less of the card.
+- `netlane restore --only gpu` undoes the power limit. Plain `netlane restore` undoes network tuning too.
 - The driver can go back to normal by itself, for example after a restart or an update. The GPU page says so.
 - If AMD Software tunes the card automatically, the limit is refused. Set tuning to default or custom there first.
 
