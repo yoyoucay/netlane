@@ -87,7 +87,7 @@
       "id": "gpu-limit",
       "title": "Show the temperature of Radeon cards and lower their power limit",
       "status": "in_progress",
-      "evidence": "G1 to G6, W14 to W16 under Wine with tests/fake_adlx.c. Values and range read on a real Radeon RX 7600 XT. Undo not yet confirmed there."
+      "evidence": "G1 to G6, G8, W14 to W16 under Wine with tests/fake_adlx.c. Read, applied and undone by the owner on a real Radeon RX 7600 XT with 0.4.0. The corrected display of 0.4.1 not yet seen there."
     },
     {
       "id": "gpu-programs",

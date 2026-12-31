@@ -42,6 +42,9 @@ impl Gpu {
         if let Some(result) = self.job.poll() {
             self.applied = applied();
             self.problem = result.err().map(|e| e.to_string());
+            // A new one sees the change at once.
+            self.monitor = None;
+            self.wanted = None;
         }
     }
 

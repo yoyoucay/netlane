@@ -315,7 +315,8 @@ pub fn plan_gpu(_: i32) -> Result<Vec<Change>> {
 #[cfg(windows)]
 pub fn gpu_limit_holds(changes: &[Change], now: Option<PowerLimit>) -> bool {
     changes.iter().all(|change| match change {
-        Change::GpuPower { percent, .. } => now.is_some_and(|limit| limit.percent == *percent),
+        // A limit that cannot be read is no proof that it changed.
+        Change::GpuPower { percent, .. } => now.is_none_or(|limit| limit.percent == *percent),
         _ => true,
     })
 }

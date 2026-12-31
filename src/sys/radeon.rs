@@ -9,6 +9,7 @@ use std::{
     ffi::{CStr, c_char, c_void},
     marker::PhantomData,
     ptr::null_mut,
+    sync::{Mutex, MutexGuard, PoisonError},
 };
 
 use windows_sys::{
@@ -74,11 +75,20 @@ struct IntRange {
     step: i32,
 }
 
+/// The driver has one interface per program. Whoever ends it ends it for all threads, so only one
+/// `Gpu` exists at a time.
+static IN_USE: Mutex<()> = Mutex::new(());
+
 /// The loaded driver interface. It stays on the thread that opened it.
+///
+/// It keeps the power limit as it was when opened: changes made by another program, such as the
+/// elevated copy of this one, only show after opening it again.
 pub struct Gpu {
     library: HMODULE,
     terminate: Terminate,
     system: Raw,
+    /// Last, because fields are dropped after `drop` has ended the interface.
+    _in_use: MutexGuard<'static, ()>,
 }
 
 /// A counted reference to an ADLX object, which must not outlive the interface.
@@ -180,8 +190,9 @@ impl<'a> Object<'a> {
 }
 
 impl Gpu {
-    /// `None` without a Radeon driver.
+    /// `None` without a Radeon driver. Waits while another thread has it open.
     pub fn open() -> Result<Option<Self>> {
+        let in_use = IN_USE.lock().unwrap_or_else(PoisonError::into_inner);
         // SAFETY: loads the driver's library from System32 only; null is checked.
         let library = unsafe {
             LoadLibraryExW(
@@ -222,6 +233,7 @@ impl Gpu {
             library,
             terminate,
             system,
+            _in_use: in_use,
         };
         if gpu.system.is_null() || gpu.card()?.is_none() {
             return Ok(None);

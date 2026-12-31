@@ -16,6 +16,8 @@ use crate::{
 };
 
 const READ_EVERY: Duration = Duration::from_secs(1);
+/// An open interface does not notice when another program changes the power limit.
+const READINGS_PER_OPENING: usize = 5;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Reading {
@@ -195,7 +197,10 @@ impl Monitor {
                 // Kept open between readings. The driver interface stays on this one thread.
                 let mut gpu = None;
                 let mut load = None;
-                loop {
+                for reading in 0usize.. {
+                    if reading.is_multiple_of(READINGS_PER_OPENING) {
+                        gpu = None;
+                    }
                     let snapshot = Snapshot {
                         card: read_with(&mut gpu).map_err(|e| e.to_string()),
                         apps: apps_with(&mut load, &games).map_err(|e| e.to_string()),

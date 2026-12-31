@@ -7,7 +7,8 @@
  * it would replace a driver file.
  *
  * The limit is kept in C:\fake_adlx.txt, because the change is made by another process.
- * FAKE_ADLX selects a case: nocard, integrated, locked, auto, ignore, fail. */
+ * FAKE_ADLX selects a case: nocard, integrated, locked, auto, ignore, fail, and cached, in which a
+ * running program does not notice that another one changed the limit. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,6 +23,8 @@
 #define LOWEST -10
 #define HIGHEST 20
 
+static int running; /* between ADLXInitialize and ADLXTerminate */
+static adlx_int seen; /* the limit at the start, for the case "cached" */
 static long objects; /* counted references that were handed out and not released */
 
 static int mode(const char *name)
@@ -63,7 +66,7 @@ static ADLX_RESULT ADLX_STD_CALL power_range(IADLXManualPowerTuning *self, ADLX_
 }
 static ADLX_RESULT ADLX_STD_CALL power_get(IADLXManualPowerTuning *self, adlx_int *value)
 {
-    *value = load();
+    *value = mode("cached") ? seen : load();
     return ADLX_OK;
 }
 static ADLX_RESULT ADLX_STD_CALL power_set(IADLXManualPowerTuning *self, adlx_int value)
@@ -75,6 +78,7 @@ static ADLX_RESULT ADLX_STD_CALL power_set(IADLXManualPowerTuning *self, adlx_in
     if (!file) return ADLX_FAIL;
     fprintf(file, "%d", (int)value);
     fclose(file);
+    seen = value;
     return ADLX_OK;
 }
 static IADLXManualPowerTuningVtbl power_table = {
@@ -226,8 +230,18 @@ static IADLXGPUTuningServicesVtbl tuning_table = {
 };
 static IADLXGPUTuningServices tuning = {&tuning_table};
 
+/* The real driver would crash or worse here. */
+static void must_run(void)
+{
+    if (running) return;
+    FILE *file = fopen("C:\\fake_adlx_misused.txt", "w");
+    if (file) fclose(file);
+    exit(9);
+}
+
 static ADLX_RESULT ADLX_STD_CALL get_gpus(IADLXSystem *self, IADLXGPUList **out)
 {
+    must_run();
     *out = &list;
     objects++;
     return ADLX_OK;
@@ -257,11 +271,18 @@ __declspec(dllexport) ADLX_RESULT ADLX_CDECL_CALL ADLXInitialize(adlx_uint64 ver
 {
     if (mode("fail")) return ADLX_ADL_INIT_ERROR;
     if (version >> 48 != 1) return ADLX_BAD_VER;
+    if (running) {
+        *out = &adlx_system;
+        return ADLX_ALREADY_INITIALIZED;
+    }
+    running = 1;
+    seen = load();
     *out = &adlx_system;
     return ADLX_OK;
 }
 __declspec(dllexport) ADLX_RESULT ADLX_CDECL_CALL ADLXTerminate(void)
 {
+    running = 0;
     if (objects) fprintf(stderr, "fake adlx: %ld objects were not released\n", objects);
     return objects ? ADLX_ORPHAN_OBJECTS : ADLX_OK;
 }

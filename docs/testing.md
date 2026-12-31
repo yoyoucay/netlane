@@ -29,6 +29,7 @@ Code: `tests/cli.rs`.
 | G5 | `auto`, `ignore`, `fail` | Says why. Nothing stays applied |
 | G6 | The card went back to normal by itself, then `restore` | Works |
 | G7 | Programs, with `tests/fake_pdh.c` | Listed by usage. Without it the counters are missing and the message says so |
+| G8 | `cached`, in the window: apply, switch pages quickly, undo | Applied without "back at another limit". After undo the present limit is 0% and can be applied again |
 
 ## Window
 
@@ -71,9 +72,10 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Tuning is active" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
 | W12 | Windows only | Not possible, Wine has no administrator question | Not run |
 | G1 to G7 | Windows only | Passed with version 0.4.0 | Not run, W14 to W17 instead |
+| G8 | Windows only | Failed with 0.4.0, passed with 0.4.1 | Not run, W15 instead |
 | W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
 | W14 | Windows only | Passed with the stand-in | All values read on a Radeon RX 7600 XT with driver 32.0.31041.1004, through `netlane gpu`. Not compared with AMD Software |
-| W15 | Windows only | Passed with the stand-in | The card reports a range down to -6% and was at -6%. Who set it and undoing it were not recorded |
+| W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, but wrongly said that the card was back at another limit. The owner reports that undo works. 0.4.1 not run |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |
 

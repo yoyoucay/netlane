@@ -74,7 +74,7 @@ On Windows, programs without administrator rights can write to ProgramData. A pl
 
 `src/sys/radeon.rs` uses ADLX, the interface that comes with AMD's driver. ADLX objects are tables of functions, and the file lists the positions it needs from AMD's headers. It starts ADLX as version 1.0, so that older drivers accept it too.
 
-`gpu::Monitor` reads the card once a second on its own thread, only while the GPU page is open. The power limit is a `tune::Change`, so it goes through the elevated copy and the journal. The driver's range is checked when planning and again when setting, because the journal could have been changed.
+`gpu::Monitor` reads the card once a second on its own thread, only while the GPU page is open. An open interface does not notice a power limit that another program sets, so it is opened again after every change and every few readings. The driver has one interface per program, so a lock in `radeon.rs` allows only one at a time. The power limit is a `tune::Change`, so it goes through the elevated copy and the journal. The driver's range is checked when planning and again when setting, because the journal could have been changed.
 
 `src/sys/gpu_load.rs` reads the Windows counters "GPU Engine", which exist per process and part of the card. `gpu::by_program` adds up the processes of a program and takes the busiest part, as Task Manager does.
 
