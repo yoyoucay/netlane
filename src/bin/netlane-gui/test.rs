@@ -10,7 +10,7 @@ use std::{
 
 use eframe::egui;
 use netlane::{
-    analysis::{Segment, ms},
+    analysis::{Segment, ms, times},
     diagnose::{self, DEFAULT_LOAD_URL, LoadOptions, Options, Report, Step},
     error::{Error, Result},
     profile::Profile,
@@ -57,7 +57,6 @@ pub struct Test {
 struct Outcome {
     target: String,
     ping: f64,
-    lost: f64,
     spikes: usize,
 }
 
@@ -67,7 +66,6 @@ impl Outcome {
         Some(Self {
             target: report.target.clone(),
             ping: server.median,
-            lost: server.loss_pct,
             spikes: Segment::ALL
                 .into_iter()
                 .map(|s| report.idle.spikes(s))
@@ -79,13 +77,11 @@ impl Outcome {
     fn compare(&self, before: &Self) -> Option<String> {
         (self.target == before.target).then(|| {
             format!(
-                "Ping {} before, {} now. Lag spikes {} before, {} now. Lost {:.1}% before, {:.1}% now.",
+                "Your ping was {}, now it is {}. It lagged {} before, and {} now.",
                 ms(before.ping),
                 ms(self.ping),
-                before.spikes,
-                self.spikes,
-                before.lost,
-                self.lost
+                times(before.spikes),
+                times(self.spikes)
             )
         })
     }
@@ -187,10 +183,10 @@ impl Test {
         let mut action = Action::None;
         column(ui, |ui| match &self.state {
             State::Idle => {
-                theme::heading(ui, "Find where the lag starts", theme::HEADLINE);
+                theme::heading(ui, "Find out why it lags", theme::HEADLINE);
                 theme::muted(
                     ui,
-                    "Start this during a match or in a game zone, not in menus, so the real server gets measured.",
+                    "Start this while you are in a match or in the game world, not in a menu.",
                 );
                 ui.add_space(8.0);
                 action = start_controls(ui, &mut self.with_load, "Run test");
@@ -215,13 +211,13 @@ impl Test {
 }
 
 fn start_controls(ui: &mut egui::Ui, with_load: &mut bool, label: &str) -> Action {
-    ui.checkbox(with_load, "Also test while the line is busy");
+    ui.checkbox(with_load, "Also test with downloads and uploads running");
     theme::muted(
         ui,
         if *with_load {
-            "Takes about 55 seconds. Uses roughly 280 MB on a 100 Mbit/s line, more on faster ones."
+            "Takes about 55 seconds and uses a lot of data: about 280 MB with 100 Mbit/s internet, more with faster internet."
         } else {
-            "Takes about 35 seconds. Uses almost no data."
+            "Takes about 35 seconds and uses almost no data."
         },
     );
     ui.add_space(6.0);
@@ -260,7 +256,7 @@ fn show_report(
 ) -> Action {
     let mut action = Action::None;
     if report.findings.is_empty() {
-        theme::heading(ui, "No measurements arrived", theme::HEADLINE);
+        theme::heading(ui, "No result this time", theme::HEADLINE);
     }
     for (index, finding) in report.findings.iter().enumerate() {
         let size = if index == 0 {
@@ -272,8 +268,8 @@ fn show_report(
         theme::muted(ui, &finding.evidence);
         ui.add(egui::Label::new(finding.kind.action()).wrap());
         let link = match finding.kind {
-            Kind::UploadBloat => Some("Set upload limits"),
-            Kind::Clean if has_net_mode => Some("Open network mode"),
+            Kind::UploadBloat => Some("Open Optimize"),
+            Kind::Clean if has_net_mode => Some("Try another network mode"),
             _ => None,
         };
         if link.is_some_and(|text| ui.button(text).clicked()) {
@@ -288,7 +284,25 @@ fn show_report(
         ui.add_space(14.0);
     }
 
-    theme::heading(ui, "Measurements", theme::SECTION);
+    for warning in &report.warnings {
+        ui.add(egui::Label::new(warning).wrap());
+    }
+
+    ui.horizontal(|ui| {
+        if ui
+            .button("Copy report")
+            .on_hover_text("For your internet provider, or for someone who helps you")
+            .clicked()
+        {
+            ui.ctx().copy_text(report.to_string());
+        }
+    });
+    egui::CollapsingHeader::new("Details for experts").show(ui, |ui| show_details(ui, report));
+    action
+}
+
+/// The only place in the window for technical words.
+fn show_details(ui: &mut egui::Ui, report: &Report) {
     theme::muted(ui, &report.target);
     egui::Grid::new("measurements")
         .num_columns(6)
@@ -340,11 +354,6 @@ fn show_report(
             ));
         }
     }
-    for warning in &report.warnings {
-        ui.add(egui::Label::new(warning).wrap());
-    }
-
-    ui.add_space(8.0);
     egui::CollapsingHeader::new("Route").show(ui, |ui| {
         egui::Grid::new("hops")
             .num_columns(3)
@@ -364,10 +373,6 @@ fn show_report(
             );
         }
     });
-    if ui.button("Copy report").clicked() {
-        ui.ctx().copy_text(report.to_string());
-    }
-    action
 }
 
 #[cfg(test)]
@@ -379,15 +384,12 @@ mod tests {
         let outcome = |target: &str, ping, spikes| Outcome {
             target: target.into(),
             ping,
-            lost: 0.0,
             spikes,
         };
         let before = outcome("a", 48.0, 6);
         assert_eq!(
             outcome("a", 31.0, 1).compare(&before).as_deref(),
-            Some(
-                "Ping 48 ms before, 31 ms now. Lag spikes 6 before, 1 now. Lost 0.0% before, 0.0% now."
-            )
+            Some("Your ping was 48 ms, now it is 31 ms. It lagged 6 times before, and once now.")
         );
         assert_eq!(outcome("b", 31.0, 1).compare(&before), None);
     }

@@ -80,14 +80,14 @@ impl Gpu {
         match card {
             Err(error) => {
                 theme::heading(ui, "Cannot read the graphics card", theme::HEADLINE);
-                ui.label("Install or repair AMD Software from amd.com, then open netlane again.");
+                ui.label("Install AMD Software from amd.com again, then restart netlane.");
                 theme::muted(ui, error);
             }
             Ok(None) => {
                 theme::heading(ui, "No AMD graphics card found", theme::HEADLINE);
                 theme::muted(
                     ui,
-                    "Temperature and power need an AMD Radeon card with its driver from amd.com. NVIDIA and Intel are not supported yet.",
+                    "netlane can show the temperature of AMD Radeon cards only, with AMD Software from amd.com installed. NVIDIA and Intel will follow.",
                 );
             }
             Ok(Some(reading)) => {
@@ -99,19 +99,19 @@ impl Gpu {
     }
 
     fn show_apps(&mut self, ui: &mut egui::Ui, apps: std::result::Result<Vec<App>, String>) {
-        theme::heading(ui, "Programs that use the card", theme::HEADLINE);
+        theme::heading(ui, "What uses your graphics card", theme::HEADLINE);
         theme::muted(
             ui,
-            "Closing what you do not need while you play leaves more for the game and makes less heat.",
+            "Close what you do not need while you play. The game gets more, and the card stays cooler.",
         );
         ui.add_space(8.0);
         match apps {
             Err(error) => {
-                ui.label("Windows does not show it on this PC.");
+                ui.label("Windows cannot show this on your PC.");
                 theme::muted(ui, error);
             }
             Ok(apps) if apps.is_empty() => {
-                ui.label("None right now.");
+                ui.label("Nothing right now.");
             }
             Ok(apps) => {
                 egui::Grid::new("apps")
@@ -167,22 +167,22 @@ impl Gpu {
     }
 
     fn show_limit(&mut self, ui: &mut egui::Ui, limit: Option<PowerLimit>) {
-        theme::heading(ui, "Use less power", theme::HEADLINE);
+        theme::heading(ui, "Make it cooler", theme::HEADLINE);
         theme::muted(
             ui,
-            "Less power means less heat and quieter fans, and a little less speed. How much a card allows is up to its maker. A frame limit in the game's graphics settings often cools more: set it to what your monitor can show.",
+            "Best way: set an FPS limit in the graphics settings of the game, the same as your monitor's Hz. Here you can also let the card use less power. It gets cooler and quieter, and a little slower.",
         );
         ui.add_space(8.0);
         match &self.applied {
             Err(error) => {
-                ui.label("Cannot read the saved power limit.");
+                ui.label("Cannot read what was changed.");
                 theme::muted(ui, error);
             }
             Ok(changes) if !changes.is_empty() => self.show_applied(ui, limit),
             Ok(_) => match limit {
                 Some(limit) if limit.can_be_lowered() => self.show_slider(ui, limit),
                 _ => {
-                    ui.label("The driver does not allow a lower power limit on this card.");
+                    ui.label("This card does not allow less power.");
                 }
             },
         }
@@ -206,7 +206,7 @@ impl Gpu {
         theme::muted(
             ui,
             format!(
-                "0% is normal. This card allows down to {}%. Now it is at {}%.",
+                "0% is normal. Your card allows {}% at most. Now it is at {}%.",
                 limit.lowest, limit.percent
             ),
         );
@@ -215,7 +215,7 @@ impl Gpu {
         let label = if self.job.running() {
             "Applying"
         } else {
-            "Apply limit"
+            "Use less power"
         };
         let ready = !self.job.running() && wanted != limit.percent;
         if ui.add_enabled(ready, theme::primary(label)).clicked() {
@@ -227,26 +227,27 @@ impl Gpu {
         }
         theme::muted(
             ui,
-            "Asks for administrator rights. One click undoes it. It never goes above normal and does not touch fans or voltage.",
+            "Windows asks for permission. One click undoes it. This is safe: fans and voltage are not touched.",
         );
     }
 
     fn show_applied(&mut self, ui: &mut egui::Ui, limit: Option<PowerLimit>) {
         let Ok(changes) = &self.applied else { return };
         for change in changes {
-            ui.label(change.describe());
+            ui.label(change.describe())
+                .on_hover_text(change.technical());
         }
         if !self.job.running() && !tune::gpu_limit_holds(changes, limit) {
             theme::muted(
                 ui,
-                "The card is back at another limit, for example after a restart or a new driver. Undo this and apply it again.",
+                "This is not active any more, for example after a restart. Click undo, then set it again.",
             );
         }
         ui.add_space(6.0);
         let label = if self.job.running() {
             "Undoing"
         } else {
-            "Undo limit"
+            "Back to normal power"
         };
         if ui
             .add_enabled(!self.job.running(), theme::primary(label))
@@ -277,7 +278,9 @@ fn show_sensors(ui: &mut egui::Ui, reading: &Reading) {
                     .color(theme::heat(heat)),
             );
         }
-        None => theme::heading(ui, "Temperature not known", theme::HEADLINE),
+        None => {
+            theme::heading(ui, "Temperature not known", theme::HEADLINE);
+        }
     });
     theme::muted(ui, &reading.name);
     ui.add_space(8.0);
@@ -292,7 +295,7 @@ fn show_sensors(ui: &mut egui::Ui, reading: &Reading) {
         .show(ui, |ui| {
             let degrees = |value: Option<f64>| value.map(|v| format!("{v:.0} °C"));
             row(ui, "Hottest point", degrees(reading.hotspot));
-            row(ui, "Chip", degrees(reading.temperature));
+            row(ui, "Average", degrees(reading.temperature));
             row(ui, "Power", reading.watts.map(|w| format!("{w:.0} W")));
             row(ui, "Fan", reading.fan_rpm.map(|rpm| format!("{rpm} rpm")));
         });

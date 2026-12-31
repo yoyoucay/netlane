@@ -127,9 +127,9 @@
     },
     {
       "id": "plain-words",
-      "title": "Replace the last technical words in the window: \"last hop that answers\", \"jitter\", \"DSCP\"",
-      "status": "todo",
-      "evidence": ""
+      "title": "Plain words in the window, messages and test results",
+      "status": "done",
+      "evidence": "All pages looked at on Linux and under Wine. Asked for by the owner."
     },
     {
       "id": "licence",

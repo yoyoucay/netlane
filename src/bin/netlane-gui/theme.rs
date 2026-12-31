@@ -48,9 +48,9 @@ pub fn heat(heat: Heat) -> Color32 {
 
 pub fn name(segment: Segment) -> &'static str {
     match segment {
-        Segment::Lan => "Local network",
-        Segment::Isp => "ISP line",
-        Segment::Remote => "Beyond ISP",
+        Segment::Lan => "Your home",
+        Segment::Isp => "Your internet",
+        Segment::Remote => "To the game",
     }
 }
 
@@ -186,10 +186,10 @@ pub fn primary(text: &str) -> egui::Button<'_> {
     .fill(TEXT)
 }
 
-pub fn muted(ui: &mut egui::Ui, text: impl Into<String>) {
-    ui.add(egui::Label::new(egui::RichText::new(text).color(MUTED)).wrap());
+pub fn muted(ui: &mut egui::Ui, text: impl Into<String>) -> egui::Response {
+    ui.add(egui::Label::new(egui::RichText::new(text).color(MUTED)).wrap())
 }
 
-pub fn heading(ui: &mut egui::Ui, text: &str, size: f32) {
-    ui.add(egui::Label::new(egui::RichText::new(text).font(strong(size))).wrap());
+pub fn heading(ui: &mut egui::Ui, text: &str, size: f32) -> egui::Response {
+    ui.add(egui::Label::new(egui::RichText::new(text).font(strong(size))).wrap())
 }

@@ -10,7 +10,6 @@ What to improve, most useful first. The status of each entry is in `feature_list
 | `session-report` | Summary after the game closes | Shows which evenings were bad, and why | Start, length, ping, spikes per stretch, loss and highest temperature are kept per session and can be looked up | M |
 | `vpn-notice` | Say when a VPN such as Cloudflare WARP is connected | It changes the route, for better or worse, and is easy to forget | Live names the VPN, and suggests a test with and without it | S |
 | `fps-limit` | Frame limit for Radeon cards, with undo | Cools more than the power limit, which is only 6% on an RX 7600 XT | Applied and undone like the power limit. **Check first:** AMD's description names full-screen programs only, so it may not work in a borderless window | M |
-| `plain-words` | Replace the last technical words in the window: "last hop that answers", "jitter", "DSCP" | They mean nothing to most players | No such word is left without an explanation | S |
 
 ## 2. Ready for other people
 

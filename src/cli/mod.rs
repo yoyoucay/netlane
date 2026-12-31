@@ -277,7 +277,7 @@ fn run(cli: Cli) -> Result<()> {
             )?;
             println!("Planned changes");
             for change in &plan {
-                println!("  - {}", change.describe());
+                println!("  - {}\n      {}", change.describe(), change.technical());
             }
             if !apply {
                 println!("\nNothing changed yet. Repeat with --apply to use it.");
@@ -307,7 +307,7 @@ fn run(cli: Cli) -> Result<()> {
             };
             let plan = tune::plan_gpu(percent)?;
             for change in &plan {
-                println!("{}", change.describe());
+                println!("{}\n  {}", change.describe(), change.technical());
             }
             if !apply {
                 println!("\nNothing changed yet. Repeat with --apply to use it.");
@@ -328,7 +328,7 @@ fn run(cli: Cli) -> Result<()> {
                 println!("Nothing to restore.");
             }
             for change in &reverted {
-                println!("  - reverted: {}", change.describe());
+                println!("  - undone: {}", change.describe());
             }
             Ok(())
         }

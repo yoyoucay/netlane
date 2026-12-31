@@ -48,12 +48,12 @@ The verdict decides the next step:
 
 | Verdict | Fix |
 |---|---|
-| Local network unstable | Ethernet, or better Wi-Fi. Tuning does not help |
-| Uploads cause lag | `netlane tune --cap steam.exe=2 --apply` |
-| Downloads cause lag | Pause downloads, or SQM on the router |
-| ISP line unstable | Send the hop table to the ISP |
-| Beyond ISP | Other gateway in the game, or a VPN with a nearby exit |
-| Clean | Not your network. Try `netmode`, check FPS |
+| The lag starts in your home | Network cable, or better Wi-Fi. No setting helps |
+| The lag comes from your internet connection | Turn off other devices, restart the modem, then send the report to the provider |
+| The lag comes from the game server or the way to it | Another server in the game, or a VPN with a nearby exit |
+| Uploads make your game lag | `netlane tune --cap steam.exe=2 --apply` |
+| Downloads make your game lag | Pause downloads, or SQM on the router |
+| Your connection is fine | Not your internet. Check the FPS |
 
 ## Other games
 
@@ -97,7 +97,7 @@ Windows only. Closing the window leaves an icon beside the clock, and netlane ke
 
 While the game is open, a message tells you about:
 
-- Lag: three spikes from the same place within a minute. It names your own network, your provider, or what lies beyond.
+- Lag: three times from the same place within a minute. It says whether that is your home network, your internet or the game server.
 - Heat: the graphics card's hottest point at 95 °C or more for 30 seconds. AMD Radeon cards only.
 
 There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.

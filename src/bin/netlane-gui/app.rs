@@ -284,11 +284,11 @@ impl App {
                 (Page::Live, "Live", "Watch your connection while you play"),
                 (Page::Servers, "Servers", "Find the server nearest to you"),
                 (Page::Test, "Test", "Find out where the lag comes from"),
-                (Page::Fix, "Optimize", "Give the game priority on this PC"),
+                (Page::Fix, "Optimize", "Make this PC put your game first"),
                 (
                     Page::Gpu,
                     "GPU",
-                    "Temperature and power of the graphics card",
+                    "Temperature of your graphics card, and what uses it",
                 ),
             ] {
                 let text = RichText::new(label).font(theme::strong(theme::SECTION));
@@ -431,21 +431,21 @@ impl App {
                         )
                         .lost_focus();
                 }
-                ui.label("Server IP");
+                ui.label("Server");
                 done |= ui
                     .add(
                         egui::TextEdit::singleline(&mut self.choice.server)
                             .desired_width(150.0)
                             .margin(FIELD)
-                            .hint_text("found automatically"),
+                            .hint_text("automatic"),
                     )
-                    .on_hover_text("Leave empty unless the game hides its server")
+                    .on_hover_text("The IP address of the game server. Leave it empty unless netlane does not find it")
                     .lost_focus();
                 if !self.active.server.trim().is_empty()
                     && ui
                         .button("Back to automatic")
                         .on_hover_text(
-                            "Only this address is measured, not the server you play on. Click to follow the game again.",
+                            "netlane now checks only this address, not the server you play on. Click to follow the game again.",
                         )
                         .clicked()
                 {
@@ -493,11 +493,11 @@ impl App {
 /// What to do while the running game shows no server.
 fn no_server_hint(profile: &Profile) -> &'static str {
     if profile.log_file.is_some() {
-        "Normal in menus. Enter the game world, and netlane finds the server by itself."
+        "This is normal in menus. Enter the game world, and netlane finds the server by itself."
     } else if profile.servers.is_some() {
-        "Normal in menus, and for games that hide their server. Open Servers to find the nearest one and watch it."
+        "Some games never show it. Open Servers, find the nearest one and click Watch."
     } else {
-        "Normal in menus, and for games that hide their server. If you know the server IP, enter it at the top."
+        "Some games never show it. If you know the IP address of the server, enter it at the top."
     }
 }
 

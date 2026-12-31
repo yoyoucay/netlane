@@ -1,6 +1,6 @@
 use eframe::egui::{self, Align2, Pos2, Sense, Stroke, vec2};
 use netlane::{
-    analysis::{Analyzer, Segment, ms},
+    analysis::{Analyzer, Segment, ms, times},
     path::NetPath,
 };
 
@@ -55,9 +55,8 @@ pub fn show(
             6.0,
         ));
         let state = match totals[index] {
-            0 => "no spikes".to_owned(),
-            1 => "1 spike".to_owned(),
-            n => format!("{n} spikes"),
+            0 => "no lag".to_owned(),
+            count => format!("lagged {}", times(count)),
         };
         painter.text(
             Pos2::new(middle.x, y + 20.0),
@@ -73,17 +72,17 @@ pub fn show(
     for segment in Segment::ALL {
         let name = match segment {
             Segment::Lan => "Router",
-            Segment::Isp => "ISP",
-            Segment::Remote if path.is_some_and(|p| !p.reached) => "Last answering hop",
+            Segment::Isp => "Internet provider",
+            Segment::Remote if path.is_some_and(|p| !p.reached) => "Last answer",
             Segment::Remote if on_game => "Game server",
-            Segment::Remote => "Test server",
+            Segment::Remote => "The internet",
         };
         let latency = match (path, analyzer.summary(segment)) {
             (Some(_), Some(s)) if s.loss_pct >= 0.1 && !analyzer.throttles_ping(segment) => {
                 format!("{}, {:.1}% lost", ms(s.median), s.loss_pct)
             }
             (Some(_), Some(s)) => ms(s.median),
-            (Some(p), None) if p.boundary(segment).is_none() => "does not answer".into(),
+            (Some(p), None) if p.boundary(segment).is_none() => "no answer".into(),
             _ => String::new(),
         };
         let address = path

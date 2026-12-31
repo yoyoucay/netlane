@@ -54,12 +54,12 @@ impl Target {
             },
             Session::NotRunning => Self::reference(
                 profile,
-                "is not running. Measuring your line against 1.1.1.1 until then",
+                "is not open yet. Until then, this shows your internet connection",
                 Kind::GameNotRunning,
             ),
             Session::NoServer => Self::reference(
                 profile,
-                "shows no server address. Measuring your line against 1.1.1.1 instead",
+                "does not show its server yet. Until then, this shows your internet connection",
                 Kind::ServerUnknown,
             ),
         })

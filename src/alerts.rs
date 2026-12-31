@@ -64,7 +64,7 @@ impl Alerts {
             .rev()
             .max_by_key(|(count, _)| *count)
             .filter(|(count, _)| *count >= SPIKES)
-            .map(|(count, segment)| (segment as usize, lag_alert(segment, count)));
+            .map(|(_, segment)| (segment as usize, lag_alert(segment)));
         let heat = self
             .hot
             .filter(|&(since, _)| old(since, HOT_FOR))
@@ -79,33 +79,31 @@ impl Alerts {
     }
 }
 
-fn lag_alert(cause: Segment, count: usize) -> Alert {
-    let (title, advice) = match cause {
+fn lag_alert(cause: Segment) -> Alert {
+    let (title, text) = match cause {
         Segment::Lan => (
-            "Lag from your own network",
-            "Check the Wi-Fi, cable or router.",
+            "Lag from your home network",
+            "Move closer to the router or use a cable. Restart the router if it stays.",
         ),
         Segment::Isp => (
-            "Lag from your internet provider",
-            "Pause downloads and other devices.",
+            "Your internet is lagging",
+            "Pause downloads and videos, also on other devices.",
         ),
         Segment::Remote => (
-            "Lag beyond your internet provider",
-            "It is the route or the game server. A nearer server may help.",
+            "The game server is slow",
+            "Your home and internet are fine. Try another server in the game.",
         ),
     };
     Alert {
         title,
-        text: format!("{count} lag spikes in the last minute. {advice}"),
+        text: text.into(),
     }
 }
 
 fn heat_alert(degrees: f64) -> Alert {
     Alert {
-        title: "The graphics card is hot",
-        text: format!(
-            "{degrees:.0} °C at its hottest point. A frame limit in the game's settings cools it."
-        ),
+        title: "Your graphics card is hot",
+        text: format!("It is at {degrees:.0} °C. Set an FPS limit in the game to cool it down."),
     }
 }
 
@@ -132,10 +130,7 @@ mod tests {
         }
         alerts.spike(after(start, 4), Segment::Isp);
         let alert = alerts.due(after(start, 4));
-        assert_eq!(
-            alert.map(|a| a.title),
-            Some("Lag from your internet provider")
-        );
+        assert_eq!(alert.map(|a| a.title), Some("Your internet is lagging"));
     }
 
     #[test]
@@ -164,7 +159,7 @@ mod tests {
                 sent.push((second, alert.title));
             }
         }
-        let (lag, heat) = ("Lag from your own network", "The graphics card is hot");
+        let (lag, heat) = ("Lag from your home network", "Your graphics card is hot");
         assert_eq!(sent, [(2, lag), (62, heat), (302, lag), (362, heat)]);
     }
 

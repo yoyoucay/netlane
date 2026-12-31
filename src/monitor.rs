@@ -112,8 +112,8 @@ fn probe_loop(path: &SharedPath, interval: Duration, events: &Sender<Event>, sto
 
 pub fn spike_size(spike: Spike) -> String {
     match (spike.rtt, spike.baseline) {
-        (Some(rtt), Some(base)) => format!("{} (normal {})", ms(rtt), ms(base)),
+        (Some(rtt), Some(base)) => format!("{} instead of {}", ms(rtt), ms(base)),
         (Some(rtt), None) => ms(rtt),
-        (None, _) => "packet lost".into(),
+        (None, _) => "no answer".into(),
     }
 }

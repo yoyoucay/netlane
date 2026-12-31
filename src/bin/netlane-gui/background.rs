@@ -167,19 +167,19 @@ impl Background {
         theme::heading(ui, "While you play", theme::HEADLINE);
         ui.checkbox(
             &mut self.form.alerts,
-            "Tell me about lag and a hot graphics card",
+            "Tell me when it lags or my graphics card gets hot",
         );
         theme::muted(
             ui,
-            "Only while the game is open, and at most once a minute. The message names the cause.",
+            "Only while the game is open, and at most once a minute. You also learn what to do about it.",
         );
         ui.add_enabled_ui(self.form.alerts, |ui| {
             ui.horizontal(|ui| {
                 ui.checkbox(&mut self.form.sound, "With a sound");
                 if ui.button("Try it").clicked() {
                     tray.notify(
-                        "This is how netlane tells you",
-                        "The message names what causes the lag or heat.",
+                        "This is how netlane talks to you",
+                        "When it lags, you read here why, and what to do.",
                         self.form.sound,
                     );
                 }
@@ -187,7 +187,7 @@ impl Background {
         });
         theme::muted(
             ui,
-            "Windows usually holds messages back during full-screen games and shows them later. You still hear the sound.",
+            "In full-screen games, Windows usually shows messages only after the game. You still hear the sound.",
         );
         ui.add_space(6.0);
         ui.checkbox(
@@ -196,7 +196,7 @@ impl Background {
         );
         theme::muted(
             ui,
-            "netlane stays as an icon beside the clock. Right-click it to quit.",
+            "netlane then waits as a small icon beside the clock. Right-click the icon to quit.",
         );
         ui.add_space(26.0);
     }

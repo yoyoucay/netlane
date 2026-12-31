@@ -79,7 +79,8 @@ impl Form {
 
 struct Plan {
     form: Form,
-    result: std::result::Result<Vec<String>, String>,
+    /// A plain sentence and the technical details of each change.
+    result: std::result::Result<Vec<(String, String)>, String>,
 }
 
 pub struct Fix {
@@ -165,7 +166,7 @@ impl Fix {
             }
             match &self.applied {
                 Err(error) => {
-                    theme::heading(ui, "Cannot read the saved tuning", theme::HEADLINE);
+                    theme::heading(ui, "Cannot read what was changed", theme::HEADLINE);
                     ui.label(error);
                 }
                 Ok(changes) if changes.is_empty() => {
@@ -179,7 +180,7 @@ impl Fix {
                     Ok(changes) if changes.is_empty() => {
                         "Not applied. Your settings are as they were."
                     }
-                    _ => "Not undone. The tuning may still be active; try again.",
+                    _ => "Not undone. The changes may still be active. Please try again.",
                 });
                 theme::muted(ui, error);
             }
@@ -202,7 +203,7 @@ impl Fix {
         }
         theme::muted(
             ui,
-            "Windows looks for other Wi-Fi networks now and then, and each time can cause a lag spike. This pauses it while the game runs and netlane is open. No administrator rights, no restart.",
+            "Windows searches for other Wi-Fi networks now and then, and each time the game can lag for a moment. This stops the search while you play and netlane is running.",
         );
         match self.status() {
             None => {}
@@ -210,10 +211,10 @@ impl Fix {
                 ui.label(format!("Ready. Starts together with {}.", profile.name));
             }
             Some(Status::Active) => {
-                ui.label("Active. Wi-Fi scans are paused.");
+                ui.label("Active. Windows is not searching.");
             }
             Some(Status::NoWifi) => {
-                ui.label("Not needed. This PC is not on Wi-Fi.");
+                ui.label("Not needed. This PC uses a cable.");
             }
             Some(Status::Failed(error)) => {
                 ui.label("Windows did not allow it. Nothing was changed.");
@@ -229,26 +230,32 @@ impl Fix {
         game_args: &[String],
         programs: &mut Programs,
     ) {
-        theme::heading(ui, "Keep the line free for the game", theme::HEADLINE);
+        theme::heading(ui, "Put your game first", theme::HEADLINE);
         theme::muted(
             ui,
-            "Helps when uploads on this PC cause the lag. Run the busy-line test first to find out.",
+            "For when other programs on this PC make the game lag. Not sure? Open Test and tick the box for downloads and uploads.",
         );
         ui.add_space(8.0);
         if cfg!(windows) {
             self.cap_rows(ui, programs);
             ui.add_space(8.0);
-            ui.checkbox(&mut self.form.fast_ack, "Confirm every packet immediately");
+            ui.checkbox(
+                &mut self.form.fast_ack,
+                "Answer the game server without delay",
+            );
             theme::muted(
                 ui,
-                "Only for games that use TCP, such as Path of Exile 2. Most shooters use UDP, where this does nothing. Leave it off if unsure.",
+                "Only helps in a few games, such as Path of Exile 2. In most shooters it does nothing. Not sure? Leave it off.",
             );
         } else {
             ui.horizontal(|ui| {
                 ui.label("Limit all uploads to");
                 ui.add(mbit_box(&mut self.form.uplink));
             });
-            theme::muted(ui, "Use about 90% of your real upload speed.");
+            theme::muted(
+                ui,
+                "Take a little less than your real upload speed, about 90%.",
+            );
         }
 
         let options = self.form.options();
@@ -257,7 +264,12 @@ impl Fix {
                 .as_ref()
                 .map_err(ToString::to_string)
                 .and_then(|o| tune::plan(profile, o).map_err(|e| e.to_string()))
-                .map(|changes| changes.iter().map(Change::describe).collect());
+                .map(|changes| {
+                    changes
+                        .iter()
+                        .map(|change| (change.describe(), change.technical()))
+                        .collect()
+                });
             self.plan = Some(Plan {
                 form: self.form.clone(),
                 result,
@@ -268,8 +280,8 @@ impl Fix {
         match self.plan.as_ref().map(|p| &p.result) {
             Some(Ok(lines)) => {
                 theme::heading(ui, "What will change", theme::SECTION);
-                for line in lines {
-                    theme::muted(ui, line);
+                for (line, technical) in lines {
+                    theme::muted(ui, line).on_hover_text(technical);
                 }
             }
             Some(Err(error)) => {
@@ -293,12 +305,12 @@ impl Fix {
         }
         theme::muted(
             ui,
-            "Asks for administrator rights. One click undoes everything.",
+            "Windows asks for permission. One click undoes everything.",
         );
     }
 
     fn cap_rows(&mut self, ui: &mut egui::Ui, programs: &mut Programs) {
-        theme::heading(ui, "Upload limits", theme::SECTION);
+        theme::heading(ui, "Slow down uploads of", theme::SECTION);
         let mut remove = None;
         for (index, (exe, mbit)) in self.form.caps.iter_mut().enumerate() {
             ui.horizontal(|ui| {
@@ -317,7 +329,7 @@ impl Fix {
                 self.form.caps.push((String::new(), 2.0));
             }
             if ui
-                .button("Find uploading programs")
+                .button("Find programs that upload")
                 .on_hover_text(
                     "Adds cloud storage, game launchers and torrent programs that are open",
                 )
@@ -346,7 +358,7 @@ impl Fix {
             }
         }
         self.search_note = Some(match caps.len() - before {
-            0 => "No other known uploading program is open.".into(),
+            0 => "No other program that is known to upload is open.".into(),
             1 => "Added 1 program.".into(),
             count => format!("Added {count} programs."),
         });
@@ -354,12 +366,12 @@ impl Fix {
 
     fn show_applied(&mut self, ui: &mut egui::Ui) {
         let Ok(changes) = &self.applied else { return };
-        theme::heading(ui, "Tuning is active", theme::HEADLINE);
+        theme::heading(ui, "Your game comes first", theme::HEADLINE);
         for change in changes {
-            theme::muted(ui, change.describe());
+            theme::muted(ui, change.describe()).on_hover_text(change.technical());
         }
         if tune::needs_restart(changes) {
-            ui.label("Restart Windows once so all of it takes effect.");
+            ui.label("Restart Windows once, so that all of it works.");
         }
         ui.add_space(6.0);
         let label = if self.job.running() {
@@ -378,19 +390,19 @@ impl Fix {
     fn show_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
         theme::heading(
             ui,
-            &format!("{} network mode", profile.name),
+            &format!("Network mode of {}", profile.name),
             theme::SECTION,
         );
         theme::muted(
             ui,
-            "Lockstep waits for the server on every action. Predictive hides lag but can snap you back. The game does not document this setting, and players report mixed results.",
+            "Lockstep: every action waits for the server. Good with a low ping. Predictive: hides lag, but can throw you back a step. Not sure? Leave it on auto.",
         );
         let mode = self
             .mode
             .get_or_insert_with(|| netmode::read(profile, None).map_err(|e| e.to_string()));
         match mode {
             Err(_) => {
-                ui.label("Game settings file not found. Start the game once, then check again.");
+                ui.label("The settings of the game were not found. Start the game once, then check again.");
                 if ui.button("Check again").clicked() {
                     self.mode = None;
                 }
@@ -409,9 +421,10 @@ impl Fix {
                 });
                 if let Some(value) = picked {
                     self.mode_outcome = match netmode::write(profile, setting, &value) {
-                        Ok(Some(backup)) => {
-                            Some(format!("Saved. Original kept at {}", backup.display()))
-                        }
+                        Ok(Some(backup)) => Some(format!(
+                            "Saved. A copy of the old settings is at {}",
+                            backup.display()
+                        )),
                         Ok(None) => None,
                         Err(error) => Some(error.to_string()),
                     };

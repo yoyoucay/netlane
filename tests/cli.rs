@@ -108,7 +108,7 @@ fn c4_test_gives_a_verdict() {
     let user = User::new("c4");
     let report = user.succeeds(&["diagnose", "--target", "127.0.0.1", "--seconds", "5"]);
     assert!(report.contains("127.0.0.1"), "{report}");
-    assert!(report.contains("Network path is clean"), "{report}");
+    assert!(report.contains("Your connection is fine"), "{report}");
 }
 
 #[test]

@@ -39,9 +39,9 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 
 | Segment | Ends at |
 |---|---|
-| Local network | Last home router. `192.168/16` and `172.16/12` count as home, other private addresses only as the first hop |
-| ISP line | First hop after home |
-| Beyond ISP | The server, or the last hop that answers |
+| Your home | Last home router. `192.168/16` and `172.16/12` count as home, other private addresses only as the first hop |
+| Your internet | First hop after home |
+| To the game | The server, or the last hop that answers |
 
 ### What counts as a spike
 

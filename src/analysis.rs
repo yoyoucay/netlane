@@ -34,9 +34,9 @@ impl Segment {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Lan => "local network",
-            Self::Isp => "ISP line",
-            Self::Remote => "beyond ISP",
+            Self::Lan => "your home",
+            Self::Isp => "your internet",
+            Self::Remote => "to the game",
         }
     }
 }
@@ -67,6 +67,15 @@ pub struct Summary {
     pub median: f64,
     pub p95: f64,
     pub jitter: f64,
+}
+
+/// "3 times" in words that fit after "it lagged".
+pub fn times(count: usize) -> String {
+    match count {
+        0 => "never".into(),
+        1 => "once".into(),
+        n => format!("{n} times"),
+    }
 }
 
 /// Formats milliseconds. NaN means every probe was lost.

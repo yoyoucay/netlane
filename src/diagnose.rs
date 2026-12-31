@@ -52,10 +52,10 @@ pub enum Step {
 impl fmt::Display for Step {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Tracing => "Tracing the route",
-            Self::Sampling => "Measuring latency",
-            Self::Downloading => "Measuring latency during a download",
-            Self::Uploading => "Measuring latency during an upload",
+            Self::Tracing => "Finding the way to the server",
+            Self::Sampling => "Checking your connection",
+            Self::Downloading => "Checking it during a download",
+            Self::Uploading => "Checking it during an upload",
         })
     }
 }
@@ -89,7 +89,7 @@ pub fn run(
     let mut warnings = Vec::new();
     if !target.is_game_server() {
         warnings.push(
-            "This tested your internet line, not the game server. If the game is running, enter its server IP to test the whole way."
+            "This tested your internet connection, but not the way to the game server. Start the test while you are in a match."
                 .to_owned(),
         );
     }
@@ -244,7 +244,7 @@ pub fn findings(findings: &[Finding]) -> String {
     }
     findings.iter().fold(String::new(), |mut out, finding| {
         let kind = finding.kind;
-        let _ = writeln!(out, "  - {} ({})", kind.title(), finding.evidence);
+        let _ = writeln!(out, "  - {}\n    {}", kind.title(), finding.evidence);
         let _ = writeln!(out, "    {}", kind.action());
         if let Some(command) = kind.command() {
             let _ = writeln!(out, "    {command}");
