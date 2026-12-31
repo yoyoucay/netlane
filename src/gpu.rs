@@ -174,14 +174,88 @@ pub fn read() -> Result<Option<Reading>> {
     read_with(&mut None)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Kind {
+    Game,
+    /// Has a window that can be closed.
+    Open,
+    /// Runs without a window.
+    Background,
+    /// Part of Windows itself.
+    Windows,
+}
+
 /// A program that uses the graphics card.
 #[derive(Debug, Clone, PartialEq)]
 pub struct App {
     pub exe: String,
     pub title: Option<String>,
     pub percent: f64,
-    /// False for games, parts of Windows, and programs without a window.
-    pub can_close: bool,
+    pub kind: Kind,
+}
+
+impl App {
+    /// The title of its window, or else its file name without the ending.
+    pub fn name(&self) -> &str {
+        self.title.as_deref().unwrap_or_else(|| {
+            let end = self.exe.len().saturating_sub(4);
+            match self.exe.get(end..) {
+                Some(ending) if ending.eq_ignore_ascii_case(".exe") => &self.exe[..end],
+                _ => &self.exe,
+            }
+        })
+    }
+}
+
+/// Programs that Windows needs, whatever they use.
+const WINDOWS: [&str; 19] = [
+    "System",
+    "dwm.exe",
+    "csrss.exe",
+    "explorer.exe",
+    "svchost.exe",
+    "sihost.exe",
+    "Taskmgr.exe",
+    "SearchHost.exe",
+    "SystemSettings.exe",
+    "TextInputHost.exe",
+    "ShellExperienceHost.exe",
+    "StartMenuExperienceHost.exe",
+    "ApplicationFrameHost.exe",
+    "LockApp.exe",
+    "RuntimeBroker.exe",
+    "audiodg.exe",
+    "conhost.exe",
+    "services.exe",
+    "winlogon.exe",
+];
+
+/// Says in one sentence whether closing something is worth it, and whether everything is fine.
+pub fn advice(apps: &[App]) -> (String, bool) {
+    const WORTH_IT: f64 = 10.0;
+    let sum = |wanted: fn(Kind) -> bool| -> f64 {
+        let used: f64 = apps
+            .iter()
+            .filter(|app| wanted(app.kind))
+            .map(|app| app.percent)
+            .sum();
+        used.min(100.0)
+    };
+    let game = sum(|kind| kind == Kind::Game);
+    let others = sum(|kind| matches!(kind, Kind::Open | Kind::Background));
+    if others >= WORTH_IT {
+        let text = format!(
+            "Other programs use {others:.0}% of your graphics card. Close what you do not need."
+        );
+        (text, false)
+    } else if game > 0.0 {
+        let text = format!(
+            "Your game uses {game:.0}%, other programs only {others:.0}%. There is nothing you need to close."
+        );
+        (text, true)
+    } else {
+        ("No game uses your graphics card right now.".into(), true)
+    }
 }
 
 /// Programs by usage. Like Task Manager, it counts the busiest part of the card, because parts
@@ -228,9 +302,18 @@ fn apps(load: &mut sys::GpuLoad, games: &[String]) -> Result<Vec<App>> {
         .map(|(exe, percent)| {
             let window = open.iter().find(|p| p.exe.eq_ignore_ascii_case(&exe));
             let known_game = games.iter().any(|g| g.eq_ignore_ascii_case(&exe));
+            let kind = if known_game || window.is_some_and(|w| w.is_game) {
+                Kind::Game
+            } else if WINDOWS.iter().any(|w| w.eq_ignore_ascii_case(&exe)) {
+                Kind::Windows
+            } else if window.is_some() {
+                Kind::Open
+            } else {
+                Kind::Background
+            };
             App {
                 title: window.map(|w| w.title.clone()),
-                can_close: window.is_some_and(|w| !w.is_game) && !known_game,
+                kind,
                 exe,
                 percent,
             }
@@ -240,7 +323,7 @@ fn apps(load: &mut sys::GpuLoad, games: &[String]) -> Result<Vec<App>> {
 
 /// Asks the program to close its windows. It can still ask to save, or refuse.
 pub fn close(app: &App) -> Result<()> {
-    if app.can_close {
+    if app.kind == Kind::Open {
         sys::close_program(&app.exe)
     } else {
         Err(Error::NothingToClose(app.exe.clone()))
@@ -477,14 +560,44 @@ mod tests {
         );
     }
 
+    fn app(exe: &str, percent: f64, kind: Kind) -> App {
+        App {
+            exe: exe.into(),
+            title: None,
+            percent,
+            kind,
+        }
+    }
+
     #[test]
-    fn games_are_never_closed() {
-        let app = App {
-            exe: "game.exe".into(),
-            title: Some("Game".into()),
-            percent: 90.0,
-            can_close: false,
-        };
-        assert!(matches!(close(&app), Err(Error::NothingToClose(_))));
+    fn advice_depends_on_what_can_be_closed() {
+        let game = app("game.exe", 54.0, Kind::Game);
+        let windows = app("dwm.exe", 30.0, Kind::Windows);
+        let browser = app("chrome.exe", 18.0, Kind::Open);
+        let (text, fine) = advice(&[game.clone(), windows.clone()]);
+        assert!(fine && text.contains("54%"), "{text}");
+        let (text, fine) = advice(&[game, windows.clone(), browser]);
+        assert!(!fine && text.contains("18%"), "{text}");
+        assert!(advice(&[windows]).0.starts_with("No game"));
+    }
+
+    #[test]
+    fn names_are_readable() {
+        assert_eq!(
+            app("Cloudflare WARP.exe", 1.0, Kind::Open).name(),
+            "Cloudflare WARP"
+        );
+        assert_eq!(app("System", 1.0, Kind::Windows).name(), "System");
+        assert_eq!(app("ä.x", 1.0, Kind::Open).name(), "ä.x");
+    }
+
+    #[test]
+    fn only_open_programs_can_be_closed() {
+        for kind in [Kind::Game, Kind::Windows, Kind::Background] {
+            assert!(matches!(
+                close(&app("game.exe", 90.0, kind)),
+                Err(Error::NothingToClose(_))
+            ));
+        }
     }
 }

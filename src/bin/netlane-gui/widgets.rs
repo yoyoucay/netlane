@@ -60,6 +60,21 @@ pub fn switch(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
     .inner
 }
 
+/// A filled part of a line. `part` is between 0 and 1 and moves smoothly to a new value.
+pub fn bar(ui: &mut Ui, id: Id, size: Vec2, part: f32, color: Color32) {
+    let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
+    let part = ui
+        .ctx()
+        .animate_value_with_time(id, part.clamp(0.0, 1.0), 0.6);
+    let radius = size.y / 2.0;
+    ui.painter().rect_filled(rect, radius, theme::RAISED);
+    if part > 0.0 {
+        let width = (rect.width() * part).max(size.y);
+        let filled = Rect::from_min_size(rect.min, vec2(width, size.y));
+        ui.painter().rect_filled(filled, radius, color);
+    }
+}
+
 /// Part of a circle, as a thick line. Angles are in turns, starting at the top, clockwise.
 pub fn arc(painter: &egui::Painter, center: Pos2, radius: f32, turns: [f32; 2], stroke: Stroke) {
     let [from, to] = turns;

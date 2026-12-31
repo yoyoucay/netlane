@@ -749,7 +749,7 @@ impl eframe::App for App {
         }
         self.follow_games(ctx);
         self.fix.poll(ctx);
-        self.gpu.poll();
+        self.gpu.poll(ctx);
         self.servers.poll();
         self.background.start_hidden(ctx);
         self.background.handle_close(ctx);

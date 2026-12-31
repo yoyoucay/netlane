@@ -22,7 +22,7 @@ The pages:
 - Servers: pings the published server locations of your game and names the nearest one, for the games listed above. "Watch" measures one of them until you click "Back to automatic". For Path of Exile 2 it also ends when you close netlane, because netlane finds the real server by itself.
 - Test: 35 s check with a verdict, or 55 s including lag while the line is busy.
 - Optimize: alerts while you play, game mode, upload limits, Path of Exile 2 network mode, one-click undo.
-- GPU: temperature, power and fan of your graphics card, whatever its brand, and the programs that use it. AMD Radeon cards can also be set to use less power, with one-click undo. Windows only.
+- GPU: temperature, power and fan of your graphics card, whatever its brand. Below it, how much your game, your open programs and Windows itself use of it, and whether closing something is worth it. AMD Radeon cards can also be set to use less power, with one-click undo. Windows only.
 - History: how your last games went: how long, ping, how often it lagged and why, and how hot the graphics card got.
 
 What Optimize does, and when it helps:

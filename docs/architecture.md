@@ -90,6 +90,7 @@ While the GPU page is closed, `gpu::Monitor` reads the card every 10 s and close
 
 - `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
+- `gpu::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The advice above the list is `gpu::advice`.
 
 ## Setup
 

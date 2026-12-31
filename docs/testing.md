@@ -67,8 +67,9 @@ Code: `tests/cli.rs`.
 | W28 | Update | Run a newer setup while netlane is running | netlane closes by itself and is replaced. Games and history are still there |
 | W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
 | W30 | Welcome | Open netlane with and without a game open, and once after "Greet me when netlane starts" was switched off | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Switched off, the last page opens |
+| W31 | Close what uses the card | GPU, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
 
-W9 to W12, W14 to W17, W19 to W22, and W27 to W29 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29 and W31 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -99,6 +100,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
 | W30 | Passed with version 0.10.0 | Passed with version 0.10.0 | Not run |
+| W31 | Windows only | Passed with version 0.10.0 and made-up usage | Not run |
 | W27 to W29 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
