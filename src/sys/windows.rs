@@ -9,17 +9,23 @@ use std::{
     },
     path::{Path, PathBuf},
     process::Command,
-    ptr::null_mut,
+    ptr::{null, null_mut},
     time::Duration,
 };
 
+use windows_sys::Wdk::System::SystemInformation::{
+    NtQuerySystemInformation, SystemProcessInformation,
+};
 use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
-use windows_sys::Win32::System::SystemInformation::OSVERSIONINFOW;
+use windows_sys::Win32::System::SystemInformation::{
+    GlobalMemoryStatusEx, MEMORYSTATUSEX, OSVERSIONINFOW,
+};
+use windows_sys::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
 use windows_sys::Win32::{
     Foundation::{
         CloseHandle, ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
         ERROR_NO_MORE_FILES, ERROR_PATH_NOT_FOUND, HANDLE, HWND, INVALID_HANDLE_VALUE, LPARAM,
-        RECT,
+        RECT, STATUS_INFO_LENGTH_MISMATCH,
     },
     NetworkManagement::IpHelper::{
         ConvertInterfaceIndexToLuid, ConvertInterfaceLuidToGuid, GetBestInterface,
@@ -48,18 +54,19 @@ use windows_sys::Win32::{
     UI::{
         Shell::{
             FOLDERID_Documents, IsUserAnAdmin, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
-            SHGetKnownFolderPath, ShellExecuteExW,
+            SHGetKnownFolderPath, ShellExecuteExW, ShellExecuteW,
         },
         WindowsAndMessaging::{
             EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongW, GetWindowRect,
             GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MB_ICONERROR,
-            MessageBoxW, PostMessageW, SW_HIDE, WM_CLOSE, WS_EX_TOOLWINDOW,
+            MessageBoxW, PostMessageW, SW_HIDE, SW_SHOWNORMAL, WM_CLOSE, WS_EX_TOOLWINDOW,
         },
     },
 };
 
-use super::{BACKGROUND_ARG, Process, Program, Reply, in_game_folder};
+use super::{BACKGROUND_ARG, Process, ProcessUse, Program, Reply, in_game_folder};
 use crate::{
+    apps::Memory,
     error::{Error, Result},
     profile::NetMode,
     vpn::Connection,
@@ -312,6 +319,128 @@ pub fn list_processes() -> Result<Vec<(u32, String)>> {
         return Err(Error::Os("process listing", end));
     }
     Ok(found)
+}
+
+/// Asks for all processes at once. That opens none of them, which matters for games: anti-cheat
+/// systems watch who opens their process.
+pub fn process_use() -> Result<Vec<ProcessUse>> {
+    const SPARE: usize = 64 * 1024;
+    let mut buffer = vec![0u64; 32 * 1024];
+    let mut status = STATUS_INFO_LENGTH_MISMATCH;
+    // Programs that start between two calls make the list longer.
+    for _ in 0..5 {
+        let mut needed = 0u32;
+        // SAFETY: the size of the buffer is passed in bytes, and `needed` is a live local.
+        status = unsafe {
+            NtQuerySystemInformation(
+                SystemProcessInformation,
+                buffer.as_mut_ptr().cast(),
+                size_of_val(buffer.as_slice()) as u32,
+                &raw mut needed,
+            )
+        };
+        if status != STATUS_INFO_LENGTH_MISMATCH {
+            break;
+        }
+        buffer.resize((needed as usize + SPARE).div_ceil(size_of::<u64>()), 0);
+    }
+    if status != 0 {
+        return Err(Error::Command {
+            command: "the list of programs".into(),
+            detail: format!("Windows answered {status:#x}"),
+        });
+    }
+    let mut found = Vec::new();
+    let mut offset = 0;
+    while offset + size_of::<SYSTEM_PROCESS_INFORMATION>() <= size_of_val(buffer.as_slice()) {
+        // SAFETY: the entry is inside the buffer. Copied, because Wine does not align entries.
+        let entry = unsafe {
+            buffer
+                .as_ptr()
+                .byte_add(offset)
+                .cast::<SYSTEM_PROCESS_INFORMATION>()
+                .read_unaligned()
+        };
+        // The id 0 only stands for a processor that has nothing to do.
+        if !entry.UniqueProcessId.is_null() {
+            found.push(use_of(&entry));
+        }
+        match entry.NextEntryOffset {
+            0 => break,
+            next => offset += next as usize,
+        }
+    }
+    Ok(found)
+}
+
+fn use_of(entry: &SYSTEM_PROCESS_INFORMATION) -> ProcessUse {
+    // Not named in the header, but unchanged since Windows Vista: private memory in use, then at
+    // 32 and 40 the time spent in the program and in Windows, in tenths of a microsecond.
+    let field = |at: usize| {
+        let mut bytes = [0u8; 8];
+        bytes.copy_from_slice(&entry.Reserved1[at..at + 8]);
+        u64::from_le_bytes(bytes)
+    };
+    let name = entry.ImageName;
+    let exe = if name.Buffer.is_null() {
+        "System".into()
+    } else {
+        let letters: Vec<u16> = (0..usize::from(name.Length) / 2)
+            // SAFETY: Windows puts the name into the same buffer, and `Length` counts bytes.
+            .map(|at| unsafe { name.Buffer.add(at).read_unaligned() })
+            .collect();
+        String::from_utf16_lossy(&letters)
+    };
+    ProcessUse {
+        pid: entry.UniqueProcessId as usize as u32,
+        exe,
+        busy: Duration::from_nanos((field(32) + field(40)).saturating_mul(100)),
+        memory: match field(0) {
+            0 => entry.WorkingSetSize as u64,
+            private => private,
+        },
+        // Players are signed in from session 1 on.
+        service: entry.SessionId == 0,
+    }
+}
+
+pub fn memory() -> Result<Memory> {
+    // SAFETY: MEMORYSTATUSEX is plain data for which zero is valid.
+    let mut status: MEMORYSTATUSEX = unsafe { zeroed() };
+    status.dwLength = size_of::<MEMORYSTATUSEX>() as u32;
+    // SAFETY: `status` is a live local and says how large it is.
+    if unsafe { GlobalMemoryStatusEx(&raw mut status) } == 0 {
+        return Err(Error::Os("reading the memory", io::Error::last_os_error()));
+    }
+    Ok(Memory {
+        used: status.ullTotalPhys.saturating_sub(status.ullAvailPhys),
+        total: status.ullTotalPhys,
+    })
+}
+
+/// The page of Windows where the player picks what starts with it.
+pub fn open_startup_settings() -> Result<()> {
+    let (verb, page) = (wide("open"), wide("ms-settings:startupapps"));
+    // SAFETY: the strings are NUL-terminated and outlive the call.
+    let result = unsafe {
+        ShellExecuteW(
+            null_mut(),
+            verb.as_ptr(),
+            page.as_ptr(),
+            null(),
+            null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    // Up to 32 means an error.
+    if result as usize > 32 {
+        Ok(())
+    } else {
+        Err(Error::Os(
+            "opening the Windows settings",
+            io::Error::last_os_error(),
+        ))
+    }
 }
 
 fn image_path(pid: u32) -> Option<PathBuf> {

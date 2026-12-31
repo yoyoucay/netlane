@@ -3,6 +3,7 @@ use std::{
     fs,
     net::Ipv4Addr,
     path::{Path, PathBuf},
+    time::Duration,
 };
 
 use crate::error::{Error, Result};
@@ -66,6 +67,19 @@ pub const BACKGROUND_ARG: &str = "--background";
 pub enum TrayEvent {
     Open,
     Quit,
+}
+
+/// What one process has used so far.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProcessUse {
+    pub pid: u32,
+    pub exe: String,
+    /// Processor time since its start, on all cores together.
+    pub busy: Duration,
+    /// Bytes that only this process uses.
+    pub memory: u64,
+    /// Runs for the system and not for the player.
+    pub service: bool,
 }
 
 /// A program the user has open, for pickers.

@@ -384,8 +384,8 @@ impl App {
                 (Page::Fix, "Optimize", "Make this PC put your game first"),
                 (
                     Page::Gpu,
-                    "GPU",
-                    "Temperature of your graphics card, and what uses it",
+                    "PC",
+                    "Which programs slow this PC down, and how warm the graphics card is",
                 ),
                 (Page::History, "History", "How your last games went"),
             ];
@@ -839,7 +839,8 @@ impl eframe::App for App {
             .frame(content)
             .show(ui, |ui| {
                 widgets::fade_in(ui, self.opened);
-                self.show_page(ui);
+                // Each page keeps its own scroll position.
+                ui.push_id(self.page as u8, |ui| self.show_page(ui));
             });
     }
 

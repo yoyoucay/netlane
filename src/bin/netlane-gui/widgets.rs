@@ -166,12 +166,10 @@ pub fn step(ui: &mut Ui, name: &str, state: &Step<'_>) {
             Step::Done(_, fine) => {
                 let color = if *fine { theme::GOOD } else { theme::SLOW };
                 painter.circle_filled(center, 10.0, color);
-                let line = Stroke::new(2.5, theme::BACKGROUND);
                 if *fine {
-                    let points = [(-4.0, 0.5), (-1.0, 3.5), (4.5, -3.0)];
-                    let points = points.map(|(x, y)| center + vec2(x, y)).to_vec();
-                    painter.add(Shape::line(points, line));
+                    tick(painter, center);
                 } else {
+                    let line = Stroke::new(2.5, theme::BACKGROUND);
                     painter.line_segment([center - vec2(0.0, 5.0), center + vec2(0.0, 1.0)], line);
                     painter.circle_filled(center + vec2(0.0, 4.5), 1.6, theme::BACKGROUND);
                 }
@@ -179,7 +177,8 @@ pub fn step(ui: &mut Ui, name: &str, state: &Step<'_>) {
         }
         match state {
             Step::Done(result, _) => {
-                ui.label(RichText::new(*result).font(theme::strong(theme::BODY)));
+                let text = RichText::new(*result).font(theme::strong(theme::BODY));
+                ui.add(egui::Label::new(text).wrap());
             }
             Step::Running => {
                 ui.label(name);
@@ -189,6 +188,13 @@ pub fn step(ui: &mut Ui, name: &str, state: &Step<'_>) {
             }
         }
     });
+}
+
+/// The sign for "done" or "picked", on a bright ground.
+pub fn tick(painter: &egui::Painter, center: Pos2) {
+    let points = [(-4.0, 0.5), (-1.0, 3.5), (4.5, -3.0)];
+    let points = points.map(|(x, y)| center + vec2(x, y)).to_vec();
+    painter.add(Shape::line(points, Stroke::new(2.5, theme::BACKGROUND)));
 }
 
 const TOAST_TIME: Duration = Duration::from_secs(4);
