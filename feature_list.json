@@ -94,6 +94,12 @@
       "title": "List the programs that use the graphics card and close them on request",
       "status": "in_progress",
       "evidence": "G7 and W17 under Wine with tests/fake_pdh.c, tests in src/gpu.rs. Programs listed on real Windows. Closing not yet run there."
+    },
+    {
+      "id": "resume-automatic",
+      "title": "Follow the game's own server after a restart of netlane",
+      "status": "done",
+      "evidence": "W18 on Linux, test in src/bin/netlane-gui/app.rs."
     }
   ]
 }

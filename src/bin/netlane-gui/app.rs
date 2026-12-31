@@ -45,6 +45,25 @@ impl Choice {
     fn game_key(&self) -> (&str, &str) {
         (&self.game, &self.process)
     }
+
+    /// The choice from last time, as it makes sense for a new start. A watched address would hide
+    /// the real server of a game that names it. Other games have nothing better to measure.
+    fn resumed(self, profiles: &[Profile]) -> Self {
+        let finds_server = profiles
+            .iter()
+            .any(|p| p.id == self.game && p.log_file.is_some());
+        let unknown = !self.game.is_empty() && !profiles.iter().any(|p| p.id == self.game);
+        if unknown {
+            Self::default()
+        } else if finds_server {
+            Self {
+                server: String::new(),
+                ..self
+            }
+        } else {
+            self
+        }
+    }
 }
 
 impl From<&Program> for Choice {
@@ -129,10 +148,7 @@ impl App {
             .unwrap_or_default();
         let profiles_file = std::env::var_os("NETLANE_PROFILES").map(PathBuf::from);
         let profiles = profile::load(profiles_file.as_deref())?;
-        let mut choice = settings.choice;
-        if !choice.game.is_empty() && !profiles.iter().any(|p| p.id == choice.game) {
-            choice = Choice::default();
-        }
+        let mut choice = settings.choice.resumed(&profiles);
         let mut programs = Programs::default();
         programs.refresh();
         // Open on the game being played, unless the last choice is running too.
@@ -467,6 +483,17 @@ impl App {
     }
 }
 
+/// What to do while the running game shows no server.
+fn no_server_hint(profile: &Profile) -> &'static str {
+    if profile.log_file.is_some() {
+        "Normal in menus. Enter the game world, and netlane finds the server by itself."
+    } else if profile.servers.is_some() {
+        "Normal in menus, and for games that hide their server. Open Servers to find the nearest one and watch it."
+    } else {
+        "Normal in menus, and for games that hide their server. If you know the server IP, enter it at the top."
+    }
+}
+
 /// A list that cannot be read has already been reported by `profile::load`.
 fn saved_ids() -> Vec<String> {
     let saved = profile::saved().unwrap_or_default();
@@ -549,8 +576,8 @@ impl eframe::App for App {
             .frame(content)
             .show(ui, |ui| match self.page {
                 Page::Live => {
-                    let has_servers = self.profile().is_ok_and(|p| p.servers.is_some());
-                    if self.live.show(ui, self.test.running(), has_servers) {
+                    let hint = self.profile().map_or("", |p| no_server_hint(&p));
+                    if self.live.show(ui, self.test.running(), hint) {
                         self.page = Page::Test;
                     }
                 }
@@ -600,5 +627,30 @@ impl eframe::App for App {
             fix: self.fix.form.clone(),
         };
         eframe::set_value(storage, SETTINGS, &settings);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn watched_server_is_only_kept_for_games_that_hide_theirs() {
+        let profiles = profile::load(None).unwrap();
+        let watching = |game: &str| Choice {
+            game: game.into(),
+            server: "192.0.2.7".into(),
+            ..Choice::default()
+        };
+        assert_eq!(watching("poe2").resumed(&profiles).server, "");
+        assert_eq!(watching("poe2").resumed(&profiles).game, "poe2");
+        assert_eq!(watching("cs2").resumed(&profiles).server, "192.0.2.7");
+        assert!(watching("removed-game").resumed(&profiles) == Choice::default());
+        let unlisted = Choice {
+            process: "x.exe".into(),
+            ..watching("")
+        };
+        assert_eq!(unlisted.resumed(&profiles).server, "192.0.2.7");
     }
 }

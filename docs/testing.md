@@ -52,6 +52,7 @@ Code: `tests/cli.rs`.
 | W15 | Lower the power limit and undo it | GPU, choose a value, "Apply limit", allow it, then "Undo limit" | The limit is shown as active, power falls under load, then the slider returns and the limit is as before |
 | W16 | Card refuses the limit | W15 with automatic tuning on in AMD Software | Says to change that first. Nothing stays applied |
 | W17 | Programs that use the card | GPU, with a game and a browser playing a video open. "Close", then "Close all its windows" for the browser | Numbers close to those in Task Manager. No button for the game. Only the browser closes |
+| W18 | Start again after watching a server | W5, wait 30 s, close and open netlane, then enter the game world | Path of Exile 2: the address is gone, and Live shows the game's own server a few seconds after entering. Games that hide their server: the address is still set |
 
 W9 to W12 and W14 to W17 need Windows. W11 changes the machine until it is undone.
 
@@ -78,6 +79,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, but wrongly said that the card was back at another limit. The owner reports that undo works. 0.4.1 not run |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |
+| W18 | Passed with version 0.4.2, local addresses and a log file written by hand | Not run | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 
