@@ -411,6 +411,17 @@ impl App {
                     )
                     .on_hover_text("Leave empty unless the game hides its server")
                     .lost_focus();
+                if !self.active.server.trim().is_empty()
+                    && ui
+                        .button("Back to automatic")
+                        .on_hover_text(
+                            "Only this address is measured, not the server you play on. Click to follow the game again.",
+                        )
+                        .clicked()
+                {
+                    self.choice.server.clear();
+                    done = true;
+                }
                 let has_program = listed || !self.choice.process.trim().is_empty();
                 if done && has_program {
                     self.accept_choice();
