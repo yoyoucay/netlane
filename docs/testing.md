@@ -83,7 +83,7 @@ Code: `tests/cli.rs`.
 | W42 | How it goes on the icon | Look at the icon and hold the mouse over it: without a game, in a game, after one lag, after several, and after the game is closed | No sign, green dot, yellow triangle, red square, no sign. The text says the same in words, with the place that causes the lag |
 | W43 | When it lags | Play on several days at different hours, then open History | A bar for each hour in which you played. The sentence above names the worst hours and what to do, or says that the time makes no difference |
 | W44 | Wide window | Open Optimize, PC and History in a maximised window, then make it narrow. Scroll down, restart netlane | Two columns on the wide window, one on the narrow one. After the restart, every page starts at its top |
-| W45 | A chat is no game | Add the chat window of Steam to your games, or open it beside a game | It is listed under "Open programs" and can be selected. netlane does not switch to it, and it does not appear in the history |
+| W45 | A chat is no game | Open the chat window of Steam beside a game, try to add it to your games, and start with a list in which it was saved by an old version | It can't be added, and an old entry is not shown. It is listed under "Open programs" and can be selected. netlane does not switch to it, and it does not appear in the history |
 | W46 | About | Click "About" at the bottom | The creator, everybody in `CONTRIBUTORS.md`, and the terms. The button opens the page on GitHub |
 | W47 | Both languages | Start netlane on a PC in Bahasa Indonesia, or switch at the bottom. Open every page, Feedback, About and the menu of the icon. Restart netlane | Every text changes and fits, the line about the server within seconds. The choice stays after the restart |
 | W48 | Delete from the history | History, "Delete game" in a line, "Cancel", then again and confirm. Then "Delete history" | It asks each time and says that it can't be undone. Only the confirmed game is gone, then all |
@@ -112,7 +112,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | G8 | Windows only | Failed with 0.4.0, passed with 0.4.1 | Not run, W15 instead |
 | W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
 | W14 | Windows only | Passed with the stand-in | All values read on a Radeon RX 7600 XT with driver 32.0.31041.1004, through `netlane gpu`. Not compared with AMD Software. NVIDIA and Intel cards not run |
-| W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, but wrongly said that the card was back at another limit. The owner reports that undo works. 0.4.1 not run |
+| W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, and the owner reports that undo works. With 0.16.0, the limit of -6% is shown as active |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |
 | W18 | Passed with version 0.4.2, local addresses and a log file written by hand | Not run | Passed with version 0.4.2 and Path of Exile 2: the watched address was gone, and Live followed the game's server at 3 ms |
@@ -124,17 +124,17 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W32 | Passed with version 0.16.0 up to the address that the browser gets. Sending on GitHub not run | Report passed with version 0.11.0 | Not run |
 | W33 | Windows only | Passed with version 0.11.0, with a local stand-in for GitHub | Not run |
 | W34 | Passed with version 0.11.0 | Not run | Not run |
-| W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | List seen with version 0.15.0 and plausible next to a running game. Closing was not reported |
+| W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | List seen with version 0.16.0 next to Path of Exile 2: game on top, figures plausible. Closing was not reported |
 | W36 | Passed with version 0.12.0, without a VPN and OneDrive | Passed with version 0.12.0, the same | Not run |
-| W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | 3% of the processor and 76 MB with its window open, version 0.15.0. As an icon not reported |
+| W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | 2% of the processor and 74 MB with its window open, version 0.16.0. As an icon not reported |
 | W38 | Windows only | Passed with version 0.13.0. Wine does not pass on a click on the message | Not run |
 | W39 | Passed with version 0.13.0, see below | Linux only | Linux only |
 | W40 | Windows only | Passed with version 0.13.0, with Wine as Windows 7 and 8.1 | Not run |
 | W41 | Windows only | Passed with version 0.14.0 | Not run |
 | W42 | Windows only | Passed with version 0.15.0 and real lost pings | Not run |
 | W43 | Passed with version 0.16.0 and made-up games | Not run | Not run |
-| W44 | Passed with version 0.16.0 | Passed with version 0.16.0 | Not run. With 0.15.0, only the left third was used |
-| W45 | Tests only | List passed with version 0.16.0 | With 0.15.0, the chat of Steam was taken for a game |
+| W44 | Passed with version 0.16.0 | Passed with version 0.16.0 | Passed for the two columns with version 0.16.0 at 1920 pixels. The restart was not reported |
+| W45 | Tests only | Passed with version 0.16.0, adding only in tests | Failed with a chat that was saved as a game before: it stayed selected next to Path of Exile 2. Fixed, and passed under Wine with the same list. Not run again |
 | W46 | Passed with version 0.16.0 | Not run | Not run |
 | W47 | Passed with version 0.16.0 | Window, setup and update passed with version 0.16.0. The menu of the icon not looked at | Not run |
 | W48 | Passed with version 0.16.0 for one game. The whole history not run | Not run | Not run |

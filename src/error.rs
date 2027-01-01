@@ -32,6 +32,8 @@ pub enum Error {
     NoConfigDir,
     #[error("'{0}' is already in the game list. Choose another name")]
     GameExists(String),
+    #[error("{0} is known to be no game, so it is not added")]
+    NotAGame(String),
     #[error("'{0}' is not a game you added. `netlane games` lists them")]
     NotSaved(String),
     #[error("netlane has no server list for {0}")]
@@ -163,6 +165,10 @@ impl Error {
                 "{name} is already in your list. Enter another name.",
                 name = name
             ),
+            Self::NotAGame(program) => tr!(
+                "{program} isn't a game, so it can't be added. Choose your game instead.",
+                program = program
+            ),
             Self::NotSaved(name) => tr!("{name} isn't a game you added.", name = name),
             Self::NoServerList(name) => {
                 tr!("We don't have a server list for {name} yet.", name = name)
@@ -265,6 +271,7 @@ impl Error {
             | Self::ProfileInvalid { .. }
             | Self::UnknownGame { .. }
             | Self::GameExists(_)
+            | Self::NotAGame(_)
             | Self::NotSaved(_)
             | Self::NoServerList(_)
             | Self::InvalidExecutable(_)

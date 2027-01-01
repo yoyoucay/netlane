@@ -10,7 +10,7 @@ use netlane::{
     habits::Habits,
     i18n::{Language, tr},
     monitor::{Event, Monitor, Source},
-    profile::{self, Profile},
+    profile::{self, Profile, is_no_game},
     report,
     sys::{self, Program},
     target::Target,
@@ -80,6 +80,17 @@ impl Choice {
 
     /// The choice from last time, as it makes sense for a new start. A watched address would hide
     /// the real server of a game that names it. Other games have nothing better to measure.
+    /// A browser or a chat runs all the time, and must not keep netlane from the real game.
+    fn is_open_game(&self, profiles: &[Profile], programs: &Programs) -> bool {
+        match profiles.iter().find(|p| p.id == self.game) {
+            Some(profile) => profile.is_game() && programs.is_running(profile),
+            None => {
+                let process = self.process.trim();
+                !is_no_game(process) && programs.all.iter().any(|p| p.eq_ignore_ascii_case(process))
+            }
+        }
+    }
+
     fn resumed(self, profiles: &[Profile]) -> Self {
         let finds_server = profiles
             .iter()
@@ -232,15 +243,10 @@ impl App {
         let mut choice = settings.choice.resumed(&profiles);
         let mut programs = Programs::default();
         programs.refresh();
-        // Open on the game being played, unless the last choice is running too.
-        let last_runs = match profiles.iter().find(|p| p.id == choice.game) {
-            Some(last) => programs.is_running(last),
-            None => programs
-                .all
-                .iter()
-                .any(|p| p.eq_ignore_ascii_case(choice.process.trim())),
-        };
-        if !last_runs && let Some(open) = open_games(&profiles, &programs).into_iter().next() {
+        // Open on the game being played, unless the last choice is a game that runs too.
+        if !choice.is_open_game(&profiles, &programs)
+            && let Some(open) = open_games(&profiles, &programs).into_iter().next()
+        {
             choice = open;
         }
         let mut app = Self {
@@ -716,9 +722,7 @@ impl App {
         }
         self.looked = Instant::now();
         self.programs.refresh();
-        let chosen_is_open = self
-            .profile()
-            .is_ok_and(|profile| self.programs.is_running(&profile));
+        let chosen_is_open = self.choice.is_open_game(&self.profiles, &self.programs);
         let open = open_games(&self.profiles, &self.programs);
         let names = open.iter().map(Choice::name).collect();
         if let Some(name) = self.follower.look(chosen_is_open, names)
@@ -1011,5 +1015,33 @@ mod tests {
             ..watching("")
         };
         assert_eq!(unlisted.resumed(&profiles).server, "192.0.2.7");
+    }
+
+    #[test]
+    fn a_running_chat_does_not_keep_netlane_from_the_game() {
+        let profiles = profile::load(None).unwrap();
+        let programs = Programs {
+            open: Vec::new(),
+            all: ["steamwebhelper.exe", "PathOfExileSteam.exe", "x.exe"]
+                .map(String::from)
+                .into(),
+        };
+        let program = |process: &str| Choice {
+            process: process.into(),
+            ..Choice::default()
+        };
+        let unlisted = |process| Choice {
+            game: String::new(),
+            ..program(process)
+        };
+        assert!(!unlisted("SteamWebHelper.exe").is_open_game(&profiles, &programs));
+        assert!(unlisted("x.exe").is_open_game(&profiles, &programs));
+        assert!(!unlisted("closed.exe").is_open_game(&profiles, &programs));
+        let listed = |game: &str| Choice {
+            game: game.into(),
+            ..Choice::default()
+        };
+        assert!(listed("poe2").is_open_game(&profiles, &programs));
+        assert!(!listed("cs2").is_open_game(&profiles, &programs));
     }
 }

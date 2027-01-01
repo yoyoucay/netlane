@@ -376,9 +376,9 @@ impl Change {
                 tr("Allow Windows to give programs priority. Requires a Windows restart").into()
             }
             Self::GpuPower { card, percent, .. } => match percent {
-                0 => tr!("{card} can use its normal power", card = card),
+                0 => tr!("Use the normal power of {card}", card = card),
                 _ => tr!(
-                    "{card} can use {percent}% less power",
+                    "Limit the power of {card} to {percent}% below normal",
                     card = card,
                     percent = -percent
                 ),

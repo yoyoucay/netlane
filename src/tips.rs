@@ -2,6 +2,7 @@
 
 use crate::{
     analysis::{Segment, ms, times},
+    habits::in_words,
     i18n::tr,
     report::Connection,
 };
@@ -147,8 +148,8 @@ fn uploads(uploaders: &[&str]) -> Tip {
         .collect();
     Tip::todo(
         tr!(
-            "{programs} may upload while you play. Pause it, or limit it below.",
-            programs = names.join(", ")
+            "{programs} may upload while you play. Pause the uploads, or limit them below.",
+            programs = in_words(&names)
         ),
         None,
     )
@@ -174,7 +175,7 @@ mod tests {
             vec!["steam.exe", "OneDrive.exe"],
         ));
         assert_eq!(tips.len(), 2);
-        assert!(!tips[0].fine && tips[0].text.starts_with("steam, OneDrive"));
+        assert!(!tips[0].fine && tips[0].text.starts_with("steam and OneDrive"));
         assert!(tips[1].fine && tips[1].text.contains("Singapore"));
     }
 

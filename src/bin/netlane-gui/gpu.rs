@@ -208,11 +208,18 @@ impl Gpu {
 
     fn show_applied(&mut self, ui: &mut egui::Ui, limit: Option<PowerLimit>) {
         let Ok(changes) = &self.applied else { return };
+        let holds = tune::gpu_limit_holds(changes, limit);
         for change in changes {
-            ui.label(change.describe())
-                .on_hover_text(change.technical());
+            let text = match limit {
+                Some(limit) if holds => tr!(
+                    "Your card now runs with a power limit of {percent}% below normal.",
+                    percent = -limit.percent
+                ),
+                _ => change.describe(),
+            };
+            ui.label(text).on_hover_text(change.technical());
         }
-        if !self.job.running() && !tune::gpu_limit_holds(changes, limit) {
+        if !self.job.running() && !holds {
             theme::muted(
                 ui,
                 tr(

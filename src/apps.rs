@@ -252,7 +252,12 @@ impl Meter {
         Ok(Some(Usage {
             cpu: apps.iter().map(|app| app.cpu).sum::<f64>().min(100.0),
             memory: sys::memory()?,
-            gpu: card.map(|c| c.iter().map(|(_, percent)| percent).sum::<f64>().min(100.0)),
+            // Unlike `sum`, this is not -0 when no program uses the card.
+            gpu: card.map(|c| {
+                c.iter()
+                    .fold(0.0, |sum, (_, percent)| sum + percent)
+                    .min(100.0)
+            }),
             apps,
         }))
     }

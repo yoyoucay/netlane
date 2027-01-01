@@ -149,8 +149,11 @@ pub fn load(user_file: Option<&Path>) -> Result<Vec<Profile>> {
         }
         None => Vec::new(),
     };
+    // Lists from before version 0.16.0 can hold the chat of a store, which always runs and so
+    // would stay chosen next to the real game.
     for other in saved()?
         .into_iter()
+        .filter(Profile::is_game)
         .chain(parse(BUILTIN, Path::new("builtin.toml"))?)
     {
         if !profiles.iter().any(|p| p.id == other.id) {
@@ -208,6 +211,9 @@ fn save_to(path: &Path, known: &[Profile], name: &str, process: &str) -> Result<
         "" => process,
         name => name,
     };
+    if is_no_game(process) {
+        return Err(Error::NotAGame(process.into()));
+    }
     let profile = Profile::simple(slug(name), name, vec![process.into()])?;
     if known.iter().any(|p| p.id == profile.id) {
         return Err(Error::GameExists(name.into()));
@@ -324,6 +330,10 @@ mod tests {
         save_to(&path, &games(), "", "dota2.exe").unwrap();
         assert!(save_to(&path, &games(), "Bad", "a'; rm").is_err());
         assert!(save_to(&path, &games(), "!!!", "x.exe").is_err());
+        assert!(matches!(
+            save_to(&path, &games(), "A chat", "steamwebhelper.exe"),
+            Err(Error::NotAGame(_))
+        ));
         assert_eq!(games().len(), 2);
         assert_eq!(games()[0].processes, ["cs2.exe"]);
 
