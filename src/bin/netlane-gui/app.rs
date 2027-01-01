@@ -117,7 +117,7 @@ impl From<&Program> for Choice {
         Self {
             game: String::new(),
             process: program.exe.clone(),
-            name: program.title.clone(),
+            name: program.name.clone(),
             server: String::new(),
         }
     }
@@ -608,7 +608,7 @@ impl App {
                             let current = self.choice.game.is_empty()
                                 && self.choice.process.eq_ignore_ascii_case(&program.exe);
                             if ui
-                                .selectable_label(current, &program.title)
+                                .selectable_label(current, &program.name)
                                 .on_hover_text(&program.exe)
                                 .clicked()
                             {

@@ -1,4 +1,5 @@
 use std::{
+    collections::BTreeMap,
     ffi::{OsStr, OsString},
     io,
     mem::{size_of, zeroed},
@@ -10,6 +11,7 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     ptr::{null, null_mut},
+    sync::{Mutex, PoisonError},
     time::Duration,
 };
 
@@ -18,6 +20,9 @@ use windows_sys::Wdk::System::SystemInformation::{
 };
 use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
+use windows_sys::Win32::Storage::FileSystem::{
+    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+};
 use windows_sys::Win32::System::SystemInformation::{
     GlobalMemoryStatusEx, MEMORYSTATUSEX, OSVERSIONINFOW,
 };
@@ -66,7 +71,10 @@ use windows_sys::Win32::{
     },
 };
 
-use super::{BACKGROUND_ARG, Process, ProcessUse, Program, Reply, in_game_folder};
+use super::{
+    BACKGROUND_ARG, Process, ProcessUse, Program, Reply, friendly_name, in_game_folder,
+    without_ending,
+};
 use crate::{
     apps::Memory,
     error::{Error, Result},
@@ -257,18 +265,94 @@ pub fn open_programs() -> Result<Vec<Program>> {
         {
             continue;
         }
+        let path = image_path(window.pid);
         let is_game = !is_no_game(exe)
-            && image_path(window.pid).is_some_and(|p| in_game_folder(&p.to_string_lossy()));
+            && path
+                .as_ref()
+                .is_some_and(|p| in_game_folder(&p.to_string_lossy()));
         if is_game || !window.helper {
             programs.push(Program {
+                name: if is_game {
+                    window.title
+                } else {
+                    maker_name(exe, path.as_deref())
+                },
                 exe: exe.clone(),
-                title: window.title,
                 is_game,
             });
         }
     }
-    programs.sort_by_key(|p| (!p.is_game, p.title.to_lowercase()));
+    programs.sort_by_key(|p| (!p.is_game, p.name.to_lowercase()));
     Ok(programs)
+}
+
+/// What the file of a program says about itself. Each file is read once.
+fn maker_name(exe: &str, path: Option<&Path>) -> String {
+    static KNOWN: Mutex<BTreeMap<PathBuf, String>> = Mutex::new(BTreeMap::new());
+    let Some(path) = path else {
+        return without_ending(exe).into();
+    };
+    let mut known = KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(name) = known.get(path) {
+        return name.clone();
+    }
+    let name = friendly_name(
+        exe,
+        &version_texts(path, ["FileDescription", "ProductName"]),
+    );
+    known.insert(path.into(), name.clone());
+    name
+}
+
+/// Texts from the version details of a file, as the file explorer shows them.
+fn version_texts<const N: usize>(path: &Path, names: [&str; N]) -> [Option<String>; N] {
+    const LARGEST: u32 = 1 << 20;
+    let file: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: the path ends with a zero.
+    let size = unsafe { GetFileVersionInfoSizeW(file.as_ptr(), null_mut()) };
+    if size == 0 || size > LARGEST {
+        return names.map(|_| None);
+    }
+    // u32 storage keeps the details aligned.
+    let mut details = vec![0u32; size.div_ceil(4) as usize];
+    // SAFETY: the buffer holds at least `size` bytes.
+    let read = unsafe { GetFileVersionInfoW(file.as_ptr(), 0, size, details.as_mut_ptr().cast()) };
+    if read == 0 {
+        return names.map(|_| None);
+    }
+    // The length counts characters for a text, and bytes for everything else.
+    let find = |entry: &str, unit: usize| -> Option<&[u16]> {
+        let entry = wide(entry);
+        let mut value = null_mut();
+        let mut length = 0u32;
+        // SAFETY: `details` was filled above. On success, `value` points into it, and `unit` turns
+        // the length into the number of u16 that are there.
+        unsafe {
+            let found = VerQueryValueW(
+                details.as_ptr().cast(),
+                entry.as_ptr(),
+                &raw mut value,
+                &raw mut length,
+            );
+            (found != 0 && length > 0 && !value.is_null())
+                .then(|| std::slice::from_raw_parts(value.cast::<u16>(), length as usize / unit))
+        }
+    };
+    let own = find(r"\VarFileInfo\Translation", 2)
+        .filter(|pair| pair.len() >= 2)
+        .map(|pair| format!("{:04x}{:04x}", pair[0], pair[1]));
+    // Some files name a language that they do not have. English is the usual one.
+    let languages = own
+        .into_iter()
+        .chain(["040904b0", "040904e4", "000004b0"].map(String::from));
+    let languages: Vec<String> = languages.collect();
+    names.map(|name| {
+        languages
+            .iter()
+            .find_map(|language| find(&format!(r"\StringFileInfo\{language}\{name}"), 1))
+            .map(from_wide)
+            .filter(|text| !text.trim().is_empty())
+    })
 }
 
 /// Asks every window of the program to close, like its own X button. The program can still ask

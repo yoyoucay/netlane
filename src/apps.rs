@@ -29,6 +29,7 @@ pub enum Kind {
 #[derive(Debug, Clone, PartialEq)]
 pub struct App {
     pub exe: String,
+    /// From its file, or the title of the window of a game. `None` if nothing is known.
     pub title: Option<String>,
     pub kind: Kind,
     /// Percent of the whole processor.
@@ -40,15 +41,10 @@ pub struct App {
 }
 
 impl App {
-    /// The title of its window, or else its file name without the ending.
     pub fn name(&self) -> &str {
-        self.title.as_deref().unwrap_or_else(|| {
-            let end = self.exe.len().saturating_sub(4);
-            match self.exe.get(end..) {
-                Some(ending) if ending.eq_ignore_ascii_case(".exe") => &self.exe[..end],
-                _ => &self.exe,
-            }
-        })
+        self.title
+            .as_deref()
+            .unwrap_or_else(|| program_name(&self.exe))
     }
 
     pub fn is_heavy(&self) -> bool {
@@ -61,6 +57,33 @@ impl App {
     fn is_tiny(&self) -> bool {
         self.cpu < 1.0 && self.memory < 100 << 20 && self.gpu.is_none_or(|gpu| gpu < 1.0)
     }
+}
+
+/// Programs that often run without a window. Their files are not read for that, because it would
+/// mean to open processes that do not show themselves.
+const COMMON: [(&str, &str); 14] = [
+    ("Discord.exe", "Discord"),
+    ("EpicGamesLauncher.exe", "Epic Games Launcher"),
+    ("EpicWebHelper.exe", "Epic Games Web Helper"),
+    ("GoogleDriveFS.exe", "Google Drive"),
+    ("NVIDIA Overlay.exe", "NVIDIA App"),
+    ("OneDrive.exe", "Microsoft OneDrive"),
+    ("PhoneExperienceHost.exe", "Microsoft Phone Link"),
+    ("RadeonSoftware.exe", "AMD Software"),
+    ("chrome.exe", "Google Chrome"),
+    ("msedge.exe", "Microsoft Edge"),
+    ("msedgewebview2.exe", "Microsoft Edge WebView2"),
+    ("steam.exe", "Steam"),
+    ("steamwebhelper.exe", "Steam Web Helper"),
+    ("ms-teams.exe", "Microsoft Teams"),
+];
+
+/// The name that players know, or else the file name without its ending.
+pub fn program_name(exe: &str) -> &str {
+    COMMON
+        .iter()
+        .find(|(known, _)| known.eq_ignore_ascii_case(exe))
+        .map_or_else(|| sys::without_ending(exe), |(_, name)| name)
 }
 
 pub const HEAVY_CPU: f64 = 5.0;
@@ -318,7 +341,7 @@ fn programs(
             } else {
                 Kind::Background
             };
-            app.title = window.map(|w| w.title.clone());
+            app.title = window.map(|w| w.name.clone());
             if own.is_some_and(|own| same(own, &app.exe)) {
                 app.kind = Kind::Background;
                 app.title = Some(tr("Netlane, this program").into());
@@ -421,7 +444,7 @@ mod tests {
         ];
         let open = [sys::Program {
             exe: "chrome.exe".into(),
-            title: "A page".into(),
+            name: "A page".into(),
             is_game: false,
         }];
         let card = [("game.exe".to_owned(), 70.0)];

@@ -179,6 +179,7 @@ The page PC and `netlane apps` show for each program:
 - "Close" asks a program to close its windows, like its own X button, so it can still ask to save. Programs that hide beside the clock keep running, and netlane says so. Closing needs Windows.
 - Games, parts of Windows and programs without a window cannot be selected. "Manage startup apps" opens the settings of Windows for those.
 - netlane remembers what you close, separately for each game. When that game starts while some of it is open, it asks once, above the page or with a message beside the clock. Switching a program off in the question makes netlane forget it. "Not now" changes nothing. Optimize has a switch that ends the question.
+- Programs are listed under the name that their makers wrote into the file, such as "Google Chrome". Without one, it is the file name. Titles of windows are only used for games.
 - Chat windows, browsers and game stores never count as games, also if they were added by mistake. They are in `NO_GAMES` in `src/profile.rs`.
 - The memory that is free again is measured before and after. Other programs change it too, so it can differ from the estimate.
 
