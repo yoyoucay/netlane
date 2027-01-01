@@ -108,6 +108,12 @@
       "evidence": "W38 on Wine, tests in src/habits.rs. Not yet run on real Windows."
     },
     {
+      "id": "icon-shows-lag",
+      "title": "The icon beside the clock shows how the game goes",
+      "status": "in_progress",
+      "evidence": "W42 on Wine, tests in src/glance.rs. Not yet run on real Windows."
+    },
+    {
       "id": "resume-automatic",
       "title": "Follow the game's own server after a restart of netlane",
       "status": "done",

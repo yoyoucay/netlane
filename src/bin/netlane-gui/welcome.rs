@@ -104,7 +104,9 @@ impl Welcome {
                         next = Some(Next::Live);
                     }
                     ui.add_space(18.0);
-                    widgets::switch(ui, again, "Greet me when netlane starts");
+                    let mut hide = !*again;
+                    widgets::switch(ui, &mut hide, "Don't show this again on next startup");
+                    *again = !hide;
                 },
             );
         });

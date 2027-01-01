@@ -4,7 +4,7 @@ use std::{
     cell::OnceCell,
     ptr::{null, null_mut},
     sync::{
-        Arc,
+        Arc, Mutex, PoisonError,
         atomic::{AtomicBool, Ordering},
         mpsc,
     },
@@ -18,16 +18,18 @@ use windows_sys::{
         UI::{
             Shell::{
                 NIF_ICON, NIF_INFO, NIF_MESSAGE, NIF_TIP, NIIF_NOSOUND, NIIF_WARNING, NIM_ADD,
-                NIM_DELETE, NIM_MODIFY, NIN_BALLOONUSERCLICK, NOTIFYICONDATAW, Shell_NotifyIconW,
+                NIM_DELETE, NIM_MODIFY, NIN_BALLOONUSERCLICK, NOTIFY_ICON_MESSAGE, NOTIFYICONDATAW,
+                Shell_NotifyIconW,
             },
             WindowsAndMessaging::{
-                AllowSetForegroundWindow, AppendMenuW, CreatePopupMenu, CreateWindowExW,
-                DefWindowProcW, DestroyMenu, DispatchMessageW, FindWindowW, GetCursorPos,
-                GetMessageW, GetWindowThreadProcessId, HICON, IDI_APPLICATION, LoadIconW,
-                MB_ICONWARNING, MF_STRING, MSG, PostMessageW, PostQuitMessage, RegisterClassW,
-                RegisterWindowMessageW, SetForegroundWindow, TPM_NONOTIFY, TPM_RETURNCMD,
-                TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, WM_APP, WM_CLOSE, WM_DESTROY,
-                WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW,
+                AllowSetForegroundWindow, AppendMenuW, CreateIcon, CreatePopupMenu,
+                CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu, DispatchMessageW,
+                FindWindowW, GetCursorPos, GetMessageW, GetSystemMetrics, GetWindowThreadProcessId,
+                HICON, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MF_STRING, MSG, PostMessageW,
+                PostQuitMessage, RegisterClassW, RegisterWindowMessageW, SM_CXSMICON,
+                SetForegroundWindow, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
+                TranslateMessage, WM_APP, WM_CLOSE, WM_DESTROY, WM_LBUTTONUP, WM_RBUTTONUP,
+                WNDCLASSW,
             },
         },
     },
@@ -35,6 +37,7 @@ use windows_sys::{
 };
 
 use super::TrayEvent;
+use crate::glance::{Glance, Light, picture};
 
 /// Also how a second start of the program finds the first one.
 const CLASS: PCWSTR = w!("netlane-tray");
@@ -43,14 +46,20 @@ const ICON_CLICKED: u32 = WM_APP + 1;
 const OPEN_REQUESTED: u32 = WM_APP + 2;
 /// Sent by the installer before it replaces the program. `tools/installer.nsi` has the number too.
 const QUIT_REQUESTED: u32 = WM_APP + 3;
+const LOOK_CHANGED: u32 = WM_APP + 4;
 /// Number that `build.rs` gives the icon in the program file.
 const PROGRAM_ICON: PCWSTR = 1 as PCWSTR;
+
+/// What the icon shows now: a picture, if it is not that of the program, and the text on hover.
+/// Kept for the case that the taskbar starts again.
+type Look = Arc<Mutex<(isize, String)>>;
 
 struct State {
     on_event: Box<dyn Fn(TrayEvent)>,
     /// Windows sends this when the taskbar starts again and has forgotten all icons.
     taskbar_created: u32,
     icon: HICON,
+    look: Look,
     shown: Arc<AtomicBool>,
 }
 
@@ -63,6 +72,9 @@ thread_local! {
 pub struct Tray {
     window: isize,
     shown: Arc<AtomicBool>,
+    look: Look,
+    /// Pictures that were made already, each once.
+    pictures: Vec<(Light, isize)>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -70,15 +82,18 @@ impl Tray {
     /// `on_event` is called on the thread of the icon. `None` if Windows allows no window.
     pub fn start(on_event: impl Fn(TrayEvent) + Send + 'static) -> Option<Self> {
         let shown = Arc::new(AtomicBool::new(false));
+        let look: Look = Arc::new(Mutex::new((0, "netlane".into())));
         let (created, window) = mpsc::channel();
         let thread = thread::spawn({
-            let shown = Arc::clone(&shown);
-            move || run(Box::new(on_event), shown, &created)
+            let (shown, look) = (Arc::clone(&shown), Arc::clone(&look));
+            move || run(Box::new(on_event), shown, look, &created)
         });
         let window = window.recv().ok()?;
         Some(Self {
             window,
             shown,
+            look,
+            pictures: Vec::new(),
             thread: Some(thread),
         })
     }
@@ -86,6 +101,28 @@ impl Tray {
     /// False when there is no taskbar, so a hidden window could not be opened again.
     pub fn is_shown(&self) -> bool {
         self.shown.load(Ordering::Relaxed)
+    }
+
+    /// Changes the picture and the text on hover.
+    pub fn show(&mut self, glance: &Glance) {
+        let picture = self.picture(glance.light);
+        let look = (picture, glance.text.clone());
+        *self.look.lock().unwrap_or_else(PoisonError::into_inner) = look;
+        // SAFETY: posting to a window that is gone only fails.
+        unsafe { PostMessageW(self.window as HWND, LOOK_CHANGED, 0, 0) };
+    }
+
+    /// Zero stands for the icon of the program.
+    fn picture(&mut self, light: Light) -> isize {
+        if light == Light::Off {
+            return 0;
+        }
+        if let Some((_, known)) = self.pictures.iter().find(|(l, _)| *l == light) {
+            return *known;
+        }
+        let made = make_icon(light) as isize;
+        self.pictures.push((light, made));
+        made
     }
 
     /// Windows holds messages back during most full-screen games. The sound is separate and
@@ -114,6 +151,10 @@ impl Drop for Tray {
             // The icon is removed by the thread; there is nothing to do if it has failed.
             let _ = thread.join();
         }
+        for (_, icon) in self.pictures.drain(..) {
+            // SAFETY: made by `make_icon`, and the icon in the taskbar is gone.
+            unsafe { DestroyIcon(icon as HICON) };
+        }
     }
 }
 
@@ -138,7 +179,37 @@ pub fn open_running_window() -> bool {
     }
 }
 
-fn run(on_event: Box<dyn Fn(TrayEvent)>, shown: Arc<AtomicBool>, created: &mpsc::Sender<isize>) {
+/// Null if Windows cannot make it. Then the icon of the program stays.
+fn make_icon(light: Light) -> HICON {
+    // SAFETY: plain query.
+    let size = unsafe { GetSystemMetrics(SM_CXSMICON) }.clamp(16, 64);
+    let mut pixels = picture(size as usize, light);
+    for pixel in pixels.as_chunks_mut::<4>().0 {
+        // Windows wants blue first.
+        pixel.swap(0, 2);
+    }
+    // One bit per pixel, in rows of whole 16 bits. Zero means that the colours decide.
+    let mask = vec![0u8; (size as usize).div_ceil(16) * 2 * size as usize];
+    // SAFETY: both buffers have the size that `size` and the bits per pixel ask for.
+    unsafe {
+        CreateIcon(
+            null_mut(),
+            size,
+            size,
+            1,
+            32,
+            mask.as_ptr(),
+            pixels.as_ptr(),
+        )
+    }
+}
+
+fn run(
+    on_event: Box<dyn Fn(TrayEvent)>,
+    shown: Arc<AtomicBool>,
+    look: Look,
+    created: &mpsc::Sender<isize>,
+) {
     // SAFETY: the class and window belong to this thread, whose state is set before the window
     // exists. All pointers are to live locals or constants.
     unsafe {
@@ -153,6 +224,7 @@ fn run(on_event: Box<dyn Fn(TrayEvent)>, shown: Arc<AtomicBool>, created: &mpsc:
             on_event,
             taskbar_created: RegisterWindowMessageW(w!("TaskbarCreated")),
             icon,
+            look,
             shown,
         };
         if STATE.with(|s| s.set(state)).is_err() {
@@ -182,7 +254,7 @@ fn run(on_event: Box<dyn Fn(TrayEvent)>, shown: Arc<AtomicBool>, created: &mpsc:
         if window.is_null() {
             return;
         }
-        add_icon(window);
+        set_icon(window, NIM_ADD);
         // The owner has given up waiting only if it is gone, and then the window closes below.
         if created.send(window as isize).is_err() {
             PostMessageW(window, WM_CLOSE, 0, 0);
@@ -213,6 +285,7 @@ unsafe extern "system" fn handle(
             _ => {}
         },
         OPEN_REQUESTED => send(TrayEvent::Open),
+        LOOK_CHANGED => set_icon(window, NIM_MODIFY),
         QUIT_REQUESTED => send(TrayEvent::Quit),
         WM_DESTROY => {
             let data = icon_data(window);
@@ -224,7 +297,7 @@ unsafe extern "system" fn handle(
             }
         }
         // Zero is no valid message number here, so an unset state never matches.
-        message if message == taskbar_created && message != 0 => add_icon(window),
+        message if message == taskbar_created && message != 0 => set_icon(window, NIM_ADD),
         // SAFETY: passes on exactly what Windows gave.
         _ => return unsafe { DefWindowProcW(window, message, wide, long) },
     }
@@ -273,17 +346,28 @@ fn ask(window: HWND) -> Option<TrayEvent> {
     }
 }
 
-fn add_icon(window: HWND) {
+fn set_icon(window: HWND, action: NOTIFY_ICON_MESSAGE) {
     STATE.with(|s| {
         let Some(state) = s.get() else { return };
         let mut data = icon_data(window);
         data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
         data.uCallbackMessage = ICON_CLICKED;
-        data.hIcon = state.icon;
-        copy("netlane", &mut data.szTip);
+        let (picture, text) = state
+            .look
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        data.hIcon = if picture == 0 {
+            state.icon
+        } else {
+            picture as HICON
+        };
+        copy(&text, &mut data.szTip);
         // SAFETY: `data` is complete and only read during the call.
-        let added = unsafe { Shell_NotifyIconW(NIM_ADD, &raw const data) } != 0;
-        state.shown.store(added, Ordering::Relaxed);
+        let done = unsafe { Shell_NotifyIconW(action, &raw const data) } != 0;
+        if action == NIM_ADD {
+            state.shown.store(done, Ordering::Relaxed);
+        }
     });
 }
 

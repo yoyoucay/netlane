@@ -68,7 +68,7 @@ Code: `tests/cli.rs`.
 | W27 | Install | Run the setup, sign out and in | netlane is in the Start menu and under "Installed apps". After signing in, only its icon appears |
 | W28 | Update | Run a newer setup while netlane is running | netlane closes by itself and is replaced. Games and history are still there |
 | W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
-| W30 | Welcome | Open netlane with and without a game open, and once after "Greet me when netlane starts" was switched off | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Switched off, the last page opens |
+| W30 | Welcome | Open netlane with and without a game open, and once after "Don't show this again on next startup" was switched on. Then switch "Show the welcome" on again under Optimize | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Not shown, the last page opens. Switched on again, it is back |
 | W31 | Close what uses the card | PC, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
 | W32 | Report a problem | Provoke an error, for example a damaged game list, then click "Something not working?" and "Copy" | The text names version, system, game, measurements, card, changes and the error. No address and no user name |
 | W33 | Update from the window | Switch off "Start with Windows", then click "Update to ..." in an older installed version, once with a damaged download | The damaged one is refused and nothing changes. The good one is installed, and netlane opens again by itself with the new version. "Start with Windows" is still off |
@@ -80,8 +80,9 @@ Code: `tests/cli.rs`.
 | W39 | Install on Linux | Unpack the file, run `./install.sh` twice, open the window, then `./install.sh --remove` | netlane is in the list of programs. The second run updates. Afterwards the programs are gone, games and history stay |
 | W40 | Windows that is too old | Run the setup on Windows 8.1 or older | It says that Windows 10 is needed, and installs nothing |
 | W41 | Terms in the setup | Open the setup on a PC without netlane, and open it again afterwards | The first time it shows the terms and needs "I Agree". The second time it starts with the choices |
+| W42 | How it goes on the icon | Look at the icon and hold the mouse over it: without a game, in a game, after one lag, after several, and after the game is closed | No sign, green dot, yellow triangle, red square, no sign. The text says the same in words, with the place that causes the lag |
 
-W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 and W41 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38 and W40 to W42 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -111,7 +112,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W19 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Passed with version 0.5.0: icon and menu seen. The owner reports that the trial message, opening and "Quit" work. The second start was not reported |
 | W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
-| W30 | Passed with version 0.10.0 | Passed with version 0.10.0 | Not run |
+| W30 | Passed with version 0.15.0 | Passed with version 0.10.0 | Not run |
 | W31 | Windows only | Passed with version 0.10.0 and made-up usage | Not run |
 | W32 | Passed with version 0.11.0 | Passed with version 0.11.0 | Not run |
 | W33 | Windows only | Passed with version 0.11.0, with a local stand-in for GitHub | Not run |
@@ -123,6 +124,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W39 | Passed with version 0.13.0, see below | Linux only | Linux only |
 | W40 | Windows only | Passed with version 0.13.0, with Wine as Windows 7 and 8.1 | Not run |
 | W41 | Windows only | Passed with version 0.14.0 | Not run |
+| W42 | Windows only | Passed with version 0.15.0 and real lost pings | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

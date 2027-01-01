@@ -13,6 +13,7 @@ use eframe::egui::{self, ViewportCommand, ViewportId};
 use netlane::{
     alerts::{Alert, Alerts},
     analysis::{Spike, Tick},
+    glance::{Glance, Seen, glance},
     gpu::{Heat, Reading, Snapshot},
     profile::Profile,
     session::{Recorder, Session},
@@ -73,6 +74,10 @@ pub struct Background {
     /// Whether the game's own server is measured now.
     at_server: bool,
     looked: Option<Instant>,
+    /// What the icon shows, and since when.
+    shown: Option<(Glance, Instant)>,
+    /// Temperature of the card while it is too hot.
+    hot: Option<f64>,
     start_hidden: bool,
     autostart: bool,
     autostart_problem: Option<String>,
@@ -108,6 +113,8 @@ impl Background {
             recorder: None,
             at_server: false,
             looked: None,
+            shown: None,
+            hot: None,
             start_hidden,
             autostart: sys::starts_with_system(),
             // Without this repair, only the next sign-in would show that something is wrong.
@@ -206,6 +213,7 @@ impl Background {
     pub fn finish(&mut self) -> Option<Session> {
         self.alerts = Alerts::default();
         self.looked = None;
+        self.hot = None;
         self.recorder.take()?.finish(Local::now())
     }
 
@@ -240,7 +248,8 @@ impl Background {
                 recorder.heat(degrees);
             }
             let hot = reading.is_some_and(|r| r.heat() == Some(Heat::Hot));
-            self.alerts.heat(now, hottest.filter(|_| hot));
+            self.hot = hottest.filter(|_| hot);
+            self.alerts.heat(now, self.hot);
         }
         if let Some(tray) = self.tray.as_ref().filter(|_| self.form.alerts)
             && let Some(Alert { title, text }) = self.alerts.due(now)
@@ -248,6 +257,26 @@ impl Background {
             tray.notify(title, &text, self.form.sound);
         }
         None
+    }
+
+    /// Lets the icon show how the game goes. `ping` and `lagged` are those of the last minute.
+    pub fn show_on_icon(&mut self, game: &str, ping: Option<f64>, lagged: [usize; 3]) {
+        /// The ping changes all the time, and the text on hover need not.
+        const TEXT_EVERY: Duration = Duration::from_secs(5);
+        let seen = self.recorder.is_some().then(|| Seen {
+            game: game.into(),
+            ping,
+            lagged,
+            hot: self.hot,
+        });
+        let now = glance(seen.as_ref());
+        let stays = self.shown.as_ref().is_some_and(|(shown, since)| {
+            *shown == now || (shown.light == now.light && since.elapsed() < TEXT_EVERY)
+        });
+        if let Some(tray) = self.tray.as_mut().filter(|_| !stays) {
+            tray.show(&now);
+            self.shown = Some((now, Instant::now()));
+        }
     }
 
     fn tell(&self, session: &Session) {
@@ -328,7 +357,7 @@ impl Background {
         );
         theme::muted(
             ui,
-            "netlane then waits as a small icon beside the clock. Right-click the icon to quit.",
+            "netlane then waits as a small icon beside the clock. While you play, the icon shows a green dot when all is good, a yellow triangle when it is slow or lagged, and a red square when it lags a lot. Right-click it to quit.",
         );
         ui.add_space(6.0);
         if widgets::switch(ui, &mut self.autostart, "Start with Windows").changed() {

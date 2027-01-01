@@ -95,6 +95,11 @@ impl Live {
         }
     }
 
+    /// Typical ping and lag of the last minute, for the icon beside the clock.
+    pub fn at_a_glance(&self) -> (Option<f64>, [usize; 3]) {
+        (self.facts().ping, self.recent_spikes())
+    }
+
     /// The same for someone who helps the player.
     pub fn connection(&self) -> Option<Connection<'_>> {
         self.server.as_ref().map(|(target, path)| Connection {
