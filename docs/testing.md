@@ -68,7 +68,7 @@ Code: `tests/cli.rs`.
 | W27 | Install | Run the setup, sign out and in | netlane is in the Start menu and under "Installed apps". After signing in, only its icon appears |
 | W28 | Update | Run a newer setup while netlane is running | netlane closes by itself and is replaced. Games and history are still there |
 | W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
-| W30 | Welcome | Open netlane with and without a game open, and once after "Greet me when netlane starts" was switched off | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Switched off, the last page opens |
+| W30 | Welcome | Open netlane with and without a game open, and once after "Don't show this again on next startup" was switched on. Then switch "Show the welcome" on again under Optimize | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Not shown, the last page opens. Switched on again, it is back |
 | W31 | Close what uses the card | PC, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
 | W32 | Report a problem | Provoke an error, for example a damaged game list, then click "Something not working?" and "Copy" | The text names version, system, game, measurements, card, changes and the error. No address and no user name |
 | W33 | Update from the window | Switch off "Start with Windows", then click "Update to ..." in an older installed version, once with a damaged download | The damaged one is refused and nothing changes. The good one is installed, and netlane opens again by itself with the new version. "Start with Windows" is still off |
@@ -112,7 +112,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W19 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Passed with version 0.5.0: icon and menu seen. The owner reports that the trial message, opening and "Quit" work. The second start was not reported |
 | W22 | Windows only | Passed with version 0.5.0 on a Wine desktop with a taskbar | Not run |
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
-| W30 | Passed with version 0.10.0 | Passed with version 0.10.0 | Not run |
+| W30 | Passed with version 0.15.0 | Passed with version 0.10.0 | Not run |
 | W31 | Windows only | Passed with version 0.10.0 and made-up usage | Not run |
 | W32 | Passed with version 0.11.0 | Passed with version 0.11.0 | Not run |
 | W33 | Windows only | Passed with version 0.11.0, with a local stand-in for GitHub | Not run |

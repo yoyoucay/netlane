@@ -84,6 +84,17 @@ struct Plan {
     result: std::result::Result<Vec<(String, String)>, String>,
 }
 
+/// What this page shows or changes, but other parts of the window own.
+pub struct Shared<'a> {
+    /// Names the game for the elevated copy of this program.
+    pub game_args: &'a [String],
+    pub programs: &'a mut Programs,
+    pub background: &'a mut Background,
+    pub tips: &'a [Tip],
+    /// Whether the welcome is shown after a start.
+    pub welcome: &'a mut bool,
+}
+
 pub struct Fix {
     pub form: Form,
     applied: std::result::Result<Vec<Change>, String>,
@@ -170,11 +181,15 @@ impl Fix {
         &mut self,
         ui: &mut egui::Ui,
         profile: Result<Profile>,
-        game_args: &[String],
-        programs: &mut Programs,
-        background: &mut Background,
-        tips: &[Tip],
+        shared: Shared<'_>,
     ) -> Option<Step> {
+        let Shared {
+            game_args,
+            programs,
+            background,
+            tips,
+            welcome,
+        } = shared;
         let mut step = None;
         column(ui, |ui| {
             step = show_tips(ui, tips);
@@ -184,7 +199,7 @@ impl Fix {
                 Err(error) => {
                     ui.label(error.to_string());
                     ui.add_space(26.0);
-                    background.show(ui);
+                    show_settings(ui, background, welcome);
                     return;
                 }
             };
@@ -217,7 +232,7 @@ impl Fix {
                 self.show_game_mode(ui, &profile);
                 ui.add_space(26.0);
             }
-            background.show(ui);
+            show_settings(ui, background, welcome);
         });
         step
     }
@@ -469,6 +484,17 @@ impl Fix {
             ui.add(egui::Label::new(outcome).wrap());
         }
     }
+}
+
+fn show_settings(ui: &mut egui::Ui, background: &mut Background, welcome: &mut bool) {
+    background.show(ui);
+    ui.add_space(26.0);
+    theme::heading(ui, "When netlane starts", theme::HEADLINE);
+    widgets::switch(ui, welcome, "Show the welcome");
+    theme::muted(
+        ui,
+        "It looks for your game and checks your connection and your graphics card.",
+    );
 }
 
 /// Returns the page that the player wants to go to.

@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     again::{Again, Answer},
     background::Background,
-    fix::Fix,
+    fix::{Fix, Shared},
     gpu::Gpu,
     help::Help,
     history::History,
@@ -479,14 +479,14 @@ impl App {
                     nearest: self.servers.nearest(),
                     uploaders: tune::running_uploaders(&self.programs.all),
                 });
-                let step = self.fix.show(
-                    ui,
-                    profile,
-                    &args,
-                    &mut self.programs,
-                    &mut self.background,
-                    &tips,
-                );
+                let shared = Shared {
+                    game_args: &args,
+                    programs: &mut self.programs,
+                    background: &mut self.background,
+                    tips: &tips,
+                    welcome: &mut self.greet,
+                };
+                let step = self.fix.show(ui, profile, shared);
                 match step {
                     Some(tips::Step::FindServer) => self.open(Page::Servers),
                     Some(tips::Step::Test) => self.open(Page::Test),
