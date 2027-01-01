@@ -142,7 +142,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W47 | Passed with version 0.16.0 | Window, setup and update passed with version 0.16.0. The menu of the icon not looked at | Not run |
 | W48 | Passed with version 0.16.0 for one game. The whole history not run | Not run | Not run |
 | W49 | Not run | Not run | Not run |
-| W50 | Windows only | Passed with version 0.17.1 and a stand-in game that writes down every loss of focus: there was none. Wine draws a new window above the overlay, although its own list has the overlay on top. Exclusive full screen not possible | With 0.17.0, the preview showed the right values, but the overlay was gone after netlane was closed to its icon. Fixed in 0.17.1, not run again |
+| W50 | Windows only | Passed with version 0.17.1 and a stand-in game that writes down every loss of focus: there was none. Wine draws a new window above the overlay, although its own list has the overlay on top. Exclusive full screen not possible | Passed with version 0.18.0: the owner reports that the overlay stays above Path of Exile 2 after netlane is closed to its icon. With 0.17.0, it was gone then. Clicks, switching programs and exclusive full screen were not reported |
 | W51 | Windows only | Passed with version 0.18.0. Wine shows a half transparent background as solid, so that was only checked in tests | Not run |
 | W52 | Passed with version 0.18.0, except the switch, which exists only on Windows | Seen with version 0.18.0. The switch not run | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
