@@ -225,7 +225,7 @@
       "id": "winget",
       "title": "Install netlane with winget",
       "status": "in_progress",
-      "evidence": "W53: winget installed version 0.18.0 on the PC of the owner from the files of tools/winget.py. The pull request to Microsoft is missing."
+      "evidence": "W53: winget installed version 0.18.0 on the PC of the owner from the files of tools/winget.py. The owner has handed it in to Microsoft, and the answer is not there yet."
     },
     {
       "id": "update-notice",
