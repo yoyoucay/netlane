@@ -7,7 +7,7 @@ use netlane::{
 
 use crate::{
     icons::{self, Icon},
-    theme,
+    motion, theme,
 };
 
 const HEIGHT: f32 = 126.0;
@@ -67,6 +67,20 @@ pub fn show(
             theme::MUTED,
         );
         spoken.push(format!("{}: {state}", theme::name(segment)));
+    }
+
+    if let Some(packets) = path.and_then(|_| motion::packets(ui)) {
+        for part in packets {
+            let at = Pos2::new(egui::lerp(stop(0).x..=stop(3).x, part), y);
+            let segment = Segment::ALL[((part * 3.0) as usize).min(2)];
+            let color = if recent[segment as usize] > 0 {
+                theme::TEXT
+            } else {
+                theme::GOOD
+            };
+            painter.circle_filled(at, 8.0, motion::faint(color));
+            painter.circle_filled(at, 4.0, color);
+        }
     }
 
     place(&painter, stop(0), Icon::Computer, tr("This PC"), "", "");

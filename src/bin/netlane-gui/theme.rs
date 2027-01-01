@@ -6,6 +6,8 @@ use eframe::egui::{
 };
 use netlane::{analysis::Segment, gpu::Heat, i18n::tr, verdict::Quality};
 
+use crate::motion;
+
 pub const BACKGROUND: Color32 = Color32::from_rgb(0x12, 0x21, 0x2a);
 pub const SURFACE: Color32 = Color32::from_rgb(0x18, 0x2a, 0x33);
 pub const RAISED: Color32 = Color32::from_rgb(0x24, 0x3b, 0x47);
@@ -151,7 +153,7 @@ pub fn install(ctx: &egui::Context) {
         style.spacing.button_padding = Vec2::new(12.0, 6.0);
         style.spacing.interact_size.y = 30.0;
         // Buttons that move a little when used feel answered.
-        style.animation_time = 0.12;
+        style.animation_time = motion::seconds(motion::QUICK);
         style.visuals = visuals();
     });
 }

@@ -60,7 +60,8 @@ use windows_sys::Win32::{
         WindowsAndMessaging::{
             EnumWindows, GW_OWNER, GWL_EXSTYLE, GetWindow, GetWindowLongW, GetWindowRect,
             GetWindowTextW, GetWindowThreadProcessId, IsIconic, IsWindowVisible, MB_ICONERROR,
-            MessageBoxW, PostMessageW, SW_HIDE, SW_SHOWNORMAL, WM_CLOSE, WS_EX_TOOLWINDOW,
+            MessageBoxW, PostMessageW, SPI_GETCLIENTAREAANIMATION, SW_HIDE, SW_SHOWNORMAL,
+            SystemParametersInfoW, WM_CLOSE, WS_EX_TOOLWINDOW,
         },
     },
 };
@@ -515,6 +516,16 @@ pub fn speaks_indonesian() -> bool {
     // SAFETY: the function takes nothing and only returns a number.
     let language = unsafe { GetUserDefaultUILanguage() };
     language & PRIMARY_LANGUAGE == INDONESIAN
+}
+
+/// False if the player has switched off the animations of Windows.
+pub fn wants_motion() -> bool {
+    let mut on: i32 = 1;
+    // SAFETY: this query writes one BOOL, for which `on` is a live local.
+    let known =
+        unsafe { SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut on).cast(), 0) }
+            != 0;
+    !known || on != 0
 }
 
 pub fn os_name() -> String {

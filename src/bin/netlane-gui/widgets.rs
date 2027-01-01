@@ -5,25 +5,28 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{
     self, Align2, Color32, CornerRadius, Id, Margin, Pos2, Rect, Response, RichText, Sense, Shape,
-    Stroke, Ui, Vec2, WidgetInfo, WidgetType, pos2, vec2,
+    Stroke, Ui, Vec2, WidgetInfo, WidgetType, emath::TSTransform, pos2, vec2,
 };
 
-use crate::theme;
-
-const QUICK: f32 = 0.18;
+use crate::{
+    motion::{self, FRAME, QUICK, in_use},
+    theme,
+};
 
 /// A raised area that holds one topic, as wide as the page.
 pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
-    egui::Frame::new()
-        .fill(theme::SURFACE)
-        .stroke(Stroke::new(1.0, theme::RAISED))
-        .corner_radius(CornerRadius::same(10))
-        .inner_margin(Margin::same(18))
-        .show(ui, |ui| {
-            ui.set_width(ui.available_width());
-            add(ui)
-        })
-        .inner
+    motion::enter(ui, |ui| {
+        egui::Frame::new()
+            .fill(theme::SURFACE)
+            .stroke(Stroke::new(1.0, theme::RAISED))
+            .corner_radius(CornerRadius::same(10))
+            .inner_margin(Margin::same(18))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                add(ui)
+            })
+            .inner
+    })
 }
 
 /// An on/off switch with its text. The text can be clicked too.
@@ -42,7 +45,9 @@ pub fn switch(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
         }
         response
             .widget_info(|| WidgetInfo::selected(WidgetType::Checkbox, ui.is_enabled(), *on, text));
-        let part = ui.ctx().animate_bool_with_time(response.id, *on, QUICK);
+        let part = ui
+            .ctx()
+            .animate_bool_with_time(response.id, *on, motion::seconds(QUICK));
         let hovered = response.hovered() || label.hovered();
         let fill = theme::LINE.lerp_to_gamma(theme::GOOD, part);
         let edge = if hovered || response.has_focus() {
@@ -64,9 +69,11 @@ pub fn switch(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
 /// A filled part of a line. `part` is between 0 and 1 and moves smoothly to a new value.
 pub fn bar(ui: &mut Ui, id: Id, size: Vec2, part: f32, color: Color32) {
     let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-    let part = ui
-        .ctx()
-        .animate_value_with_time(id, part.clamp(0.0, 1.0), 0.6);
+    let part = ui.ctx().animate_value_with_time(
+        id,
+        part.clamp(0.0, 1.0),
+        motion::figure_seconds(ui.ctx(), 0.6),
+    );
     let radius = size.y / 2.0;
     ui.painter().rect_filled(rect, radius, theme::RAISED);
     if part > 0.0 {
@@ -107,6 +114,9 @@ pub fn ring(ui: &mut Ui, part: f32, text: &str) {
         [0.0, part],
         Stroke::new(8.0, theme::GOOD),
     );
+    let end = rect.center() + radius * Vec2::angled((part - 0.25) * std::f32::consts::TAU);
+    painter.circle_filled(end, 12.0, motion::faint(theme::GOOD));
+    painter.circle_filled(end, 6.0, theme::TEXT);
     painter.text(
         rect.center(),
         Align2::CENTER_CENTER,
@@ -133,14 +143,6 @@ pub fn pulse(ui: &mut Ui, color: Color32) {
     ui.painter().circle_filled(rect.center(), 5.0, color);
 }
 
-/// Time between pictures of a movement that only decorates.
-pub const FRAME: Duration = Duration::from_millis(33);
-
-/// Decorations stand still while the player is in the game, so that they cost it nothing.
-pub fn in_use(ui: &Ui) -> bool {
-    ui.input(|i| i.focused)
-}
-
 pub enum Step<'a> {
     Waiting,
     Running,
@@ -153,6 +155,9 @@ pub fn step(ui: &mut Ui, name: &str, state: &Step<'_>) {
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(Vec2::splat(24.0), Sense::hover());
         let center = rect.center();
+        // A line without a name only ever shows a result, so there is nothing to appear.
+        let there = name.is_empty() || matches!(state, Step::Done(..));
+        let size = motion::pop(ui, ui.id().with(("step", name)), there);
         let painter = ui.painter();
         match state {
             Step::Waiting => {
@@ -166,8 +171,10 @@ pub fn step(ui: &mut Ui, name: &str, state: &Step<'_>) {
             }
             Step::Done(_, fine) => {
                 let color = if *fine { theme::GOOD } else { theme::SLOW };
-                painter.circle_filled(center, 10.0, color);
-                if *fine {
+                painter.circle_filled(center, 10.0 * size, color);
+                if size < 0.8 {
+                    // The sign follows once there is room for it.
+                } else if *fine {
                     tick(painter, center);
                 } else {
                     let line = Stroke::new(2.5, theme::BACKGROUND);
@@ -242,33 +249,32 @@ pub fn show_toasts(ctx: &egui::Context) {
             for (since, text) in list {
                 let age = since.elapsed().as_secs_f32();
                 let left = TOAST_TIME.as_secs_f32() - age;
-                ui.scope(|ui| {
-                    ui.set_opacity((age / QUICK).min(left / 0.5).clamp(0.0, 1.0));
-                    egui::Frame::new()
-                        .fill(theme::TEXT)
-                        .corner_radius(CornerRadius::same(8))
-                        .inner_margin(Margin::symmetric(16, 10))
-                        .show(ui, |ui| {
-                            ui.label(
-                                RichText::new(text)
-                                    .font(theme::strong(theme::BODY))
-                                    .color(theme::BACKGROUND),
-                            );
-                        });
+                let part = (age / QUICK).min(left / 0.5).clamp(0.0, 1.0);
+                let below = if motion::allowed() {
+                    (1.0 - part) * 24.0
+                } else {
+                    0.0
+                };
+                let moved = TSTransform::from_translation(vec2(0.0, below));
+                ui.with_visual_transform(moved, |ui| {
+                    ui.scope(|ui| {
+                        ui.set_opacity(part);
+                        egui::Frame::new()
+                            .fill(theme::TEXT)
+                            .corner_radius(CornerRadius::same(8))
+                            .inner_margin(Margin::symmetric(16, 10))
+                            .show(ui, |ui| {
+                                ui.label(
+                                    RichText::new(text)
+                                        .font(theme::strong(theme::BODY))
+                                        .color(theme::BACKGROUND),
+                                );
+                            });
+                    });
                 });
             }
         });
     ctx.request_repaint_after(FRAME);
-}
-
-/// Lets a page fade in when it is opened. Returns false once it is fully there.
-pub fn fade_in(ui: &mut Ui, since: Instant) -> bool {
-    let part = (since.elapsed().as_secs_f32() / QUICK).min(1.0);
-    if part < 1.0 {
-        ui.set_opacity(part);
-        ui.ctx().request_repaint();
-    }
-    part < 1.0
 }
 
 /// The page menu. A marker glides to the page that is picked.
@@ -287,7 +293,9 @@ pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, current: T, pages: &[(T, &str, &st
             WidgetInfo::selected(WidgetType::SelectableLabel, true, page == current, name)
         });
         let hovered = response.hovered() || response.has_focus();
-        let part = ui.ctx().animate_bool_with_time(response.id, hovered, QUICK);
+        let part = ui
+            .ctx()
+            .animate_bool_with_time(response.id, hovered, motion::seconds(QUICK));
         ui.painter()
             .rect_filled(rect, 6.0, theme::RAISED.gamma_multiply(part));
         let color = if page == current {
@@ -304,7 +312,10 @@ pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, current: T, pages: &[(T, &str, &st
     }
     if let Some(rect) = marked {
         let id = ui.id().with("marker");
-        let glide = |name, to| ui.ctx().animate_value_with_time(id.with(name), to, QUICK);
+        let glide = |name, to| {
+            ui.ctx()
+                .animate_value_with_time(id.with(name), to, motion::seconds(QUICK))
+        };
         let (left, right) = (
             glide("left", rect.left() + 10.0),
             glide("right", rect.right() - 10.0),
