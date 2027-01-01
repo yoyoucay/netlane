@@ -29,7 +29,6 @@ What to improve, most useful first. The status of each entry is in `feature_list
 
 | Id | What | Why | Done when | Size |
 |---|---|---|---|---|
-| `windows-checks` | Automatic checks on real Windows | Mistakes only show on the owner's PC today | Every push is built and tested. Needs billing for GitHub Actions, or a public repository | S |
 | `open-scenarios` | The scenarios that never ran on real Windows, see `docs/testing.md` | Game mode on Wi-Fi, refusing the administrator question, closing a program, tuning after a restart | All have a result | S |
 
 ## 5. Nice to have

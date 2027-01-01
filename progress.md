@@ -4,7 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.13.0, also as a file for Linux. The owner prepares the release of 0.12.0. 0.13.0 asks to close the same programs as last time. New are the PC page, the list "Lower your ping", the licence and a README for players. The repository stays private, see `docs/decisions.md`. Cloud sessions of an agent may not create releases, so the owner does it. netlane can update itself, but only once the releases are public: the repository is private. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.14.0. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, templates and checks on GitHub. Released so far: 0.12.0, as zip files only. The owner creates releases, because cloud sessions of an agent may not.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
@@ -34,7 +34,6 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Known limits
 
-- No automatic checks on GitHub: the account has no billing for them. A workflow is in the history before 0.3.1.
 - UDP games hide their server. Without a server list or IP, only the internet line is measured.
 - Addresses go stale. `tools/update-servers.py` refreshes them.
 - On Linux, "Other open programs" lists all running processes, not only windows.

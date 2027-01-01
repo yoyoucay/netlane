@@ -158,8 +158,8 @@
     {
       "id": "release",
       "title": "Publish the setup on GitHub",
-      "status": "in_progress",
-      "evidence": ""
+      "status": "done",
+      "evidence": "0.12.0 is on GitHub."
     },
     {
       "id": "installer",
@@ -183,7 +183,7 @@
       "id": "update-notice",
       "title": "Find and install a newer version",
       "status": "in_progress",
-      "evidence": "W33 on Wine with a stand-in for GitHub, tests in src/update.rs. Needs public releases to work for players."
+      "evidence": "W33 on Wine with a stand-in for GitHub, tests in src/update.rs. Needs a release with netlane-setup-x64.exe in it."
     },
     {
       "id": "languages",
@@ -223,8 +223,8 @@
     },
     {
       "id": "windows-checks",
-      "title": "Automatic checks on real Windows",
-      "status": "todo",
+      "title": "Automatic checks on real Windows and Linux",
+      "status": "in_progress",
       "evidence": ""
     },
     {
@@ -238,6 +238,12 @@
       "title": "One button that collects version, settings and errors as text",
       "status": "in_progress",
       "evidence": "C9, W32 on Linux and Wine, tests in src/report.rs. Not yet run on real Windows."
+    },
+    {
+      "id": "collaboration",
+      "title": "Others can take part: guide, terms, templates",
+      "status": "done",
+      "evidence": "Fresh clone built and checked as another person. The setup shows the terms, W41."
     }
   ]
 }

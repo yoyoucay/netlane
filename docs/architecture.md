@@ -104,6 +104,10 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 - Windows: the programs import functions that exist from Windows 8 on, and Rust supports Windows 10 and newer. The setup checks the version.
 - Linux: `tools/package-linux.sh` links against GLIBC 2.17 through `cargo-zigbuild` and refuses a build that needs a newer one. Libraries for X11, Wayland and OpenGL are loaded at the start from the system.
 
+## Checks on GitHub
+
+`.github/workflows/check.yml` runs `./init.sh` on Windows and Linux for every push, and for pull requests from forks. It has no secrets and may only read. Actions are pinned to a commit.
+
 ## Setup
 
 `tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.
