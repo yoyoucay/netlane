@@ -115,7 +115,8 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | Not run |
 | W36 | Passed with version 0.12.0, without a VPN and OneDrive | Passed with version 0.12.0, the same | Not run |
 | W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | Not run |
-| W27 to W29 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | Not run |
+| W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
+| W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
 | W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | Not run |
