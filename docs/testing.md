@@ -91,6 +91,7 @@ Code: `tests/cli.rs`.
 | W50 | Overlay | Optimize, switch on the overlay, change values, corner and size. Start a game in borderless mode, minimize netlane, then close it to the icon. Click and type where the overlay is, switch to another program and back | A preview changes at once. Above the game, the overlay stays visible and shows the chosen values. Clicks and keys reach the game, and it never loses the focus. It stays above other programs while the game is open, or hides there with "Only while the game is in front", and is gone after the game is closed |
 | W51 | Look of the overlay | Optimize, change position, layout, text size, transparency, both colors, and the switch for green, yellow and red. Choose two similar colors. Then "Reset appearance" | The preview follows at once. At 100% transparency, only text with a shadow is left. Similar colors give a warning. Reset keeps what is shown and when |
 | W52 | Movement | Open every page, search for servers, run a test, click buttons. Then switch off "Animation effects" in Windows, start netlane again and repeat | Pages slide in, placeholders and a heartbeat line show that netlane works, clicks are answered with a wave. With the switch off, everything appears at once |
+| W53 | Install with winget | On a PC without netlane, run the commands in `docs/maintaining.md` | The files are valid. netlane is installed without a question or a warning, starts from the Start menu, and can be uninstalled the same way. Games and history stay |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50 and W51 need Windows. W11 changes the machine until it is undone.
 
@@ -145,6 +146,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W50 | Windows only | Passed with version 0.17.1 and a stand-in game that writes down every loss of focus: there was none. Wine draws a new window above the overlay, although its own list has the overlay on top. Exclusive full screen not possible | Passed with version 0.18.0: the owner reports that the overlay stays above Path of Exile 2 after netlane is closed to its icon. With 0.17.0, it was gone then. Clicks, switching programs and exclusive full screen were not reported |
 | W51 | Windows only | Passed with version 0.18.0. Wine shows a half transparent background as solid, so that was only checked in tests | Not run |
 | W52 | Passed with version 0.18.0, except the switch, which exists only on Windows | Seen with version 0.18.0. The switch not run | Not run |
+| W53 | Files checked against the format of Microsoft | Installing without a window passed, as in W28. winget itself does not exist there | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

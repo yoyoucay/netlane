@@ -224,8 +224,8 @@
     {
       "id": "winget",
       "title": "Install netlane with winget",
-      "status": "todo",
-      "evidence": ""
+      "status": "in_progress",
+      "evidence": "The files from tools/winget.py are valid in format 1.28.0. W53 on a real PC and the pull request to Microsoft are missing."
     },
     {
       "id": "update-notice",

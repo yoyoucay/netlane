@@ -62,3 +62,23 @@ Microsoft Artifact Signing is only for individuals in the USA and Canada.
 2. On Linux, run `tools/package-windows.sh` and `tools/package-linux.sh`.
 3. Create a release with the tag `vX.Y.Z`. Upload `netlane-setup-x64.exe`, `netlane-windows-x64.zip` and `netlane-linux-x64.tar.gz`. Installed copies look for exactly the first name, so do not upload it only as a zip.
 4. Changed `TERMS.txt`? Then raise `TERMS_VERSION` in `tools/installer.nsi`, or people who update do not see it.
+
+## Hand a version in to winget
+
+After the release is published:
+
+1. Run `tools/winget.py`. It downloads the public setup and writes four files into `target/winget/manifests/a/ArifFebriana/Netlane/X.Y.Z`.
+2. Try them on Windows, without an installed netlane. The first line needs PowerShell as administrator, the others a normal one:
+
+   ```
+   winget settings --enable LocalManifestFiles
+   winget validate --manifest <folder>
+   winget install --manifest <folder>
+   winget uninstall netlane
+   ```
+
+   If winget does not know the format of the files, update "App Installer" from the Microsoft Store.
+3. Open a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) with only these four files, in the same folders below `manifests`. One version per pull request.
+4. The first time, a bot of Microsoft asks for its Contributor License Agreement. The owner has to read and accept it personally.
+
+winget installs without a window. So it shows no terms, and "Start with Windows" is on, as the setup suggests it. Both can be seen in netlane, under "About" and "Optimize".
