@@ -188,9 +188,15 @@ fn apply_all(journal: &Journal, changes: &[Change]) -> Result<()> {
 }
 
 /// Reverting a change that was never applied is a no-op, so the whole list is always safe to undo.
+/// One that cannot be undone does not keep the others, and the journal stays for another try.
 fn revert_all(journal: &Journal, changes: &[Change]) -> Result<()> {
-    changes.iter().rev().try_for_each(Change::revert)?;
+    first_error(changes.iter().rev().map(Change::revert))?;
     journal.clear()
+}
+
+/// Goes through all steps, also after one has failed.
+fn first_error(steps: impl Iterator<Item = Result<()>>) -> Result<()> {
+    steps.fold(Ok(()), Result::and)
 }
 
 struct Journal {
@@ -564,6 +570,15 @@ mod tests {
     fn finds_uploaders_by_name_only() {
         let running = ["ONEDRIVE.EXE", "cs2.exe", "steam.exe"].map(String::from);
         assert_eq!(running_uploaders(&running), ["steam.exe", "OneDrive.exe"]);
+    }
+
+    #[test]
+    fn a_failed_step_does_not_stop_the_others() {
+        let mut tried = 0;
+        let steps = [Ok(()), Err(Error::NoGpu), Err(Error::NotElevated), Ok(())];
+        let result = first_error(steps.into_iter().inspect(|_| tried += 1));
+        assert!(matches!(result, Err(Error::NoGpu)));
+        assert_eq!(tried, 4);
     }
 
     #[test]

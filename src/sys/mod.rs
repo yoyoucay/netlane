@@ -1,6 +1,7 @@
 use std::{
     ffi::OsString,
     fs,
+    io::Write,
     net::Ipv4Addr,
     path::{Path, PathBuf},
     time::Duration,
@@ -160,7 +161,13 @@ fn in_game_folder(path: &str) -> bool {
 
 pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
     let temporary = with_suffix(path, ".netlane.tmp");
-    fs::write(&temporary, text).map_err(Error::file("write", &temporary))?;
+    let write = || {
+        let mut file = fs::File::create(&temporary)?;
+        file.write_all(text.as_bytes())?;
+        // Without this, a power cut can leave an empty file under the final name.
+        file.sync_all()
+    };
+    write().map_err(Error::file("write", &temporary))?;
     fs::rename(&temporary, path).map_err(Error::file("replace", path))
 }
 
