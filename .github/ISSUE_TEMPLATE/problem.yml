@@ -1,0 +1,21 @@
+name: Something does not work
+description: netlane shows an error, something wrong, or nothing at all
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you see, and what did you expect? A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: The text from netlane
+      description: In netlane, click "Something not working?" at the bottom right, then "Copy". Read it before you paste it here, everybody can see it. Names of games and programs are in it.
+      render: text
+  - type: input
+    id: game
+    attributes:
+      label: Which game?

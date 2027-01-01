@@ -1,0 +1,24 @@
+name: An idea
+description: Something that would make netlane better
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Is it on [the list](https://github.com/yoyoucay/netlane/blob/master/docs/roadmap.md) already? Then say that you want it too, and why.
+  - type: textarea
+    id: why
+    attributes:
+      label: What do you want to do, and what is in your way?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I would like to build it
+        - label: I can test it on my PC
