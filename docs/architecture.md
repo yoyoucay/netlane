@@ -106,7 +106,7 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 
 ## Checks on GitHub
 
-`.github/workflows/check.yml` runs `./init.sh` on Windows and Linux for every push, and for pull requests from forks. It has no secrets and may only read. Actions are pinned to a commit.
+`.github/workflows/check.yml` runs `./init.sh` on Windows and Linux. It starts only by hand so far, see `docs/maintaining.md`. It has no secrets and may only read. Actions are pinned to a commit.
 
 ## Setup
 

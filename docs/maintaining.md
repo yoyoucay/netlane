@@ -9,14 +9,23 @@ On GitHub: Settings, Collaborators, "Add people". A collaborator can push branch
 Once, in Settings, Branches, "Add branch ruleset" or "Add rule" for `master`:
 
 - Require a pull request before merging, with one approval and a review from code owners. `.github/CODEOWNERS` names the owner for everything.
-- Require the checks "Linux" and "Windows" to pass.
 - Block force pushes.
 
 In Settings, Advanced Security, switch on "Private vulnerability reporting". `SECURITY.md` points to it.
 
+## Checks on GitHub
+
+`.github/workflows/check.yml` runs `./init.sh` on Windows and Linux. On 1 January 2027, GitHub refused to start it: "your account is locked due to a billing issue". So it starts only by hand and has never run through.
+
+Once GitHub Settings, "Billing and licensing" shows no problem any more:
+
+1. Open the tab Actions, "Check", "Run workflow". It is free for public repositories.
+2. If it passes, replace `workflow_dispatch:` with `push:` and `pull_request:`.
+3. Require the checks "Linux" and "Windows" in the rule for `master`.
+
 ## Review a pull request
 
-- Do the checks pass on Windows and Linux?
+- Does `./init.sh` pass with the change? Read scripts and `build.rs` in it before you run it on your PC.
 - Does it keep the rules that protect players in `CONTRIBUTING.md`? Look closely at `src/sys`, `src/tune.rs`, `tools` and `.github`.
 - New dependency? Is it needed, and does its licence fit? MIT, Apache 2.0, BSD and similar do, GPL does not.
 - Are texts short and plain?

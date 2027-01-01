@@ -15,8 +15,8 @@ Everybody is welcome: with code, a test on your PC, a better sentence, or a repo
 3. Install [Rust](https://rustup.rs) 1.92 or newer. On Windows, also the MSVC C++ build tools and Git Bash.
 4. Look at it: `cargo run --bin netlane-gui`.
 5. Change one thing. Read the rules below first.
-6. Run `./init.sh`. It checks format, lint and tests. A step for the other system may say SKIPPED; GitHub runs it for you.
-7. Open a pull request. GitHub builds and tests it on Windows and Linux.
+6. Run `./init.sh`. It checks format, lint and tests. "Lint for Windows" may say SKIPPED on Linux. It names what to install, and please do so if you changed something in `src/sys` or `src/tune.rs`.
+7. Open a pull request, and say on which system you tried it. GitHub does not check it by itself yet, so the reviewer runs `./init.sh` too.
 
 Arif Febriana reviews and merges. Expect questions, they are not meant as criticism.
 

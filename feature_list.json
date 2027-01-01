@@ -224,7 +224,7 @@
     {
       "id": "windows-checks",
       "title": "Automatic checks on real Windows and Linux",
-      "status": "in_progress",
+      "status": "todo",
       "evidence": ""
     },
     {

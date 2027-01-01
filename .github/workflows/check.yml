@@ -1,8 +1,9 @@
 name: Check
 
+# Only by hand: GitHub starts no checks while the account of the owner has a billing problem.
+# See "Checks on GitHub" in docs/maintaining.md.
 on:
-  push:
-  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,8 +15,6 @@ env:
 jobs:
   check:
     name: ${{ matrix.name }}
-    # A branch of this repository was checked when it was pushed.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:

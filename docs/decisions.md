@@ -9,7 +9,7 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 | 2027-01-02 | Changed versions need their own name | Otherwise players blame netlane for a copy. Apache 2.0 does not give the name away, so this only says it clearly | Agent |
 | 2027-01-02 | Contributors keep their rights and sign nothing | Section 5 of the licence already covers contributions. A contract to sign keeps people away | Agent |
 | 2027-01-02 | "Look for updates once a day" is on | The releases are public now, so it finds something. The switch stays | Agent |
-| 2027-01-02 | GitHub checks every push on Windows and Linux | It is free for public repositories, and contributors see mistakes at once. This replaces "no automatic checks" below | Agent |
+| 2027-01-02 | The checks on GitHub are prepared, but start only by hand | They are free for public repositories, but GitHub starts none while the account has a billing problem. Checks that always fail would mark every contribution red | Agent |
 | 2027-01-02 | The agent commits with the anonymous GitHub address of the owner | The history is public now, and shows the private address in older commits | Agent |
 | 2027-01-01 | Windows 10 is the oldest Windows | Rust and the window toolkit dropped older ones. Supporting Windows 7 would need an unsupported compiler, and Microsoft no longer fixes its security holes | Agent |
 | 2027-01-01 | Linux gets one file with an install script, built for GLIBC 2.17 | One file for all distributions. A package for each of them would be a lot of work, and Flatpak does not let a program see the others | Agent |
