@@ -38,8 +38,7 @@ Ideas that would make netlane better, but that nobody misses today. The most use
 
 | Idea | What the player gets | Size | What it needs |
 |---|---|---|---|
-| When does it lag? | A picture of the day: good in the morning, bad at 8 in the evening. That is proof for the provider | M | Hourly figures in the history |
-| Report for the provider | One page with dates, lag and lost data, to print or send | M | "When does it lag?" first |
+| Report for the provider | One page with dates, lag and lost data, to print or send | M | Nothing any more |
 | Weekly summary | "You played 12 hours, it lagged 4 times, less than last week" | S | Only the history |
 | Small window on top | Ping and temperature in a corner while you play | M | A normal window above borderless games. Nothing is put into the game |
 | FPS and stutter | Tells whether it was the internet or the PC | L | Windows' own event tracing, as PresentMon uses it. Needs administrator rights |

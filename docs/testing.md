@@ -81,6 +81,7 @@ Code: `tests/cli.rs`.
 | W40 | Windows that is too old | Run the setup on Windows 8.1 or older | It says that Windows 10 is needed, and installs nothing |
 | W41 | Terms in the setup | Open the setup on a PC without netlane, and open it again afterwards | The first time it shows the terms and needs "I Agree". The second time it starts with the choices |
 | W42 | How it goes on the icon | Look at the icon and hold the mouse over it: without a game, in a game, after one lag, after several, and after the game is closed | No sign, green dot, yellow triangle, red square, no sign. The text says the same in words, with the place that causes the lag |
+| W43 | When it lags | Play on several days at different hours, then open History | A bar for each hour in which you played. The sentence above names the worst hours and what to do, or says that the time makes no difference |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38 and W40 to W42 need Windows. W11 changes the machine until it is undone.
 
@@ -125,6 +126,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W40 | Windows only | Passed with version 0.13.0, with Wine as Windows 7 and 8.1 | Not run |
 | W41 | Windows only | Passed with version 0.14.0 | Not run |
 | W42 | Windows only | Passed with version 0.15.0 and real lost pings | Not run |
+| W43 | Passed with version 0.16.0 and made-up games | Not run | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

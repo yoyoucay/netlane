@@ -1,5 +1,8 @@
-use eframe::egui::{self, RichText};
+use chrono::Local;
+use eframe::egui::{self, Align2, CornerRadius, Rect, RichText, Sense, Stroke, pos2, vec2};
 use netlane::{
+    analysis::times,
+    daytime::Day,
     error::Result,
     gpu::Heat,
     session::{self, Session},
@@ -42,6 +45,8 @@ impl History {
                     }
                     Some(last) => {
                         widgets::card(ui, |ui| show_last(ui, last));
+                        ui.add_space(14.0);
+                        widgets::card(ui, |ui| show_daytime(ui, &Day::of(sessions, Local::now())));
                         ui.add_space(14.0);
                         widgets::card(ui, |ui| show_all(ui, sessions));
                         ui.add_space(14.0);
@@ -99,6 +104,104 @@ fn show_last(ui: &mut egui::Ui, last: &Session) {
         Some(netlane::analysis::Segment::Remote) => "Try another server in the game.",
     };
     theme::muted(ui, advice);
+}
+
+fn show_daytime(ui: &mut egui::Ui, day: &Day) {
+    theme::heading(ui, "When does it lag?", theme::SECTION);
+    let (answer, fine) = day.in_words();
+    if !day.is_known() {
+        theme::muted(ui, answer);
+        return;
+    }
+    widgets::step(ui, "", &widgets::Step::Done(&answer, fine));
+    ui.add_space(6.0);
+    draw_hours(ui, day);
+    theme::muted(
+        ui,
+        "How often it lagged in one hour of play, in the last 30 days. Hours without a line are those in which you hardly played.",
+    );
+}
+
+/// One bar for each hour of the day. The mouse over it says more.
+fn draw_hours(ui: &mut egui::Ui, day: &Day) {
+    const HEIGHT: f32 = 150.0;
+    const LEFT: f32 = 34.0;
+    const BOTTOM: f32 = 24.0;
+    const TOP: f32 = 10.0;
+    const GAP: f32 = 2.0;
+    let size = vec2(ui.available_width(), HEIGHT);
+    let (area, _) = ui.allocate_exact_size(size, Sense::hover());
+    let painter = ui.painter_at(area);
+    let plot = Rect::from_min_max(area.min + vec2(LEFT, TOP), area.max - vec2(0.0, BOTTOM));
+    let known = day.hours.iter().filter(|hour| hour.is_known());
+    let most = known.map(|hour| hour.per_hour()).fold(0.0, f64::max);
+    // Never so fine that one lag in a long evening looks like a mountain.
+    // Even, so that the middle line is a whole number too.
+    let top = (most.max(4.0) / 2.0).ceil() * 2.0;
+    let label = |at, align, text: String| {
+        painter.text(at, align, text, theme::regular(theme::SMALL), theme::MUTED);
+    };
+    for value in [0.0, top / 2.0, top] {
+        let y = egui::lerp(plot.bottom()..=plot.top(), (value / top) as f32);
+        painter.hline(plot.x_range(), y, Stroke::new(1.0, theme::RAISED));
+        let at = pos2(plot.left() - 8.0, y);
+        label(at, Align2::RIGHT_CENTER, format!("{value:.0}"));
+    }
+    let worst = day.worst();
+    let step = plot.width() / 24.0;
+    for (hour, played) in day.hours.iter().enumerate() {
+        let left = plot.left() + step * hour as f32;
+        let column = Rect::from_min_max(pos2(left, plot.top()), pos2(left + step, area.bottom()));
+        if hour % 6 == 0 {
+            let at = pos2(left, plot.bottom() + 6.0);
+            label(at, Align2::LEFT_TOP, format!("{hour:02}:00"));
+        }
+        let id = ui.id().with(("hour", hour));
+        let response = ui.interact(column, id, Sense::hover());
+        let time = format!("{hour:02}:00 to {:02}:00", (hour + 1) % 24);
+        let text = if played.is_known() {
+            let cause = played
+                .cause()
+                .map_or_else(String::new, |cause| format!(", mostly because of {cause}"));
+            format!(
+                "{time}\nLagged {} in {} of play{cause}",
+                times(played.lagged()),
+                session::length(i64::from(played.seconds))
+            )
+        } else {
+            format!("{time}\nYou hardly played at this time")
+        };
+        if response.hovered() {
+            let lit = column.with_max_y(plot.bottom());
+            painter.rect_filled(lit, 0.0, theme::RAISED);
+        }
+        if played.is_known() {
+            let part = (played.per_hour() / top) as f32;
+            // Also without lag there is a low line, so that it differs from an hour without play.
+            let height = (plot.height() * part).max(3.0);
+            let bar = Rect::from_min_max(
+                pos2(left + GAP / 2.0, plot.bottom() - height),
+                pos2(left + step - GAP / 2.0, plot.bottom()),
+            );
+            let color = if worst.is_some_and(|worst| worst.contains(hour)) {
+                theme::BAD
+            } else {
+                theme::LINE
+            };
+            let round = 4.0_f32.min(height) as u8;
+            let corners = CornerRadius {
+                nw: round,
+                ne: round,
+                sw: 0,
+                se: 0,
+            };
+            painter.rect_filled(bar, corners, color);
+        }
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::WidgetType::Label, true, text.replace('\n', ": "))
+        });
+        response.on_hover_text(text);
+    }
 }
 
 fn show_all(ui: &mut egui::Ui, sessions: &[Session]) {

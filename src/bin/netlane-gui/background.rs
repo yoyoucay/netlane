@@ -184,7 +184,7 @@ impl Background {
         let Some(recorder) = &mut self.recorder else {
             return;
         };
-        recorder.tick(tick);
+        recorder.tick(Local::now(), tick);
         if let Some(spike) = spike {
             recorder.spike(Local::now(), spike.cause);
             self.alerts.spike(Instant::now(), spike.cause);

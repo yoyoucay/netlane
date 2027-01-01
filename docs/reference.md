@@ -102,6 +102,8 @@ VPN programs that only redirect single games, and VPNs dialled through Windows u
 
 While your game is open and netlane is running, it notes how the game goes. After you close the game, a message tells you, and the page History keeps the last 300 games. Games shorter than two minutes are left out, and lag within ten seconds counts once.
 
+"When does it lag?" puts the last 30 days together into one day: how often it lagged in one hour of play, for each hour. It needs 15 minutes of play in at least three different hours. Hours are marked red if it lags at least twice an hour there and 2.5 times as often as at other times. Games from before version 0.16.0 are not in it, because they were saved without hours.
+
 If the game never shows its server, the ping is that to the internet. The mouse over the ping says which one it is.
 
 The file is `%APPDATA%\netlane\sessions.jsonl` or `~/.config/netlane/sessions.jsonl`. It holds no IP addresses, and nothing is sent anywhere. "Delete history" removes it.

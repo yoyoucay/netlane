@@ -5,6 +5,7 @@ pub mod analysis;
 pub mod apps;
 pub mod boost;
 pub mod cli;
+pub mod daytime;
 pub mod diagnose;
 mod discover;
 pub mod error;

@@ -62,7 +62,7 @@ On Linux, netlane finds the cause of lag, the nearest server and the programs th
 | Test | Find out why it lags. Best during a match |
 | Optimize | Lower your ping step by step, put your game first, and choose when netlane tells you something |
 | PC | See what slows your PC down, close it, and keep your graphics card cool |
-| History | How your last games went: ping, lag and heat |
+| History | How your last games went, and at which hours it lags |
 
 ![The welcome after the start](docs/images/welcome.png)
 
