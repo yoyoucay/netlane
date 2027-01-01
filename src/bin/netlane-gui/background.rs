@@ -46,7 +46,8 @@ impl Default for Form {
             sound: true,
             keep_running: true,
             summary: true,
-            updates: true,
+            // The releases are private, so there is nothing to find yet.
+            updates: false,
             explained: false,
         }
     }
@@ -323,6 +324,5 @@ impl Background {
             ui,
             "Asks GitHub for the newest version. netlane only installs it when you click Update at the bottom.",
         );
-        ui.add_space(26.0);
     }
 }

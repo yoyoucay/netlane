@@ -6,6 +6,8 @@ fn main() {
     }
     let mut resource = winresource::WindowsResource::new();
     resource.set_icon("assets/icon.ico");
+    resource.set("CompanyName", "Arif Febriana");
+    resource.set("LegalCopyright", "Copyright 2026 Arif Febriana");
     if let Err(error) = resource.compile() {
         println!("cargo::warning=no icon: {error}");
     }

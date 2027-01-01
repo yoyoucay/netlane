@@ -221,7 +221,7 @@ fn decide(ui: &mut egui::Ui, facts: &Facts, hot: bool) -> Option<Next> {
     if hot {
         theme::muted(
             ui,
-            "The GPU page tells you how to make your graphics card cooler.",
+            "The PC page tells you how to make your graphics card cooler.",
         );
     }
     ui.add_space(4.0);

@@ -12,6 +12,7 @@ use netlane::{
     report,
     sys::{self, Program},
     target::Target,
+    tips, tune,
 };
 use serde::{Deserialize, Serialize};
 
@@ -384,8 +385,8 @@ impl App {
                 (Page::Fix, "Optimize", "Make this PC put your game first"),
                 (
                     Page::Gpu,
-                    "GPU",
-                    "Temperature of your graphics card, and what uses it",
+                    "PC",
+                    "Which programs slow this PC down, and how warm the graphics card is",
                 ),
                 (Page::History, "History", "How your last games went"),
             ];
@@ -469,8 +470,25 @@ impl App {
             }
             Page::Fix => {
                 let (profile, args) = (self.profile(), self.choice_args());
-                self.fix
-                    .show(ui, profile, &args, &mut self.programs, &mut self.background);
+                let tips = tips::tips(&tips::Known {
+                    connection: self.live.connection(),
+                    has_servers: profile.as_ref().is_ok_and(|p| p.servers.is_some()),
+                    nearest: self.servers.nearest(),
+                    uploaders: tune::running_uploaders(&self.programs.all),
+                });
+                let step = self.fix.show(
+                    ui,
+                    profile,
+                    &args,
+                    &mut self.programs,
+                    &mut self.background,
+                    &tips,
+                );
+                match step {
+                    Some(tips::Step::FindServer) => self.open(Page::Servers),
+                    Some(tips::Step::Test) => self.open(Page::Test),
+                    None => {}
+                }
             }
         }
     }
@@ -839,7 +857,8 @@ impl eframe::App for App {
             .frame(content)
             .show(ui, |ui| {
                 widgets::fade_in(ui, self.opened);
-                self.show_page(ui);
+                // Each page keeps its own scroll position.
+                ui.push_id(self.page as u8, |ui| self.show_page(ui));
             });
     }
 

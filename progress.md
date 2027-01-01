@@ -4,13 +4,14 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.11.0, the first one with a release on GitHub. It can update itself, but only once the releases are public: the repository is private. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.12.0, no release published yet. New are the PC page, the list "Lower your ping", the licence and a README for players. The repository stays private, see `docs/decisions.md`. Cloud sessions of an agent may not create releases, so the owner does it. netlane can update itself, but only once the releases are public: the repository is private. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
 ## Not verified
 
-- The setup, the welcome, the list of programs, the text for a helper and the update on real Windows (W27 to W34).
+- How much processor netlane needs while it waits as an icon (W37). Under Wine every window of this toolkit is busy, so only real Windows can tell.
+- The setup, the welcome, the list of programs, the text for a helper and the update on real Windows (W27 to W36).
 - The VPN notice with a real VPN on Windows (W26). The owner has Cloudflare WARP.
 - The message and history after a real game (W23, W24).
 - Temperature, power and fan on real NVIDIA and Intel cards. Wine lists such a card, but gives no sensor values.
@@ -24,8 +25,9 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
+- The owner creates the release v0.12.0 from `master` with the setup and the zip.
 - W20 and W21 on real Windows, when it happens to lag.
-- Pull request 4 brings everything since 0.4.2 into `master`. The owner wants large changes together in one pull request.
+- Pull request 4 with everything up to 0.11.0 is merged. The owner wants large changes together in one pull request.
 - W23 on real Windows, then set `session-report` to done.
 - Then the next entry of `docs/roadmap.md`. That file has everything planned, in order.
 - `gpu-limit`, `gpu-programs` and `game-mode` in `feature_list.json` still need a run on real Windows, see `docs/testing.md`.

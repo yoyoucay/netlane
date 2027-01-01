@@ -29,7 +29,10 @@ impl Help {
 
     pub fn show_line(&mut self, ui: &mut egui::Ui, updater: &mut Updater) {
         ui.horizontal(|ui| {
-            theme::small(ui, concat!("netlane ", env!("CARGO_PKG_VERSION")));
+            theme::small(
+                ui,
+                concat!("netlane ", env!("CARGO_PKG_VERSION"), " by Arif Febriana"),
+            );
             updater.show(ui);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let text = egui::RichText::new("Something not working?").small();

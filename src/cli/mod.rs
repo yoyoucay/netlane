@@ -7,7 +7,7 @@ use clap::{Args, Parser, Subcommand};
 
 use crate::{
     analysis::ms,
-    diagnose,
+    apps, diagnose,
     error::{Error, Result},
     gpu, monitor, netmode,
     profile::{self, Profile},
@@ -85,6 +85,8 @@ enum Action {
         #[arg(long, requires = "limit")]
         apply: bool,
     },
+    /// Show what the open programs take: processor, memory and graphics card
+    Apps,
     /// Show how your last games went
     History,
     /// Print a text about netlane and this PC for someone who helps you. Sends nothing
@@ -302,10 +304,12 @@ fn run(cli: Cli) -> Result<()> {
                 show_gpu(&gpu::read()?.ok_or(Error::NoGpu)?);
                 println!("\nPrograms that use the card");
                 // The card itself was read, so this is no failure of the command.
-                match gpu::read_apps(&[]) {
-                    Ok(apps) => {
-                        for app in apps {
-                            println!("  {:>3.0}%  {}", app.percent, app.exe);
+                match apps::read(&[]) {
+                    Ok(usage) => {
+                        for app in &usage.apps {
+                            if let Some(percent) = app.gpu.filter(|p| *p > 0.0) {
+                                println!("  {percent:>3.0}%  {}", app.exe);
+                            }
                         }
                     }
                     Err(error) => println!("  {error}"),
@@ -322,6 +326,27 @@ fn run(cli: Cli) -> Result<()> {
             }
             tune::apply(Area::Gpu, &plan)?;
             println!("\nApplied. Undo with `netlane restore --only gpu`.");
+            Ok(())
+        }
+        Action::Apps => {
+            const SHOWN: usize = 25;
+            let known = profile::load(cli.game.profiles.as_deref())?;
+            let games: Vec<String> = known.into_iter().flat_map(|p| p.processes).collect();
+            let usage = apps::read(&games)?;
+            let memory = usage.memory;
+            println!(
+                "Processor {:.0}%, memory {} of {}\n{}\n",
+                usage.cpu,
+                apps::size(memory.used),
+                apps::size(memory.total),
+                usage.advice().0
+            );
+            println!("  CPU     MEMORY   GPU  PROGRAM");
+            for app in usage.apps.iter().take(SHOWN) {
+                let gpu = app.gpu.map_or_else(|| "-".into(), |g| format!("{g:.0}%"));
+                let memory = apps::size(app.memory);
+                println!("{:>4.0}% {memory:>10} {gpu:>5}  {}", app.cpu, app.exe);
+            }
             Ok(())
         }
         Action::History => {

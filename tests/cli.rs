@@ -104,6 +104,16 @@ fn c3_broken_game_list_names_the_file() {
 }
 
 #[test]
+fn c10_apps_lists_what_programs_take() {
+    let user = User::new("c10");
+    let list = user.succeeds(&["apps"]);
+    assert!(list.starts_with("Processor "), "{list}");
+    let programs = list.split("PROGRAM").nth(1).unwrap();
+    assert!(programs.lines().count() > 2, "{list}");
+    assert!(programs.contains("MB"), "{list}");
+}
+
+#[test]
 fn c9_report_names_no_user_and_no_address() {
     let user = User::new("c9");
     let report = user.succeeds(&["report"]);

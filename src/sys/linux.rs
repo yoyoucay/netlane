@@ -11,8 +11,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Process, Program, Reply, TrayEvent, in_game_folder};
+use super::{Process, ProcessUse, Program, Reply, TrayEvent, in_game_folder};
 use crate::{
+    apps::Memory,
     error::{Error, Result},
     gpu::{Adapter, Reading},
     profile::NetMode,
@@ -384,6 +385,57 @@ impl GpuLoad {
     pub fn sample(&mut self) -> Result<Vec<(String, f64)>> {
         Err(Error::NoGpu)
     }
+}
+
+pub fn process_use() -> Result<Vec<ProcessUse>> {
+    // SAFETY: plain queries of constants.
+    let (ticks, page) = unsafe {
+        (
+            libc::sysconf(libc::_SC_CLK_TCK).max(1),
+            libc::sysconf(libc::_SC_PAGESIZE).max(1),
+        )
+    };
+    let entries = fs::read_dir("/proc").map_err(Error::file("read", "/proc"))?;
+    Ok(entries
+        .flatten()
+        .filter_map(|entry| {
+            let root = entry.path();
+            let pid = entry.file_name().to_str()?.parse().ok()?;
+            let stat = fs::read_to_string(root.join("stat")).ok()?;
+            // The name in brackets can hold spaces, so counting starts after it.
+            let fields: Vec<&str> = stat.rsplit_once(')')?.1.split_whitespace().collect();
+            let ticks_used: u64 =
+                fields.get(11)?.parse::<u64>().ok()? + fields.get(12)?.parse::<u64>().ok()?;
+            let statm = fs::read_to_string(root.join("statm")).ok()?;
+            let pages: Vec<u64> = statm.split(' ').filter_map(|n| n.parse().ok()).collect();
+            Some(ProcessUse {
+                pid,
+                exe: program_name(&root)?,
+                busy: Duration::from_secs_f64(ticks_used as f64 / ticks as f64),
+                memory: pages.get(1)?.saturating_sub(*pages.get(2)?) * page as u64,
+                service: false,
+            })
+        })
+        .collect())
+}
+
+pub fn memory() -> Result<Memory> {
+    let text = fs::read_to_string("/proc/meminfo").map_err(Error::file("read", "/proc/meminfo"))?;
+    let bytes = |name: &str| {
+        text.lines()
+            .find_map(|line| line.strip_prefix(name))
+            .and_then(|rest| rest.split_whitespace().next()?.parse::<u64>().ok())
+            .map_or(0, |kilobytes| kilobytes * 1024)
+    };
+    let total = bytes("MemTotal:");
+    Ok(Memory {
+        used: total.saturating_sub(bytes("MemAvailable:")),
+        total,
+    })
+}
+
+pub fn open_startup_settings() -> Result<()> {
+    Err(Error::NothingToTune("this works on Windows only"))
 }
 
 pub fn close_program(exe: &str) -> Result<()> {

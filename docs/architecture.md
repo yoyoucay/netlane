@@ -17,12 +17,14 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/diagnose.rs` | The full test: trace, idle samples, optional load, report |
 | `src/verdict.rs` | Turns measurements into findings and advice |
 | `src/report.rs` | Text for someone who helps the player, and the problems since the start |
+| `src/tips.rs` | What the player can do for a lower ping |
 | `src/update.rs` | Looks for a newer release on GitHub and installs it |
 | `src/vpn.rs` | Notices when the way to a server leads through a VPN |
 | `src/follow.rs` | Decides when to move on to another game |
 | `src/alerts.rs` | Decides when to tell the player about lag or heat |
 | `src/session.rs` | Notes how a game goes, and keeps the last ones |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
+| `src/apps.rs` | What programs take: processor, memory, graphics card. Advice, and closing them |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
 | `src/netmode.rs` | Reads and writes the network mode in a game's config file |
@@ -86,14 +88,15 @@ eframe calls `App::logic` while the window is hidden, so measuring goes on. `bac
 
 From the first look that finds the game to the first that does not, a `session::Recorder` collects pings, lag and heat. It ends as a `Session` in the history, also when the player picks another game or quits netlane. Pings to the game's server and to the internet are counted apart, because a game in its menus often shows no server.
 
-While the GPU page is closed, `gpu::Monitor` reads the card every 10 s and closes the driver in between.
+While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes the driver in between.
 
 ## Window
 
 - An error that a page shows also goes to `report::remember`, or it is missing in the text under "Something not working?". Private details are removed from the finished text, not from each part.
 - `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
-- `gpu::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The advice above the list is `gpu::advice`.
+- `apps::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The sentence above the list is `Usage::advice`.
+- `apps::Meter` compares two readings of `sys::process_use`, which asks Windows for all processes at once and opens none of them.
 
 ## Setup
 
@@ -109,7 +112,7 @@ For an update, `src/update.rs` starts the setup with `/S /OPEN`: it runs without
 
 `src/sys/radeon.rs` uses ADLX, the interface that comes with AMD's driver. ADLX objects are tables of functions, and the file lists the positions it needs from AMD's headers. It starts ADLX as version 1.0, so that older drivers accept it too.
 
-`gpu::Monitor` reads the card once a second on its own thread, only while the GPU page is open. An open interface does not notice a power limit that another program sets, so it is opened again after every change and every few readings. The driver has one interface per program, so a lock in `radeon.rs` allows only one at a time. The power limit is a `tune::Change`, so it goes through the elevated copy and the journal. The driver's range is checked when planning and again when setting, because the journal could have been changed.
+`gpu::Monitor` reads the card once a second on its own thread, only while the PC page is open. An open interface does not notice a power limit that another program sets, so it is opened again after every change and every few readings. The driver has one interface per program, so a lock in `radeon.rs` allows only one at a time. The power limit is a `tune::Change`, so it goes through the elevated copy and the journal. The driver's range is checked when planning and again when setting, because the journal could have been changed.
 
 `src/sys/gpu_load.rs` reads the Windows counters "GPU Engine", which exist per process and part of the card. `gpu::by_program` adds up the processes of a program and takes the busiest part, as Task Manager does.
 
