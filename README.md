@@ -135,7 +135,7 @@ Licensed under the [Apache License 2.0](LICENSE). You may use, change and distri
 - state which files you changed
 - use a different name for a modified version
 
-[TERMS.txt](TERMS.txt) summarizes the terms of use. The Overpass typeface is licensed under the SIL Open Font License, see `assets/OFL.txt`. Licenses of the libraries are in `THIRD-PARTY.txt` in each release. The agent skill in `.claude/skills/harness-creator` is by WalkingLabs, under the MIT license.
+[TERMS.txt](TERMS.txt) summarizes the terms of use. The typeface is [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) by Tokotype, under the SIL Open Font License 1.1, see `assets/OFL.txt`. Licenses of the libraries are in `THIRD-PARTY.txt` in each release. The agent skill in `.claude/skills/harness-creator` is by WalkingLabs, under the MIT license.
 
 ## Author
 

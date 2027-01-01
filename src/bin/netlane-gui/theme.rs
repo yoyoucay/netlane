@@ -106,12 +106,12 @@ pub fn install(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
     for (key, bytes) in [
         (
-            "overpass",
-            &include_bytes!("../../../assets/Overpass-Regular.ttf")[..],
+            "jakarta",
+            &include_bytes!("../../../assets/PlusJakartaSans-Regular.ttf")[..],
         ),
         (
-            "overpass-strong",
-            &include_bytes!("../../../assets/Overpass-SemiBold.ttf")[..],
+            "jakarta-strong",
+            &include_bytes!("../../../assets/PlusJakartaSans-SemiBold.ttf")[..],
         ),
     ] {
         fonts
@@ -130,10 +130,10 @@ pub fn install(ctx: &egui::Context) {
     };
     fonts
         .families
-        .insert(FontFamily::Proportional, with_fallback("overpass"));
+        .insert(FontFamily::Proportional, with_fallback("jakarta"));
     fonts.families.insert(
         FontFamily::Name(STRONG_FAMILY.into()),
-        with_fallback("overpass-strong"),
+        with_fallback("jakarta-strong"),
     );
     ctx.set_fonts(fonts);
 
