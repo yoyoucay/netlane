@@ -70,6 +70,8 @@ pub const BACKGROUND_ARG: &str = "--background";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    /// Shows the overlay, or hides it.
+    Overlay,
     Quit,
 }
 

@@ -135,7 +135,7 @@ Addresses change over time, those of Epic most often. If many show "no answer", 
 
 ## Overlay
 
-Windows only, under Optimize. It is off at first.
+Windows only, under Optimize, or "Show overlay" in the menu of the icon. It is off at first.
 
 - Values: ping, lag in the last minute, temperature and use of the graphics card, use of processor and memory, play time, and the clock. A "-" means that the value is not known.
 - "Internet" instead of "Ping" means that the game doesn't show its server, and the internet connection is measured.

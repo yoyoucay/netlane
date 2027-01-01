@@ -25,11 +25,11 @@ use windows_sys::{
                 AllowSetForegroundWindow, AppendMenuW, CreateIcon, CreatePopupMenu,
                 CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu, DispatchMessageW,
                 FindWindowW, GetCursorPos, GetMessageW, GetSystemMetrics, GetWindowThreadProcessId,
-                HICON, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MF_STRING, MSG, PostMessageW,
-                PostQuitMessage, RegisterClassW, RegisterWindowMessageW, SM_CXSMICON,
-                SetForegroundWindow, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
-                TranslateMessage, WM_APP, WM_CLOSE, WM_DESTROY, WM_LBUTTONUP, WM_RBUTTONUP,
-                WNDCLASSW,
+                HICON, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MF_CHECKED, MF_STRING,
+                MF_UNCHECKED, MSG, PostMessageW, PostQuitMessage, RegisterClassW,
+                RegisterWindowMessageW, SM_CXSMICON, SetForegroundWindow, TPM_NONOTIFY,
+                TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, WM_APP, WM_CLOSE,
+                WM_DESTROY, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW,
             },
         },
     },
@@ -64,6 +64,7 @@ struct State {
     icon: HICON,
     look: Look,
     shown: Arc<AtomicBool>,
+    overlay: Arc<AtomicBool>,
 }
 
 thread_local! {
@@ -76,6 +77,7 @@ pub struct Tray {
     window: isize,
     shown: Arc<AtomicBool>,
     look: Look,
+    overlay: Arc<AtomicBool>,
     /// Pictures that were made already, each once.
     pictures: Vec<(Light, isize)>,
     thread: Option<JoinHandle<()>>,
@@ -86,16 +88,19 @@ impl Tray {
     pub fn start(on_event: impl Fn(TrayEvent) + Send + 'static) -> Option<Self> {
         let shown = Arc::new(AtomicBool::new(false));
         let look: Look = Arc::new(Mutex::new((0, "Netlane".into())));
+        let overlay = Arc::new(AtomicBool::new(false));
         let (created, window) = mpsc::channel();
         let thread = thread::spawn({
             let (shown, look) = (Arc::clone(&shown), Arc::clone(&look));
-            move || run(Box::new(on_event), shown, look, &created)
+            let overlay = Arc::clone(&overlay);
+            move || run(Box::new(on_event), shown, look, overlay, &created)
         });
         let window = window.recv().ok()?;
         Some(Self {
             window,
             shown,
             look,
+            overlay,
             pictures: Vec::new(),
             thread: Some(thread),
         })
@@ -104,6 +109,11 @@ impl Tray {
     /// False when there is no taskbar, so a hidden window could not be opened again.
     pub fn is_shown(&self) -> bool {
         self.shown.load(Ordering::Relaxed)
+    }
+
+    /// Whether the overlay has a tick in the menu.
+    pub fn mark_overlay(&self, on: bool) {
+        self.overlay.store(on, Ordering::Relaxed);
     }
 
     /// Changes the picture and the text on hover.
@@ -211,6 +221,7 @@ fn run(
     on_event: Box<dyn Fn(TrayEvent)>,
     shown: Arc<AtomicBool>,
     look: Look,
+    overlay: Arc<AtomicBool>,
     created: &mpsc::Sender<isize>,
 ) {
     // SAFETY: the class and window belong to this thread, whose state is set before the window
@@ -229,6 +240,7 @@ fn run(
             icon,
             look,
             shown,
+            overlay,
         };
         if STATE.with(|s| s.set(state)).is_err() {
             return;
@@ -318,7 +330,14 @@ fn send(event: TrayEvent) {
 fn ask(window: HWND) -> Option<TrayEvent> {
     const OPEN: usize = 1;
     const QUIT: usize = 2;
+    const OVERLAY: usize = 3;
     let (open, quit) = (wide(tr("Open Netlane")), wide(tr("Quit Netlane")));
+    let overlay = wide(tr("Show overlay"));
+    let is_on = STATE.with(|s| {
+        s.get()
+            .is_some_and(|state| state.overlay.load(Ordering::Relaxed))
+    });
+    let mark = if is_on { MF_CHECKED } else { MF_UNCHECKED };
     // SAFETY: the menu is created and destroyed here, and the texts and `at` are live locals.
     let picked = unsafe {
         let menu = CreatePopupMenu();
@@ -326,6 +345,7 @@ fn ask(window: HWND) -> Option<TrayEvent> {
             return None;
         }
         AppendMenuW(menu, MF_STRING, OPEN, open.as_ptr());
+        AppendMenuW(menu, MF_STRING | mark, OVERLAY, overlay.as_ptr());
         AppendMenuW(menu, MF_STRING, QUIT, quit.as_ptr());
         let mut at = POINT::default();
         GetCursorPos(&raw mut at);
@@ -345,6 +365,7 @@ fn ask(window: HWND) -> Option<TrayEvent> {
     };
     match picked as usize {
         OPEN => Some(TrayEvent::Open),
+        OVERLAY => Some(TrayEvent::Overlay),
         QUIT => Some(TrayEvent::Quit),
         _ => None,
     }

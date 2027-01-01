@@ -479,6 +479,8 @@ impl Tray {
     pub fn notify(&self, _: &str, _: &str, _: bool) {}
 
     pub fn show(&mut self, _: &Glance) {}
+
+    pub fn mark_overlay(&self, _: bool) {}
 }
 
 /// Most Linux desktops do not let a program place a window above a game.
