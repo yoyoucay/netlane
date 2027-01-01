@@ -228,11 +228,13 @@ fn c8_history_is_told_in_words() {
             r#"{{"game":"{name}","start":1800000000,"seconds":4350,"ping":3.0,"to_server":true,"lost_percent":0.0,"lags":{lags},"hottest":61.0}}"#
         )
     };
-    let text = format!(
-        "{}\nnonsense\n{}\n",
-        game("Old Game", "[0,0,0]"),
-        game("New Game", "[0,2,1]")
-    );
+    let text = [
+        game("Old Game", "[0,0,0]").as_bytes(),
+        b"nonsense",
+        b"\xff\xfe\x00",
+        game("New Game", "[0,2,1]").as_bytes(),
+    ]
+    .join(&b'\n');
     fs::write(dir.join("sessions.jsonl"), text).unwrap();
     let history = user.succeeds(&["history"]);
     let lines: Vec<&str> = history.lines().collect();

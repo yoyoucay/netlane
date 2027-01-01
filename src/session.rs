@@ -272,11 +272,12 @@ fn path() -> Result<PathBuf> {
 /// Newest first.
 pub fn load() -> Result<Vec<Session>> {
     let path = path()?;
-    let text = match fs::read_to_string(&path) {
+    let bytes = match fs::read(&path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
         read => read.map_err(Error::file("read", &path))?,
     };
-    Ok(parse(&text))
+    // A line with broken characters is left out like every other damaged line.
+    Ok(parse(&String::from_utf8_lossy(&bytes)))
 }
 
 fn parse(text: &str) -> Vec<Session> {
