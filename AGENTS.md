@@ -43,6 +43,7 @@ git config --local commit.gpgsign false
 - The graphics card's power limit only goes down from normal and stays in the driver's range. Never change fans, voltage or clock speeds: a mistake there can damage the card.
 - Read what programs use only through `sys::process_use`, which opens no process.
 - netlane closes a program only after the player confirmed it, by asking its windows. Never end a process, and never offer it for games: some anti-cheat systems watch for that.
+- The overlay is a window of netlane's own that lets clicks through. It never takes the focus from a game, and never becomes part of one.
 - netlane never installs an update by itself, only after a click. Addresses for updates are fixed in release builds.
 - Names that reach PowerShell pass `profile::check_executable`. Journal entries pass `Change::is_ours`.
 - System calls live in `src/sys`. A function used by shared code exists in both `linux.rs` and `windows.rs`.

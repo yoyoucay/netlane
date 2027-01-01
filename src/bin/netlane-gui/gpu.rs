@@ -37,10 +37,13 @@ impl Gpu {
         }
     }
 
-    /// While nobody looks at the page, the card is only read for alerts.
-    pub fn hide(&mut self, watch: bool) {
-        let kept = self.monitor.take().filter(|m| m.detail == Detail::Card);
-        self.monitor = watch.then(|| kept.unwrap_or_else(|| Monitor::start(Detail::Card)));
+    /// While nobody looks at the page, only what is needed elsewhere is read.
+    pub fn hide(&mut self, watch: Option<Detail>) {
+        let kept = self.monitor.take();
+        self.monitor = watch.map(|detail| match kept {
+            Some(monitor) if monitor.detail == detail => monitor,
+            _ => Monitor::start(detail),
+        });
         self.apps.hide();
     }
 

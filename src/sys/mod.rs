@@ -15,6 +15,8 @@ mod gpu_load;
 #[cfg(target_os = "linux")]
 mod linux;
 #[cfg(windows)]
+mod overlay;
+#[cfg(windows)]
 mod radeon;
 #[cfg(windows)]
 mod tray;
@@ -29,6 +31,8 @@ pub use adapters::graphics_adapters;
 pub use gpu_load::GpuLoad;
 #[cfg(target_os = "linux")]
 pub use linux::*;
+#[cfg(windows)]
+pub use overlay::Overlay;
 #[cfg(windows)]
 pub use radeon::Gpu;
 #[cfg(windows)]

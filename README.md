@@ -14,6 +14,7 @@ Created by **Arif Febriana**.
 - **Lowers your ping.** A short list says what you can improve: the nearest server, cable or Wi-Fi, VPN, and programs that upload while you play.
 - **Frees up your PC.** See which programs use the processor, memory and graphics card, select what you don't need, and close it all at once. The next time you start the same game, Netlane asks whether to close the same programs.
 - **Watches while you play.** It stays as a small icon beside the clock. A green dot, a yellow triangle or a red square shows how your game goes, and a message tells you when it lags and why, or when your graphics card gets hot.
+- **Shows an overlay above your game.** Choose what it shows, such as ping, lag, temperature and use of the graphics card, and in which corner. Windows only, and off until you switch it on under Optimize.
 
 It is made with anti-cheat systems in mind: Netlane never reads or changes a game, its memory or its data. Everything it changes in Windows can be undone.
 
@@ -66,7 +67,7 @@ No setup wanted? Unpack `netlane-windows-x64.zip` and open `netlane-gui.exe`.
 | Steam Deck | Should work in desktop mode. Not tried |
 | Linux on ARM, macOS | No |
 
-On Linux, Netlane finds the cause of lag, the nearest server and the programs that take the most. Closing programs, the icon beside the clock, messages during the game and the figures of the graphics card are only for Windows so far.
+On Linux, Netlane finds the cause of lag, the nearest server and the programs that take the most. Closing programs, the icon beside the clock, the overlay, messages during the game and the figures of the graphics card are only for Windows so far.
 
 ## The pages
 
@@ -103,6 +104,7 @@ On Linux, Netlane finds the cause of lag, the nearest server and the programs th
 - Closing a program works like its own X button. With unsaved work, it asks you first. Netlane never closes a program by force, and never offers it for games.
 - There is no "memory cleaner" in Netlane. Such tricks only move programs to the slow disk, and the game stutters when they come back. Closing what you don't need is what helps.
 - Netlane has no servers of its own, as paid services such as ExitLag do. It cannot make the way to a far server shorter.
+- The overlay is a small window of its own. It lets clicks through and never touches the game. It shows in borderless and windowed mode; exclusive full screen can hide it. We can't test it with every anti-cheat system. If your game forbids windows above it, leave the overlay off.
 - Your data stays on your PC. To measure, Netlane sends pings to the game server, or to 1.1.1.1. Downloads and uploads for the longer test go to Cloudflare. Once a day Netlane asks GitHub for a newer version. A switch on the Optimize page ends that.
 
 **Something not working? An idea? Or just something to say?** Click "Feedback" at the bottom right of the window and write in English or Bahasa Indonesia. Your browser opens with everything filled in, and you send it there. You need a free GitHub account, and everybody can read it. For a problem, Netlane adds a report: names of games and programs are in it, your user name and network addresses are not. To write privately, use the e-mail address shown there.

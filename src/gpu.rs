@@ -21,6 +21,7 @@ const READ_EVERY: Duration = Duration::from_secs(1);
 /// An open interface does not notice when another program changes the power limit.
 const READINGS_PER_OPENING: usize = 5;
 /// Heat changes slowly, and reading should not cost the game anything.
+const SHOW_EVERY: Duration = Duration::from_secs(2);
 const WATCH_EVERY: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, PartialEq)]
@@ -226,6 +227,8 @@ pub struct Snapshot {
 pub enum Detail {
     /// The card and the programs, every second. Holds the program names of known games.
     Everything(Vec<String>),
+    /// The card and the whole PC, for the overlay above the game.
+    Overlay,
     /// Only the card, now and then, for alerts.
     Card,
 }
@@ -257,6 +260,7 @@ impl Monitor {
                         Detail::Everything(games) => {
                             (meter.read(games).map_err(|e| e.to_string()), READ_EVERY)
                         }
+                        Detail::Overlay => (meter.read(&[]).map_err(|e| e.to_string()), SHOW_EVERY),
                         Detail::Card => {
                             // Another reader may need the driver before the next turn.
                             gpu = None;

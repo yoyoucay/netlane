@@ -34,7 +34,7 @@ pub struct Seen {
 }
 
 /// As many as it takes for a message, see `alerts`.
-const LAGS_A_LOT: usize = 3;
+pub const LAGS_A_LOT: usize = 3;
 
 pub fn glance(seen: Option<&Seen>) -> Glance {
     let of = |light, text| Glance { light, text };

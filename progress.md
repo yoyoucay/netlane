@@ -4,6 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
+- Version 0.17.0 adds the overlay above the game, on branch `feature/overlay`, which builds on `feature/when-it-lags`.
 - Version 0.16.0. History shows when it lags, wide windows are used, and there are About, Feedback and Bahasa Indonesia. All texts follow `docs/ui-text.md`. 0.15.0 is released and runs on the owner's PC. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Released so far: 0.12.0 and 0.15.0, with the setup only as a zip, so the update inside netlane does not find it. The owner creates releases, because cloud sessions of an agent may not.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
@@ -25,6 +26,8 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
+- A switch for the overlay in the menu of the icon.
+- The names of open programs are the titles of their windows, which can be long or private. The name of the program would be better.
 - On a first start without a game, Path of Exile 2 is selected. "Choose a game" would fit better to players of other games.
 - Let a native speaker read `locales/id.toml`.
 - The owner creates the release v0.12.0 from `master` with the setup and the zip.

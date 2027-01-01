@@ -16,6 +16,7 @@ use netlane::{
     glance::{Glance, Seen, glance},
     gpu::{Heat, Reading, Snapshot},
     i18n::tr,
+    overlay::{self, Values},
     profile::Profile,
     session::{Recorder, Session},
     sys::{self, Tray, TrayEvent},
@@ -23,7 +24,7 @@ use netlane::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{remembered, theme, widgets};
+use crate::{overlay::Overlay, remembered, theme, widgets};
 
 const LOOK_FOR_GAME: Duration = Duration::from_secs(5);
 
@@ -40,6 +41,7 @@ pub struct Form {
     /// Looks for a newer version once a day.
     /// The name changed when the releases became public: before, it was off for everybody.
     pub look_for_updates: bool,
+    pub overlay: overlay::Form,
     /// The player has been told once where the window went.
     explained: bool,
 }
@@ -53,6 +55,7 @@ impl Default for Form {
             summary: true,
             close_again: true,
             look_for_updates: true,
+            overlay: overlay::Form::default(),
             explained: false,
         }
     }
@@ -72,6 +75,7 @@ pub struct Background {
     alerts: Alerts,
     /// `Some` while the game is open.
     recorder: Option<Recorder>,
+    overlay: Overlay,
     /// Whether the game's own server is measured now.
     at_server: bool,
     looked: Option<Instant>,
@@ -112,6 +116,7 @@ impl Background {
             shared,
             alerts: Alerts::default(),
             recorder: None,
+            overlay: Overlay::default(),
             at_server: false,
             looked: None,
             shown: None,
@@ -134,6 +139,7 @@ impl Background {
             ("Ask to close programs again", self.form.close_again),
             ("Keep running", self.form.keep_running),
             ("Look for updates", self.form.look_for_updates),
+            ("Overlay", self.form.overlay.on),
             ("Start with Windows", self.autostart),
         ]
         .map(|(name, on)| (name, if on { "on" } else { "off" }.to_owned()))
@@ -179,6 +185,21 @@ impl Background {
 
     pub fn playing(&self) -> bool {
         self.recorder.is_some()
+    }
+
+    /// `preview` while the player looks at the settings of the overlay.
+    pub fn overlay_needs_usage(&self, preview: bool) -> bool {
+        (preview || self.playing()) && self.form.overlay.needs_usage()
+    }
+
+    /// `values` has what goes on outside. The rest is filled in here.
+    pub fn show_overlay(&mut self, programs: &[String], preview: bool, values: Values) {
+        let values = (preview || self.playing()).then(|| Values {
+            since: self.recorder.as_ref().map(Recorder::start),
+            ..values
+        });
+        self.overlay
+            .update(&self.form.overlay, programs, preview, values);
     }
 
     pub fn tick(&mut self, tick: Tick, spike: Option<Spike>) {

@@ -30,6 +30,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/habits.rs` | Which programs the player closed for which game |
 | `src/daytime.rs` | At which hours of the day it lags |
 | `src/glance.rs` | What the icon beside the clock shows, and its pictures |
+| `src/overlay.rs` | What the window above the game shows. The window itself is in `src/sys/overlay.rs` |
 | `src/i18n.rs` | The language of the texts for players, see `docs/ui-text.md` |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |

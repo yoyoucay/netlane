@@ -139,6 +139,10 @@ impl Recorder {
         }
     }
 
+    pub fn start(&self) -> DateTime<Local> {
+        self.start
+    }
+
     pub fn at_server(&mut self, yes: bool) {
         self.at_server = yes;
     }
