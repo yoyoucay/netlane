@@ -120,6 +120,24 @@
       "evidence": "W43 on Linux with made-up games, tests in src/daytime.rs and src/session.rs. Not yet seen with real games."
     },
     {
+      "id": "wide-window",
+      "title": "Two columns on a wide window",
+      "status": "in_progress",
+      "evidence": "W44 on Linux and Wine. Asked for by pictures from the owner. Not yet run on real Windows."
+    },
+    {
+      "id": "about",
+      "title": "About, with creator, contributors and terms",
+      "status": "in_progress",
+      "evidence": "W46 on Linux, tests in src/about.rs."
+    },
+    {
+      "id": "feedback",
+      "title": "Feedback from the window to the issues on GitHub",
+      "status": "in_progress",
+      "evidence": "W32 on Linux up to the address for the browser, tests in src/feedback.rs. Nobody has sent one yet."
+    },
+    {
       "id": "resume-automatic",
       "title": "Follow the game's own server after a restart of netlane",
       "status": "done",

@@ -20,6 +20,8 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/tips.rs` | What the player can do for a lower ping |
 | `src/update.rs` | Looks for a newer release on GitHub and installs it |
 | `src/vpn.rs` | Notices when the way to a server leads through a VPN |
+| `src/about.rs` | The creator, the contributors and the terms, for the window |
+| `src/feedback.rs` | Prepares an issue on GitHub from what the player wants to tell |
 | `src/follow.rs` | Decides when to move on to another game |
 | `src/alerts.rs` | Decides when to tell the player about lag or heat |
 | `src/session.rs` | Notes how a game goes, and keeps the last ones |
@@ -95,7 +97,8 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 
 ## Window
 
-- An error that a page shows also goes to `report::remember`, or it is missing in the text under "Something not working?". Private details are removed from the finished text, not from each part.
+- An error that a page shows also goes to `report::remember`, or it is missing in the report that goes with feedback. Private details are removed from the finished text, not from each part.
+- `sides` shows two columns on a wide window and puts them below each other on a narrow one.
 - `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
 - `apps::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The sentence above the list is `Usage::advice`.

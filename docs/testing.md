@@ -70,7 +70,7 @@ Code: `tests/cli.rs`.
 | W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
 | W30 | Welcome | Open netlane with and without a game open, and once after "Don't show this again on next startup" was switched on. Then switch "Show the welcome" on again under Optimize | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Not shown, the last page opens. Switched on again, it is back |
 | W31 | Close what uses the card | PC, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
-| W32 | Report a problem | Provoke an error, for example a damaged game list, then click "Something not working?" and "Copy" | The text names version, system, game, measurements, card, changes and the error. No address and no user name |
+| W32 | Feedback | Provoke an error, for example a damaged game list. Click "Feedback", write some words and send. Also send an idea and an opinion | The browser opens a new issue with title, words and, only for a problem, the report. It names version, system, game, measurements, card, changes and the error, and no address and no user name. An idea needs some words |
 | W33 | Update from the window | Switch off "Start with Windows", then click "Update to ..." in an older installed version, once with a damaged download | The damaged one is refused and nothing changes. The good one is installed, and netlane opens again by itself with the new version. "Start with Windows" is still off |
 | W34 | No release to see | Click "Look for updates" while GitHub shows no release | A message says that none was found, and where to look |
 | W35 | Free the PC | PC, with a game, a browser and others open. Tick two, one of them with unsaved work, and close them | The game is on top and cannot be ticked. One is closed, the other is reported as still open. A line says how much memory is free again. The figures match Task Manager roughly |
@@ -82,6 +82,9 @@ Code: `tests/cli.rs`.
 | W41 | Terms in the setup | Open the setup on a PC without netlane, and open it again afterwards | The first time it shows the terms and needs "I Agree". The second time it starts with the choices |
 | W42 | How it goes on the icon | Look at the icon and hold the mouse over it: without a game, in a game, after one lag, after several, and after the game is closed | No sign, green dot, yellow triangle, red square, no sign. The text says the same in words, with the place that causes the lag |
 | W43 | When it lags | Play on several days at different hours, then open History | A bar for each hour in which you played. The sentence above names the worst hours and what to do, or says that the time makes no difference |
+| W44 | Wide window | Open Optimize, PC and History in a maximised window, then make it narrow. Scroll down, restart netlane | Two columns on the wide window, one on the narrow one. After the restart, every page starts at its top |
+| W45 | A chat is no game | Add the chat window of Steam to your games, or open it beside a game | It is listed under "Open programs" and can be ticked. netlane does not switch to it, and it does not appear in the history |
+| W46 | About | Click "About" at the bottom | The creator, everybody in `CONTRIBUTORS.md`, and the terms. The button opens the page on GitHub |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38 and W40 to W42 need Windows. W11 changes the machine until it is undone.
 
@@ -115,23 +118,26 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
 | W30 | Passed with version 0.15.0 | Passed with version 0.10.0 | Not run |
 | W31 | Windows only | Passed with version 0.10.0 and made-up usage | Not run |
-| W32 | Passed with version 0.11.0 | Passed with version 0.11.0 | Not run |
+| W32 | Passed with version 0.16.0 up to the address that the browser gets. Sending on GitHub not run | Report passed with version 0.11.0 | Not run |
 | W33 | Windows only | Passed with version 0.11.0, with a local stand-in for GitHub | Not run |
 | W34 | Passed with version 0.11.0 | Not run | Not run |
-| W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | Not run |
+| W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | List seen with version 0.15.0 and plausible next to a running game. Closing was not reported |
 | W36 | Passed with version 0.12.0, without a VPN and OneDrive | Passed with version 0.12.0, the same | Not run |
-| W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | Not run |
+| W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | 3% of the processor and 76 MB with its window open, version 0.15.0. As an icon not reported |
 | W38 | Windows only | Passed with version 0.13.0. Wine does not pass on a click on the message | Not run |
 | W39 | Passed with version 0.13.0, see below | Linux only | Linux only |
 | W40 | Windows only | Passed with version 0.13.0, with Wine as Windows 7 and 8.1 | Not run |
 | W41 | Windows only | Passed with version 0.14.0 | Not run |
 | W42 | Windows only | Passed with version 0.15.0 and real lost pings | Not run |
 | W43 | Passed with version 0.16.0 and made-up games | Not run | Not run |
+| W44 | Passed with version 0.16.0 | Passed with version 0.16.0 | Not run. With 0.15.0, only the left third was used |
+| W45 | Tests only | List passed with version 0.16.0 | With 0.15.0, the chat of Steam was taken for a game |
+| W46 | Passed with version 0.16.0 | Not run | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
-| W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | Not run |
+| W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | W23: three games were in the history of version 0.15.0, with time, ping, lag and temperature. The message after the game was not reported |
 | W21 | Windows only | Passed with version 0.5.0 and `FAKE_ADLX=hot`, window closed | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.

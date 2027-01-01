@@ -4,7 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.15.0. The icon beside the clock shows how the game goes. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Released so far: 0.12.0, as zip files only. The owner creates releases, because cloud sessions of an agent may not.
+- Version 0.16.0. History shows when it lags, wide windows are used, and there are About and Feedback. 0.15.0 is released and runs on the owner's PC. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Released so far: 0.12.0 and 0.15.0, with the setup only as a zip, so the update inside netlane does not find it. The owner creates releases, because cloud sessions of an agent may not.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
@@ -25,6 +25,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
+- Say clearly that a release has no setup, instead of "Check your internet", when netlane looks for updates.
 - The owner creates the release v0.12.0 from `master` with the setup and the zip.
 - W20 and W21 on real Windows, when it happens to lag.
 - Pull request 4 with everything up to 0.11.0 is merged. The owner wants large changes together in one pull request.
