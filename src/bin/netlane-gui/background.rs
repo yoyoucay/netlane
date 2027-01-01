@@ -222,7 +222,9 @@ impl Background {
     pub fn update(&mut self, profile: Option<&Profile>, card: Option<Snapshot>) -> Option<Session> {
         let now = Instant::now();
         if self.looked.is_none_or(|at| now - at >= LOOK_FOR_GAME) {
+            // What is no game gets no alerts, no icon and no place in the history.
             let open = profile
+                .filter(|p| p.is_game())
                 .filter(|p| sys::find_processes(&p.processes).is_ok_and(|found| !found.is_empty()));
             match open {
                 Some(game) if self.recorder.is_none() => {

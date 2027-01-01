@@ -8,7 +8,9 @@ use std::{
 
 use crate::{
     error::{Error, Result},
-    gpu, sys,
+    gpu,
+    profile::is_no_game,
+    sys,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -293,16 +295,17 @@ fn programs(
         .into_values()
         .map(|(mut app, only_services)| {
             let window = open.iter().find(|p| same(&p.exe, &app.exe));
-            app.kind =
-                if games.iter().any(|g| same(g, &app.exe)) || window.is_some_and(|w| w.is_game) {
-                    Kind::Game
-                } else if only_services || WINDOWS.iter().any(|w| same(w, &app.exe)) {
-                    Kind::Windows
-                } else if window.is_some() {
-                    Kind::Open
-                } else {
-                    Kind::Background
-                };
+            app.kind = if !is_no_game(&app.exe)
+                && (games.iter().any(|g| same(g, &app.exe)) || window.is_some_and(|w| w.is_game))
+            {
+                Kind::Game
+            } else if only_services || WINDOWS.iter().any(|w| same(w, &app.exe)) {
+                Kind::Windows
+            } else if window.is_some() {
+                Kind::Open
+            } else {
+                Kind::Background
+            };
             app.title = window.map(|w| w.title.clone());
             if own.is_some_and(|own| same(own, &app.exe)) {
                 app.kind = Kind::Background;

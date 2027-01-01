@@ -750,7 +750,9 @@ impl App {
 
 /// Games that are open now: those in the list first, then others that a game store installed.
 fn open_games(profiles: &[Profile], programs: &Programs) -> Vec<Choice> {
-    let listed = profiles.iter().filter(|p| programs.is_running(p));
+    let listed = profiles
+        .iter()
+        .filter(|p| p.is_game() && programs.is_running(p));
     let others = programs.open.iter().filter(|program| {
         let is_listed = |p: &Profile| {
             p.processes

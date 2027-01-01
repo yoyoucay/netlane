@@ -68,7 +68,7 @@ use super::{BACKGROUND_ARG, Process, ProcessUse, Program, Reply, in_game_folder}
 use crate::{
     apps::Memory,
     error::{Error, Result},
-    profile::NetMode,
+    profile::{NetMode, is_no_game},
     vpn::Connection,
 };
 
@@ -255,7 +255,8 @@ pub fn open_programs() -> Result<Vec<Program>> {
         {
             continue;
         }
-        let is_game = image_path(window.pid).is_some_and(|p| in_game_folder(&p.to_string_lossy()));
+        let is_game = !is_no_game(exe)
+            && image_path(window.pid).is_some_and(|p| in_game_folder(&p.to_string_lossy()));
         if is_game || !window.helper {
             programs.push(Program {
                 exe: exe.clone(),

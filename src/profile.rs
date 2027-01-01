@@ -83,12 +83,49 @@ impl Profile {
         self.processes.iter().try_for_each(|p| check_executable(p))
     }
 
+    /// False if it only consists of programs that are no games, such as the chat of a store.
+    pub fn is_game(&self) -> bool {
+        !self.processes.iter().all(|exe| is_no_game(exe))
+    }
+
     fn invalid(&self, reason: &str) -> Error {
         Error::ProfileInvalid {
             id: self.id.clone(),
             reason: reason.into(),
         }
     }
+}
+
+/// Programs that stay open beside games, and that a click can turn into a "game" by mistake. Game
+/// stores even keep some of them in the folders of their games.
+const NO_GAMES: [&str; 22] = [
+    "Battle.net.exe",
+    "Discord.exe",
+    "EADesktop.exe",
+    "EpicGamesLauncher.exe",
+    "EpicWebHelper.exe",
+    "GalaxyClient.exe",
+    "Riot Client.exe",
+    "RiotClientServices.exe",
+    "Spotify.exe",
+    "Telegram.exe",
+    "UbisoftConnect.exe",
+    "WhatsApp.exe",
+    "XboxPcApp.exe",
+    "brave.exe",
+    "chrome.exe",
+    "firefox.exe",
+    "msedge.exe",
+    "obs64.exe",
+    "opera.exe",
+    "steam.exe",
+    "steamwebhelper.exe",
+    "upc.exe",
+];
+
+/// Whether this program is known to be something else than a game.
+pub fn is_no_game(exe: &str) -> bool {
+    NO_GAMES.iter().any(|name| name.eq_ignore_ascii_case(exe))
 }
 
 /// These names end up in a PowerShell command, so anything beyond a plain file name is rejected.
@@ -247,6 +284,14 @@ pub fn select(profiles: Vec<Profile>, id: &str) -> Result<Profile> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_chat_window_is_no_game() {
+        let of = |exe: &str| Profile::ad_hoc("X", vec![exe.into()]).unwrap().is_game();
+        assert!(!of("SteamWebHelper.exe") && !of("discord.exe"));
+        assert!(of("reverse1999.exe"));
+        assert!(load(None).unwrap().iter().all(Profile::is_game));
+    }
 
     #[test]
     fn builtin_profiles_are_valid() {
