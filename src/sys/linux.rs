@@ -17,6 +17,7 @@ use crate::{
     error::{Error, Result},
     glance::Glance,
     gpu::{Adapter, Reading},
+    overlay::Content,
     profile::NetMode,
     vpn::Connection,
 };
@@ -473,6 +474,17 @@ impl Tray {
     pub fn notify(&self, _: &str, _: &str, _: bool) {}
 
     pub fn show(&mut self, _: &Glance) {}
+}
+
+/// Most Linux desktops do not let a program place a window above a game.
+pub struct Overlay;
+
+impl Overlay {
+    pub fn start() -> Option<Self> {
+        None
+    }
+
+    pub fn show(&self, _: Content) {}
 }
 
 pub fn open_running_window() -> bool {

@@ -138,6 +138,12 @@
       "evidence": "W32 on Linux up to the address for the browser, tests in src/feedback.rs. Nobody has sent one yet."
     },
     {
+      "id": "overlay",
+      "title": "Overlay above the game with values the player chooses",
+      "status": "in_progress",
+      "evidence": "W50 under Wine, tests in src/overlay.rs. Not yet run on real Windows or above a real game."
+    },
+    {
       "id": "resume-automatic",
       "title": "Follow the game's own server after a restart of netlane",
       "status": "done",

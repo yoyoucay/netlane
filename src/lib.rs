@@ -19,6 +19,7 @@ pub mod i18n;
 mod load;
 pub mod monitor;
 pub mod netmode;
+pub mod overlay;
 pub mod path;
 pub mod profile;
 pub mod report;

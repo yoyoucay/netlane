@@ -4,6 +4,8 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | The overlay is a click-through window of netlane above the game, drawn by Windows itself, and off at first | Other overlays put code into the game, which anti-cheat systems forbid. A window of its own also works while netlane is hidden and needs no part of the graphics card. Nobody can test it with every anti-cheat system, so the player decides | Owner asked for it, agent |
+| 2027-01-02 | The overlay shows no FPS | It needs a hook in the game, or administrator rights for the event log of Windows | Agent |
 | 2027-01-02 | Texts follow `docs/ui-text.md`, in English and Bahasa Indonesia | Rules of the owner. English is the key for the translation, so the code stays readable and a test finds what is missing | Owner |
 | 2027-01-02 | The terms of use stay in English only, also in the setup | A translation would be a second legal text that nobody has checked. The window and the setup say so | Agent |
 | 2027-01-02 | The command line and the report stay in English | Scripts read the one, and everybody who helps reads the other | Agent |

@@ -133,6 +133,16 @@ Addresses change over time, those of Epic most often. If many show "no answer", 
 
 `netlane netmode [auto|lockstep|predictive]` shows or sets `networking_type` in the PoE2 config. Close the game first. The first original is kept as `*.netlane.bak`. GGG does not document this setting for PoE2, and player reports on its effect are mixed.
 
+## Overlay
+
+Windows only, under Optimize. It is off at first.
+
+- Values: ping, lag in the last minute, temperature and use of the graphics card, use of processor and memory, play time, and the clock. A "-" means that the value is not known.
+- "Internet" instead of "Ping" means that the game doesn't show its server, and the internet connection is measured.
+- It shows while the chosen game is in front, in a corner of its window, also while netlane is minimized or only an icon. On the Optimize page, a preview shows in the corner of the screen.
+- Values of the PC are read every two seconds, and only if one of them is shown.
+- It has no FPS. Counting them needs a part inside the game, which anti-cheat systems forbid, or administrator rights all the time.
+
 ## Graphics card
 
 Windows only, for cards of every brand:

@@ -102,6 +102,23 @@ impl Live {
         (self.facts().ping, self.recent_spikes())
     }
 
+    /// The newest ping, NaN if it was lost, and whether it goes to the game's own server.
+    pub fn newest_ping(&self) -> (Option<f64>, bool) {
+        let ping = self
+            .samples
+            .back()
+            .and_then(|s| match s.tick.get(Segment::Remote) {
+                Probe::Ms(ms) => Some(ms),
+                Probe::Lost => Some(f64::NAN),
+                Probe::Absent => None,
+            });
+        let to_server = self
+            .server
+            .as_ref()
+            .is_some_and(|(target, path)| target.is_game_server() && path.reached);
+        (ping, to_server)
+    }
+
     /// The same for someone who helps the player.
     pub fn connection(&self) -> Option<Connection<'_>> {
         self.server.as_ref().map(|(target, path)| Connection {

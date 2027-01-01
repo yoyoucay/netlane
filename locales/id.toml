@@ -600,3 +600,32 @@
 # src/vpn.rs
 "A VPN" = "VPN"
 "The VPN \"{name}\"" = "VPN \"{name}\""
+
+# src/bin/netlane-gui/overlay.rs
+"Overlay" = "Overlay"
+"Show an overlay on top of your game" = "Tampilkan overlay di atas game Anda"
+"A small window above the game, also while Netlane is minimized or closed to its icon. Use borderless or windowed mode in your game, because exclusive full screen can hide it." = "Jendela kecil di atas game, juga saat Netlane diminimalkan atau ditutup ke ikonnya. Gunakan mode borderless atau berjendela di game Anda, karena layar penuh eksklusif dapat menyembunyikannya."
+"What it shows" = "Yang ditampilkan"
+"Choose at least one value to see the overlay." = "Pilih setidaknya satu nilai untuk melihat overlay."
+"Position" = "Posisi"
+"Text size" = "Ukuran teks"
+"You see a preview in the corner of your screen now. The overlay lets clicks through and doesn't touch your game. If your game doesn't allow other windows above it, switch the overlay off." = "Anda sekarang melihat pratinjau di sudut layar. Klik Anda menembus overlay, dan game Anda tidak disentuh. Jika game Anda tidak mengizinkan jendela lain di atasnya, matikan overlay."
+
+# src/overlay.rs
+"Lag in the last minute" = "Lag dalam satu menit terakhir"
+"Graphics card temperature" = "Suhu kartu grafis"
+"Graphics card use" = "Pemakaian kartu grafis"
+"Processor use" = "Pemakaian prosesor"
+"Memory use" = "Pemakaian memori"
+"Play time" = "Waktu bermain"
+"Clock" = "Jam"
+"Top left" = "Kiri atas"
+"Top right" = "Kanan atas"
+"Bottom left" = "Kiri bawah"
+"Bottom right" = "Kanan bawah"
+"Small" = "Kecil"
+"Medium" = "Sedang"
+"Large" = "Besar"
+"Temperature" = "Suhu"
+"Played" = "Bermain"
+"Time" = "Pukul"

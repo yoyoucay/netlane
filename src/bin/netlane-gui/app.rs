@@ -7,9 +7,11 @@ use eframe::egui::{self, Align, Layout, Margin};
 use netlane::{
     error::{Error, Result},
     follow::Follower,
+    gpu::Detail,
     habits::Habits,
     i18n::{Language, tr},
     monitor::{Event, Monitor, Source},
+    overlay::Values,
     profile::{self, Profile, is_no_game},
     report,
     sys::{self, Program},
@@ -744,6 +746,26 @@ impl App {
         }
     }
 
+    /// For the overlay above the game.
+    fn values(&self, lagged: [usize; 3]) -> Values {
+        let (ping, to_server) = self.live.newest_ping();
+        let (card, usage) = self.gpu.latest().map_or((None, None), |s| {
+            (s.card.ok().flatten(), s.usage.ok().flatten())
+        });
+        Values {
+            ping,
+            to_server,
+            lagged: lagged.iter().sum(),
+            temperature: card
+                .as_ref()
+                .and_then(|card| Some((card.hottest()?, card.heat()))),
+            card: usage.as_ref().and_then(|usage| usage.gpu),
+            processor: usage.as_ref().map(|usage| usage.cpu),
+            memory: usage.as_ref().map(|usage| usage.memory.percent()),
+            since: None,
+        }
+    }
+
     /// Programs that are games, and so are never offered for closing.
     fn game_programs(&self) -> Vec<String> {
         self.profiles
@@ -913,9 +935,15 @@ impl eframe::App for App {
         self.background.handle_close(ctx);
         let hidden = self.background.hidden();
         let greeting = self.welcome.is_some();
+        let preview = !hidden && !greeting && self.page == Page::Fix;
         if hidden || greeting || self.page != Page::Gpu {
             let needed = greeting || self.help.needs_card() || self.background.playing();
-            self.gpu.hide(needed);
+            self.gpu
+                .hide(if self.background.overlay_needs_usage(preview) {
+                    Some(Detail::Overlay)
+                } else {
+                    needed.then_some(Detail::Card)
+                });
         }
         let profile = self.profile().ok();
         let ended = self.background.update(profile.as_ref(), self.gpu.latest());
@@ -924,6 +952,9 @@ impl eframe::App for App {
         }
         self.remember_and_ask(ctx, profile.as_ref());
         let (ping, lagged) = self.live.at_a_glance();
+        let programs = profile.as_ref().map_or(&[][..], |p| &p.processes);
+        let values = self.values(lagged);
+        self.background.show_overlay(programs, preview, values);
         let game = profile.map(|p| p.name).unwrap_or_default();
         self.background.show_on_icon(&game, ping, lagged);
         ctx.request_repaint_after(if hidden {

@@ -13,6 +13,7 @@ mod help;
 mod history;
 mod icons;
 mod live;
+mod overlay;
 mod route;
 mod servers;
 mod test;
