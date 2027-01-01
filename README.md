@@ -22,11 +22,11 @@ It is safe for games with anti-cheat: netlane never reads or changes a game, its
 
 ### Windows
 
-1. Open `netlane-setup-x64.exe` and click through. It needs no administrator rights.
+1. Get `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases), open it and click through. It needs no administrator rights.
 2. Windows may warn you, because the program is not signed yet: choose "More info", then "Run anyway".
 3. Start your game, then netlane. It greets you and shows what it found.
 
-**Update:** open a newer setup. It closes netlane, replaces it and keeps your games, settings and history.
+**Update:** netlane looks once a day and shows "Update to ..." at the bottom when there is a newer version. Click it, and netlane updates itself and opens again. Opening a newer setup does the same. Your games, settings and history stay.
 
 **Remove:** Windows settings, "Installed apps", netlane. It first undoes everything it has changed for your games.
 
@@ -34,7 +34,7 @@ No setup wanted? Unpack `netlane-windows-x64.zip` and open `netlane-gui.exe`.
 
 ### Linux
 
-1. Unpack `netlane-linux-x64.tar.gz`.
+1. Get `netlane-linux-x64.tar.gz` from the [releases](https://github.com/yoyoucay/netlane/releases) and unpack it.
 2. Open a terminal in the folder `netlane` and run `./install.sh`. It needs no root rights, and tells you if one more step is necessary.
 3. Open netlane from your list of programs.
 
@@ -85,10 +85,13 @@ On Linux, netlane finds the cause of lag, the nearest server and the programs th
 - Closing a program works like its own X button. With unsaved work, it asks you first. netlane never closes a program by force, and never offers it for games.
 - There is no "memory cleaner" in netlane. Such tricks only move programs to the slow disk, and the game stutters when they come back. Closing what you do not need is what helps.
 - netlane has no servers of its own, as paid services such as ExitLag do. It cannot make the way to a far server shorter.
-- Your data stays on your PC. To measure, netlane sends pings to the game server, or to 1.1.1.1. Downloads and uploads for the longer test go to Cloudflare. "Look for updates" asks GitHub, once a day only if you switch that on.
-- "Look for updates" finds nothing yet, because the releases are private. Use a newer setup instead.
+- Your data stays on your PC. To measure, netlane sends pings to the game server, or to 1.1.1.1. Downloads and uploads for the longer test go to Cloudflare. Once a day netlane asks GitHub for a newer version. A switch on the Optimize page ends that.
 
 **Something not working?** Click that line at the bottom right of the window, then "Copy", and send the text to the person who helps you. Your user name and network addresses are left out. Names of games and programs are in it.
+
+## Help to make it better
+
+Everybody is welcome, also without writing code: report what does not work, try netlane with your game and your graphics card, or improve a sentence. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to start, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) how we treat each other. Found a security problem? See [SECURITY.md](SECURITY.md).
 
 ## More
 
@@ -97,6 +100,7 @@ On Linux, netlane finds the cause of lag, the nearest server and the programs th
 - [Decisions](docs/decisions.md): what was decided, when and why
 - [Architecture](docs/architecture.md) and [tests](docs/testing.md): how it works inside, and what was tried
 - [AGENTS.md](AGENTS.md): work routine and rules, for people and AI agents
+- [For maintainers](docs/maintaining.md): inviting people, reviewing, and publishing a version
 
 ### Build it yourself
 
@@ -105,15 +109,18 @@ cargo build --release
 ./init.sh
 ```
 
-Needs Rust 1.92 or newer, and on Windows the MSVC C++ build tools. `./init.sh` runs every check; on Windows, use Git Bash. Without the window: `cargo build --release --no-default-features`. On Linux, `tools/package-windows.sh` builds the setup and the zip, and `tools/package-linux.sh` the file for Linux. For a release, upload all three with the tag `vX.Y.Z`, the version in `Cargo.toml`.
+Needs Rust 1.92 or newer, and on Windows the MSVC C++ build tools. `./init.sh` runs every check; on Windows, use Git Bash. Without the window: `cargo build --release --no-default-features`. On Linux, `tools/package-windows.sh` builds the setup and the zip, and `tools/package-linux.sh` the file for Linux. For a release, see [docs/maintaining.md](docs/maintaining.md).
 
-## Licence
+## Licence and terms
 
-Copyright 2026 Arif Febriana. Licensed under the [Apache License 2.0](LICENSE).
+Copyright 2026 Arif Febriana. Licensed under the [Apache License 2.0](LICENSE). [TERMS.txt](TERMS.txt) explains in plain words what you may do, what nobody guarantees, and what happens with your data.
 
 You may use, change and share netlane, also in your own products. If you share it or something made from it:
 
 - keep the [NOTICE](NOTICE) file. It names Arif Febriana as the first creator of netlane
 - include the licence, and say which files you changed
+- give a changed version its own name. "Based on netlane by Arif Febriana" is fine
+
+Contributors keep the rights to their work and are named in [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 The Overpass typeface is under the SIL Open Font License, see `assets/OFL.txt`. Licences of the libraries inside the programs are in `THIRD-PARTY.txt` next to them, collected by `tools/third-party.py`. The agent skill in `.claude/skills/harness-creator` is by WalkingLabs, under the MIT licence.

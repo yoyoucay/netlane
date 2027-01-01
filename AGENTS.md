@@ -1,6 +1,6 @@
 # Working on netlane
 
-netlane finds where game lag comes from and applies reversible network tuning. Rust, Windows and Linux, one engine with a window and a command line. How it works: `docs/architecture.md`. How to use it: `README.md`. What was decided and why: `docs/decisions.md`.
+netlane finds where game lag comes from and applies reversible network tuning. Rust, Windows and Linux, one engine with a window and a command line. How it works: `docs/architecture.md`. How to use it: `README.md`. How people work together: `CONTRIBUTING.md`. What was decided and why: `docs/decisions.md`.
 
 ## Routine
 
@@ -21,12 +21,12 @@ A task is done when `./init.sh` passes, the changed behaviour was run once, and 
 - Every commit passes `./init.sh` and can be reverted alone.
 - Stage files by name, not `git add .`, and read `git diff --staged` first.
 - Subject: `feat|fix|refactor|docs|test|chore|perf: what changes`, up to 72 characters. The body says why, if that is not obvious.
-- The author and committer are the repository owner. No AI agent as author, committer or co-author, and no session links. `./init.sh` checks this.
-- In a container that commits as an agent, set the owner for this clone only, and turn off signing with the agent's key:
+- The author and committer are the person who answers for the change. No AI agent as author, committer or co-author, and no session links. `./init.sh` checks this.
+- An agent commits as the person it works for, with an address that this person wants to be public. For the owner, in this clone only, and without the agent's signing key:
 
 ```
-git config --local user.name  "$(git log -1 --format=%an origin/master)"
-git config --local user.email "$(git log -1 --format=%ae origin/master)"
+git config --local user.name  "Arif Febriana"
+git config --local user.email "44655602+yoyoucay@users.noreply.github.com"
 git config --local commit.gpgsign false
 ```
 

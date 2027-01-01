@@ -4,6 +4,13 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | The repository is public | The owner switched it on 1 January 2027, and wants others to take part. This replaces "stay private" below | Owner |
+| 2027-01-02 | The licence stays Apache 2.0, and `TERMS.txt` explains it in plain words | It already does what the owner wants: others may change netlane and have to name the first creator. Self-written licences scare contributors away and have gaps. The terms add no duty that the licence does not have | Agent |
+| 2027-01-02 | Changed versions need their own name | Otherwise players blame netlane for a copy. Apache 2.0 does not give the name away, so this only says it clearly | Agent |
+| 2027-01-02 | Contributors keep their rights and sign nothing | Section 5 of the licence already covers contributions. A contract to sign keeps people away | Agent |
+| 2027-01-02 | "Look for updates once a day" is on | The releases are public now, so it finds something. The switch stays | Agent |
+| 2027-01-02 | The checks on GitHub are prepared, but start only by hand | They are free for public repositories, but GitHub starts none while the account has a billing problem. Checks that always fail would mark every contribution red | Agent |
+| 2027-01-02 | The agent commits with the anonymous GitHub address of the owner | The history is public now, and shows the private address in older commits | Agent |
 | 2027-01-01 | Windows 10 is the oldest Windows | Rust and the window toolkit dropped older ones. Supporting Windows 7 would need an unsupported compiler, and Microsoft no longer fixes its security holes | Agent |
 | 2027-01-01 | Linux gets one file with an install script, built for GLIBC 2.17 | One file for all distributions. A package for each of them would be a lot of work, and Flatpak does not let a program see the others | Agent |
 | 2027-01-01 | netlane asks to close the same programs again, and never closes them by itself | The player may need a program this time, and only they know. Here the switches are on in advance, because the player picked these programs before | Agent |

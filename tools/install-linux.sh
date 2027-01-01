@@ -44,6 +44,7 @@ Categories=Game;Utility;Network;
 Terminal=false
 END
 
+echo "By using netlane you agree to the terms in TERMS.txt. They are short and in plain words."
 echo "netlane is installed. Open it from your list of programs, or run: $programs/netlane-gui"
 
 # Without this, Linux only lets root send pings.

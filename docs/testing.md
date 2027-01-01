@@ -72,15 +72,16 @@ Code: `tests/cli.rs`.
 | W31 | Close what uses the card | PC, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
 | W32 | Report a problem | Provoke an error, for example a damaged game list, then click "Something not working?" and "Copy" | The text names version, system, game, measurements, card, changes and the error. No address and no user name |
 | W33 | Update from the window | Switch off "Start with Windows", then click "Update to ..." in an older installed version, once with a damaged download | The damaged one is refused and nothing changes. The good one is installed, and netlane opens again by itself with the new version. "Start with Windows" is still off |
-| W34 | No release to see | Click "Look for updates" while the repository is private | A message says that no public release was found, and where to get the setup |
+| W34 | No release to see | Click "Look for updates" while GitHub shows no release | A message says that none was found, and where to look |
 | W35 | Free the PC | PC, with a game, a browser and others open. Tick two, one of them with unsaved work, and close them | The game is on top and cannot be ticked. One is closed, the other is reported as still open. A line says how much memory is free again. The figures match Task Manager roughly |
 | W36 | Lower the ping | Optimize, before and after a search under Servers, with a VPN and with OneDrive open | What needs attention is on top with a button to the right page, and becomes green once it is done |
 | W37 | netlane is modest | Close the window, play, and look at netlane in Task Manager | Close to 0% of the processor |
 | W38 | Close the same again | Close two programs for a game on the PC page. Quit the game, open the programs and the game again. Switch one off in the question and close the other. Repeat with only the icon | netlane asks once. The program that was switched off is not asked about again. With only the icon, a message beside the clock asks, and a click opens netlane. Also after a restart of netlane |
 | W39 | Install on Linux | Unpack the file, run `./install.sh` twice, open the window, then `./install.sh --remove` | netlane is in the list of programs. The second run updates. Afterwards the programs are gone, games and history stay |
 | W40 | Windows that is too old | Run the setup on Windows 8.1 or older | It says that Windows 10 is needed, and installs nothing |
+| W41 | Terms in the setup | Open the setup on a PC without netlane, and open it again afterwards | The first time it shows the terms and needs "I Agree". The second time it starts with the choices |
 
-W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37 and W38 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 and W41 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -121,6 +122,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W38 | Windows only | Passed with version 0.13.0. Wine does not pass on a click on the message | Not run |
 | W39 | Passed with version 0.13.0, see below | Linux only | Linux only |
 | W40 | Windows only | Passed with version 0.13.0, with Wine as Windows 7 and 8.1 | Not run |
+| W41 | Windows only | Passed with version 0.14.0 | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

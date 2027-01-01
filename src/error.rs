@@ -110,9 +110,7 @@ pub enum Error {
     Update(String),
     #[error("the download was damaged, so it was not used. Please try again")]
     UpdateDamaged,
-    #[error(
-        "no public release of netlane was found. Get the newest setup from the person who gave you netlane"
-    )]
+    #[error("no release of netlane was found. Look at github.com/yoyoucay/netlane/releases")]
     NoRelease,
     #[error(
         "the part with downloads and uploads was left out, because {url} could not be reached: {reason}"

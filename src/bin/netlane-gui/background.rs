@@ -36,7 +36,8 @@ pub struct Form {
     /// Asks to close the same programs as last time.
     pub close_again: bool,
     /// Looks for a newer version once a day.
-    pub updates: bool,
+    /// The name changed when the releases became public: before, it was off for everybody.
+    pub look_for_updates: bool,
     /// The player has been told once where the window went.
     explained: bool,
 }
@@ -49,8 +50,7 @@ impl Default for Form {
             keep_running: true,
             summary: true,
             close_again: true,
-            // The releases are private, so there is nothing to find yet.
-            updates: false,
+            look_for_updates: true,
             explained: false,
         }
     }
@@ -125,7 +125,7 @@ impl Background {
             ("Message after a game", self.form.summary),
             ("Ask to close programs again", self.form.close_again),
             ("Keep running", self.form.keep_running),
-            ("Look for updates", self.form.updates),
+            ("Look for updates", self.form.look_for_updates),
             ("Start with Windows", self.autostart),
         ]
         .map(|(name, on)| (name, if on { "on" } else { "off" }.to_owned()))
@@ -345,7 +345,11 @@ impl Background {
             theme::muted(ui, problem);
         }
         ui.add_space(6.0);
-        widgets::switch(ui, &mut self.form.updates, "Look for updates once a day");
+        widgets::switch(
+            ui,
+            &mut self.form.look_for_updates,
+            "Look for updates once a day",
+        );
         theme::muted(
             ui,
             "Asks GitHub for the newest version. netlane only installs it when you click Update at the bottom.",
