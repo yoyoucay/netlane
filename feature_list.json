@@ -217,9 +217,9 @@
     },
     {
       "id": "languages",
-      "title": "Window in other languages",
-      "status": "todo",
-      "evidence": ""
+      "title": "Window and setup in English and Bahasa Indonesia",
+      "status": "in_progress",
+      "evidence": "W47 on Linux and Wine, tests in src/i18n.rs. Not yet seen on real Windows, and no native speaker has read the translation."
     },
     {
       "id": "try-games",

@@ -13,7 +13,6 @@ What to improve, most useful first. The status of each entry is in `feature_list
 | Id | What | Why | Done when | Size |
 |---|---|---|---|---|
 | `signing` | Sign the programs. Costs money | Windows warns at the first start | No warning on a fresh PC | M |
-| `languages` | Window in other languages | Not every player reads English | All texts are in one place, and a second language is complete | L |
 
 ## 3. More games and hardware
 
