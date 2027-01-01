@@ -222,8 +222,8 @@
       "evidence": "W39 in containers of nine distributions, see docs/testing.md."
     },
     {
-      "id": "signing",
-      "title": "Signed programs without costs, through the Microsoft Store",
+      "id": "winget",
+      "title": "Install netlane with winget",
       "status": "todo",
       "evidence": ""
     },

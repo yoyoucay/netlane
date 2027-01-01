@@ -12,7 +12,7 @@ What to improve, most useful first. The status of each entry is in `feature_list
 
 | Id | What | Why | Done when | Size |
 |---|---|---|---|---|
-| `signing` | Signed programs without costs: netlane in the Microsoft Store, see `docs/maintaining.md` | Windows shows "Unknown Publisher" at the first start | It can be installed from the Store without a warning | L |
+| `winget` | `winget install` for netlane | A free way to install it, probably without the warning about an unknown publisher | It installs, updates and uninstalls on a fresh PC | S |
 
 ## 3. More games and hardware
 
