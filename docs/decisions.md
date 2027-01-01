@@ -4,6 +4,11 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | The font is Plus Jakarta Sans, as unchanged files | The owner chose it. It is under the SIL Open Font License 1.1, without a reserved name and without limits for embedding. That allows it in a program of any licence, if the text of its licence comes along. It has all letters that both languages need | Owner |
+| 2027-01-02 | netlane moves more, but not during the game | The owner wants animations when it loads and after each click. Whoever has switched off the animations of Windows gets none, and decoration stops while the window is not in use, so that it costs the game nothing | Owner, agent |
+| 2027-01-02 | Transparency of the overlay is only for its background | Transparent text cannot be read above a game | Agent |
+| 2027-01-02 | The overlay stays as long as the game is open, and not only while it is in front | After netlane is closed to its icon, Windows often leaves its hidden window or another program in front, and the overlay was gone. The old rule is a choice | Owner reported it, agent |
+| 2027-01-02 | The README is a project page in a neutral tone, with the author at its end | The owner wants it professional, without "Created by" at the top. `NOTICE` and About still name the first creator | Owner |
 | 2027-01-02 | The overlay is a click-through window of netlane above the game, drawn by Windows itself, and off at first | Other overlays put code into the game, which anti-cheat systems forbid. A window of its own also works while netlane is hidden and needs no part of the graphics card. Nobody can test it with every anti-cheat system, so the player decides | Owner asked for it, agent |
 | 2027-01-02 | The overlay shows no FPS | It needs a hook in the game, or administrator rights for the event log of Windows | Agent |
 | 2027-01-02 | Texts follow `docs/ui-text.md`, in English and Bahasa Indonesia | Rules of the owner. English is the key for the translation, so the code stays readable and a test finds what is missing | Owner |

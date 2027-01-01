@@ -13,7 +13,7 @@ use netlane::{
 };
 
 use crate::{
-    theme,
+    motion, theme,
     widgets::{self, Step},
 };
 
@@ -76,7 +76,8 @@ impl Welcome {
                 Layout::top_down(Align::Min),
                 |ui| {
                     ui.set_width(WIDTH);
-                    theme::heading(ui, greeting(), theme::WELCOME);
+                    motion::heartbeat(ui, egui::vec2(150.0, 46.0));
+                    motion::enter(ui, |ui| theme::heading(ui, greeting(), theme::WELCOME));
                     theme::muted(ui, self.introduction());
                     ui.add_space(14.0);
                     widgets::card(ui, |ui| {

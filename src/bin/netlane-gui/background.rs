@@ -24,7 +24,10 @@ use netlane::{
 };
 use serde::{Deserialize, Serialize};
 
-use crate::{overlay::Overlay, remembered, theme, widgets};
+use crate::{
+    overlay::{Overlay, show_form, shut_out},
+    remembered, theme, widgets,
+};
 
 const LOOK_FOR_GAME: Duration = Duration::from_secs(5);
 
@@ -200,6 +203,15 @@ impl Background {
         });
         self.overlay
             .update(&self.form.overlay, programs, preview, values);
+        if let Some(tray) = &self.tray
+            && self.overlay.has_to_tell()
+        {
+            tray.notify(tr("The overlay is hidden"), shut_out(), false);
+        }
+    }
+
+    pub fn show_overlay_form(&mut self, ui: &mut egui::Ui) {
+        show_form(ui, &mut self.form.overlay, self.overlay.is_shut_out());
     }
 
     pub fn tick(&mut self, tick: Tick, spike: Option<Spike>) {

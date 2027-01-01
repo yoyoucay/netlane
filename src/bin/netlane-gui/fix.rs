@@ -15,7 +15,7 @@ use crate::{
     app::{Programs, program_picker},
     background::Background,
     elevated::Job,
-    overlay, remembered, sides, theme, widgets,
+    remembered, sides, theme, widgets,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -514,7 +514,7 @@ fn show_settings(ui: &mut egui::Ui, background: &mut Background, welcome: &mut b
     background.show(ui);
     if cfg!(windows) {
         ui.add_space(26.0);
-        overlay::show_form(ui, &mut background.form.overlay);
+        background.show_overlay_form(ui);
         ui.add_space(26.0);
     }
     theme::heading(ui, tr("When Netlane starts"), theme::HEADLINE);

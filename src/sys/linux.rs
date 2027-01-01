@@ -291,6 +291,11 @@ pub fn speaks_indonesian() -> bool {
         .is_some_and(|language| language.starts_with("id"))
 }
 
+/// There is no setting for it that all desktops share.
+pub fn wants_motion() -> bool {
+    true
+}
+
 pub fn os_name() -> String {
     let release = fs::read_to_string("/etc/os-release").unwrap_or_default();
     release
@@ -482,6 +487,10 @@ pub struct Overlay;
 impl Overlay {
     pub fn start() -> Option<Self> {
         None
+    }
+
+    pub fn is_shut_out(&self) -> bool {
+        false
     }
 
     pub fn show(&self, _: Content) {}

@@ -29,6 +29,7 @@ use crate::{
     help::Help,
     history::History,
     live::Live,
+    motion,
     servers::Servers,
     test::Test,
     theme,
@@ -972,7 +973,11 @@ impl eframe::App for App {
         if self.welcome.is_some() {
             egui::CentralPanel::no_frame()
                 .frame(content)
-                .show(ui, |ui| self.show_welcome(ui));
+                .show(ui, |ui| {
+                    motion::page_opened(ui.ctx(), self.opened);
+                    self.show_welcome(ui);
+                });
+            motion::clicks(ui.ctx());
             return;
         }
         let bar = egui::Frame::new()
@@ -995,11 +1000,13 @@ impl eframe::App for App {
         egui::CentralPanel::no_frame()
             .frame(content)
             .show(ui, |ui| {
-                widgets::fade_in(ui, self.opened);
+                motion::page_opened(ui.ctx(), self.opened);
+                ui.multiply_opacity(motion::appearing(ui.ctx(), 0.0));
                 self.show_question(ui);
                 // Each page keeps its own scroll position.
                 ui.push_id(self.page as u8, |ui| self.show_page(ui));
             });
+        motion::clicks(ui.ctx());
     }
 
     fn on_exit(&mut self, _: Option<&eframe::glow::Context>) {

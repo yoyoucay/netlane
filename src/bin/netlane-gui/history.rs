@@ -9,7 +9,7 @@ use netlane::{
     verdict::Quality,
 };
 
-use crate::{Side, remembered, sides, theme, widgets};
+use crate::{Side, motion, remembered, sides, theme, widgets};
 
 #[derive(Default)]
 pub struct History {
@@ -305,7 +305,8 @@ fn draw_hours(ui: &mut egui::Ui, day: &Day) {
             painter.rect_filled(lit, 0.0, theme::RAISED);
         }
         if played.is_known() {
-            let part = (played.per_hour() / top) as f32;
+            let grown = motion::appearing(ui.ctx(), 0.15 + hour as f32 * 0.015);
+            let part = (played.per_hour() / top) as f32 * grown;
             // Also without lag there is a low line, so that it differs from an hour without play.
             let height = (plot.height() * part).max(3.0);
             let bar = Rect::from_min_max(

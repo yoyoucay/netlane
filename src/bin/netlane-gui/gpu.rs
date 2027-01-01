@@ -12,7 +12,7 @@ use crate::{
     apps::{self, Apps},
     column,
     elevated::Job,
-    remembered, sides, theme, widgets,
+    motion, remembered, sides, theme, widgets,
 };
 
 pub struct Gpu {
@@ -22,6 +22,8 @@ pub struct Gpu {
     wanted: Option<i32>,
     job: Job,
     problem: Option<String>,
+    /// Nothing was read yet since the page was opened.
+    loading: bool,
     pub apps: Apps,
 }
 
@@ -33,6 +35,7 @@ impl Gpu {
             wanted: None,
             job: Job::default(),
             problem: None,
+            loading: false,
             apps: Apps::default(),
         }
     }
@@ -88,9 +91,15 @@ impl Gpu {
         // The first reading has no usage yet, because there is nothing to compare with.
         let Some(Snapshot { card, usage }) = latest.filter(|s| !matches!(s.usage, Ok(None))) else {
             theme::heading(ui, tr("Checking this PC..."), theme::HEADLINE);
-            ui.spinner();
+            motion::heartbeat(ui, egui::vec2(220.0, 44.0));
+            ui.add_space(8.0);
+            column(ui, |ui| motion::skeleton(ui, 6, 38.0));
+            self.loading = true;
             return;
         };
+        if std::mem::take(&mut self.loading) {
+            motion::replay(ui.ctx());
+        }
         let reading = card.as_ref().ok().and_then(Option::as_ref);
         // Only Windows tells about the card, so elsewhere there is no second side.
         if !cfg!(windows) {

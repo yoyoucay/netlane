@@ -19,7 +19,7 @@ use netlane::{
     verdict::Kind,
 };
 
-use crate::{column, remembered, theme, widgets};
+use crate::{column, motion, remembered, theme, widgets};
 
 pub enum Action {
     None,
@@ -284,6 +284,9 @@ fn start_controls(ui: &mut egui::Ui, with_load: &mut bool, label: &str) -> Actio
 }
 
 fn show_running(ui: &mut egui::Ui, running: &Running) {
+    if motion::in_use(ui) {
+        ui.ctx().request_repaint_after(motion::FRAME);
+    }
     let gone = running.started.elapsed();
     let part = gone.as_secs_f32() / running.expected.as_secs_f32();
     let left = running.expected.saturating_sub(gone).as_secs();

@@ -14,7 +14,7 @@ use netlane::{
 };
 
 use crate::{
-    theme,
+    motion, theme,
     widgets::{self, Step},
 };
 
@@ -270,11 +270,13 @@ fn memory_in_use() -> u64 {
 
 /// Three figures for the whole PC, with the temperature if the card tells it.
 pub fn show_pc(ui: &mut egui::Ui, usage: &Usage, card: Option<&Reading>) {
+    let ctx = ui.ctx().clone();
+    let smooth = |name, value| motion::number(&ctx, egui::Id::new(("figure", name)), value);
     ui.columns(3, |columns| {
         meter(
             &mut columns[0],
             tr("Processor"),
-            &format!("{:.0}%", usage.cpu),
+            &format!("{:.0}%", smooth("cpu", usage.cpu)),
             "",
             usage.cpu,
         );
@@ -282,7 +284,7 @@ pub fn show_pc(ui: &mut egui::Ui, usage: &Usage, card: Option<&Reading>) {
         meter(
             &mut columns[1],
             tr("Memory"),
-            &format!("{:.0}%", memory.percent()),
+            &format!("{:.0}%", smooth("memory", memory.percent())),
             &tr!(
                 "{used} of {total}",
                 used = size(memory.used),
@@ -297,7 +299,7 @@ pub fn show_pc(ui: &mut egui::Ui, usage: &Usage, card: Option<&Reading>) {
             Some(percent) => meter(
                 &mut columns[2],
                 tr("Graphics card"),
-                &format!("{percent:.0}%"),
+                &format!("{:.0}%", smooth("card", percent)),
                 &warmth,
                 percent,
             ),

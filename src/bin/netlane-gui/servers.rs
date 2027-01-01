@@ -12,7 +12,7 @@ use netlane::{
     servers::{self, Location},
 };
 
-use crate::{column, remembered, theme, widgets};
+use crate::{column, motion, remembered, theme, widgets};
 
 #[derive(Default)]
 enum State {
@@ -108,7 +108,9 @@ impl Servers {
                 }
                 State::Running(_) => {
                     theme::heading(ui, tr("Checking the servers..."), theme::HEADLINE);
-                    ui.spinner();
+                    motion::heartbeat(ui, egui::vec2(220.0, 44.0));
+                    ui.add_space(8.0);
+                    motion::skeleton(ui, 5, 30.0);
                 }
                 State::Done(locations) => {
                     watch = show_result(ui, &profile, locations, &mut self.show_all);

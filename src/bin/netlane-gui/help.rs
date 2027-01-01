@@ -10,7 +10,7 @@ use netlane::{
     i18n::{Language, tr},
 };
 
-use crate::{about::About, theme, update::Updater, widgets};
+use crate::{about::About, motion, theme, update::Updater, widgets};
 
 /// The technical text that helps with a problem.
 #[derive(Default)]
@@ -146,7 +146,7 @@ impl Help {
         const HEIGHT: f32 = 150.0;
         let Report::Ready(report) = &self.report else {
             ui.horizontal(|ui| {
-                ui.spinner();
+                motion::heartbeat(ui, egui::vec2(90.0, 28.0));
                 ui.label(tr("Checking this PC..."));
             });
             return;

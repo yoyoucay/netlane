@@ -6,6 +6,8 @@ use eframe::egui::{
 };
 use netlane::{analysis::Segment, gpu::Heat, i18n::tr, verdict::Quality};
 
+use crate::motion;
+
 pub const BACKGROUND: Color32 = Color32::from_rgb(0x12, 0x21, 0x2a);
 pub const SURFACE: Color32 = Color32::from_rgb(0x18, 0x2a, 0x33);
 pub const RAISED: Color32 = Color32::from_rgb(0x24, 0x3b, 0x47);
@@ -106,13 +108,10 @@ pub fn install(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::default();
     for (key, bytes) in [
         (
-            "overpass",
-            &include_bytes!("../../../assets/Overpass-Regular.ttf")[..],
+            "jakarta",
+            &include_bytes!("../../../assets/PlusJakartaSans-Regular.ttf")[..],
         ),
-        (
-            "overpass-strong",
-            &include_bytes!("../../../assets/Overpass-SemiBold.ttf")[..],
-        ),
+        ("jakarta-strong", netlane::overlay::FONT),
     ] {
         fonts
             .font_data
@@ -130,10 +129,10 @@ pub fn install(ctx: &egui::Context) {
     };
     fonts
         .families
-        .insert(FontFamily::Proportional, with_fallback("overpass"));
+        .insert(FontFamily::Proportional, with_fallback("jakarta"));
     fonts.families.insert(
         FontFamily::Name(STRONG_FAMILY.into()),
-        with_fallback("overpass-strong"),
+        with_fallback("jakarta-strong"),
     );
     ctx.set_fonts(fonts);
 
@@ -151,7 +150,7 @@ pub fn install(ctx: &egui::Context) {
         style.spacing.button_padding = Vec2::new(12.0, 6.0);
         style.spacing.interact_size.y = 30.0;
         // Buttons that move a little when used feel answered.
-        style.animation_time = 0.12;
+        style.animation_time = motion::seconds(motion::QUICK);
         style.visuals = visuals();
     });
 }
