@@ -32,7 +32,9 @@ pub fn echo(dst: Ipv4Addr, ttl: u8, timeout: Duration) -> Result<Reply> {
     set_option(&socket, libc::IP_RECVERR, 1).map_err(fail)?;
 
     let sequence = SEQUENCE.fetch_add(1, Ordering::Relaxed);
-    let packet = echo_request(std::process::id() as u16, sequence);
+    // Address translation, as Docker sets it up, refuses two pings with the same id at once.
+    let id = (std::process::id() as u16).wrapping_add(sequence);
+    let packet = echo_request(id, sequence);
     let address = libc::sockaddr_in {
         sin_family: libc::AF_INET as u16,
         sin_port: 0,
@@ -56,9 +58,14 @@ pub fn echo(dst: Ipv4Addr, ttl: u8, timeout: Duration) -> Result<Reply> {
     if written < 0 {
         let error = io::Error::last_os_error();
         return match error.raw_os_error() {
-            Some(libc::ENETUNREACH | libc::EHOSTUNREACH | libc::ENETDOWN | libc::ENOBUFS) => {
-                Ok(Reply::Timeout)
-            }
+            // EPERM means that a firewall on this PC blocks pings.
+            Some(
+                libc::ENETUNREACH
+                | libc::EHOSTUNREACH
+                | libc::ENETDOWN
+                | libc::ENOBUFS
+                | libc::EPERM,
+            ) => Ok(Reply::Timeout),
             _ => Err(fail(error)),
         };
     }

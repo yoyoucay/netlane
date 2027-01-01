@@ -102,6 +102,12 @@
       "evidence": "W36 on Linux and Wine, tests in src/tips.rs. Not yet run on real Windows."
     },
     {
+      "id": "close-again",
+      "title": "Ask to close the same programs as last time",
+      "status": "in_progress",
+      "evidence": "W38 on Wine, tests in src/habits.rs. Not yet run on real Windows."
+    },
+    {
       "id": "resume-automatic",
       "title": "Follow the game's own server after a restart of netlane",
       "status": "done",
@@ -159,7 +165,13 @@
       "id": "installer",
       "title": "Setup with \"Start with Windows\"",
       "status": "in_progress",
-      "evidence": "W27 to W29 on a Wine desktop. Not yet run on real Windows."
+      "evidence": "W27 to W29 on a Wine desktop. Installing 0.12.0 works on the owner's PC. Updating and uninstalling were not reported."
+    },
+    {
+      "id": "linux-package",
+      "title": "One file for every 64-bit Linux",
+      "status": "done",
+      "evidence": "W39 in containers of nine distributions, see docs/testing.md."
     },
     {
       "id": "signing",

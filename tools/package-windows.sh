@@ -13,7 +13,7 @@ cargo build --locked --release --target "$target"
 folder="$output/package/netlane"
 mkdir -p "$folder"
 cp "$output/$target/release/netlane.exe" "$output/$target/release/netlane-gui.exe" README.md LICENSE NOTICE assets/OFL.txt "$folder"
-python3 tools/third-party.py "$folder/THIRD-PARTY.txt"
+python3 tools/third-party.py "$target" "$folder/THIRD-PARTY.txt"
 makensis -V2 -WX "-DVERSION=$version" "-DFILES=$folder" "-DOUTPUT=$output/package/netlane-setup-x64.exe" tools/installer.nsi
 cd "$output/package"
 zip -qr netlane-windows-x64.zip netlane

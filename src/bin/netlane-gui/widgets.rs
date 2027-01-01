@@ -197,6 +197,15 @@ pub fn tick(painter: &egui::Painter, center: Pos2) {
     painter.add(Shape::line(points, Stroke::new(2.5, theme::BACKGROUND)));
 }
 
+/// "Close 2 programs", for the button that does it.
+pub fn close_label(count: usize) -> String {
+    match count {
+        0 => "Close".into(),
+        1 => "Close 1 program".into(),
+        count => format!("Close {count} programs"),
+    }
+}
+
 const TOAST_TIME: Duration = Duration::from_secs(4);
 
 fn toasts_id() -> Id {

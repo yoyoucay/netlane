@@ -19,7 +19,7 @@ pub struct Gpu {
     wanted: Option<i32>,
     job: Job,
     problem: Option<String>,
-    apps: Apps,
+    pub apps: Apps,
 }
 
 impl Gpu {
@@ -47,6 +47,7 @@ impl Gpu {
     }
 
     pub fn poll(&mut self, ctx: &egui::Context) {
+        self.apps.poll(ctx);
         if let Some(result) = self.job.poll() {
             self.applied = applied();
             if result.is_ok() {

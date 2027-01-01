@@ -25,6 +25,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/session.rs` | Notes how a game goes, and keeps the last ones |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
 | `src/apps.rs` | What programs take: processor, memory, graphics card. Advice, and closing them |
+| `src/habits.rs` | Which programs the player closed for which game |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
 | `src/netmode.rs` | Reads and writes the network mode in a game's config file |
@@ -97,6 +98,11 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
 - `apps::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The sentence above the list is `Usage::advice`.
 - `apps::Meter` compares two readings of `sys::process_use`, which asks Windows for all processes at once and opens none of them.
+
+## Systems
+
+- Windows: the programs import functions that exist from Windows 8 on, and Rust supports Windows 10 and newer. The setup checks the version.
+- Linux: `tools/package-linux.sh` links against GLIBC 2.17 through `cargo-zigbuild` and refuses a build that needs a newer one. Libraries for X11, Wayland and OpenGL are loaded at the start from the system.
 
 ## Setup
 

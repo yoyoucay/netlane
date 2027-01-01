@@ -334,7 +334,11 @@ impl Fix {
         }
         theme::muted(
             ui,
-            "Windows asks for permission. One click undoes everything.",
+            if cfg!(windows) {
+                "Windows asks for permission. One click undoes everything."
+            } else {
+                "Your system asks for your password. One click undoes everything."
+            },
         );
     }
 

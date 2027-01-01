@@ -70,7 +70,7 @@ impl Help {
             theme::heading(ui, "Something not working?", theme::HEADLINE);
             theme::muted(
                 ui,
-                "Copy this text and send it to the person who helps you. netlane sends nothing by itself. Network addresses and the name of your Windows user are left out.",
+                "Copy this text and send it to the person who helps you. netlane sends nothing by itself. Network addresses and your user name are left out.",
             );
             ui.add_space(6.0);
             let height = (ctx.content_rect().height() - 260.0).clamp(120.0, 340.0);
