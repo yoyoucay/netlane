@@ -4,6 +4,8 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-01 | Windows 10 is the oldest Windows | Rust and the window toolkit dropped older ones. Supporting Windows 7 would need an unsupported compiler, and Microsoft no longer fixes its security holes | Agent |
+| 2027-01-01 | Linux gets one file with an install script, built for GLIBC 2.17 | One file for all distributions. A package for each of them would be a lot of work, and Flatpak does not let a program see the others | Agent |
 | 2027-01-01 | netlane asks to close the same programs again, and never closes them by itself | The player may need a program this time, and only they know. Here the switches are on in advance, because the player picked these programs before | Agent |
 | 2027-01-01 | The question shows file names instead of window titles | The title of a browser is the page that is open. That can be private, and it changes | Agent |
 | 2026-12-31 | The agent opens the pull request for 0.12.0, the owner merges it | The owner asked the agent to decide open questions. What gets into `master` stays in the owner's hands, best after a try on real Windows | Agent |

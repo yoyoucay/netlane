@@ -99,6 +99,11 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 - `apps::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The sentence above the list is `Usage::advice`.
 - `apps::Meter` compares two readings of `sys::process_use`, which asks Windows for all processes at once and opens none of them.
 
+## Systems
+
+- Windows: the programs import functions that exist from Windows 8 on, and Rust supports Windows 10 and newer. The setup checks the version.
+- Linux: `tools/package-linux.sh` links against GLIBC 2.17 through `cargo-zigbuild` and refuses a build that needs a newer one. Libraries for X11, Wayland and OpenGL are loaded at the start from the system.
+
 ## Setup
 
 `tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.

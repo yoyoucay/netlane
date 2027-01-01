@@ -5,6 +5,7 @@ Target amd64-unicode
 !include "LogicLib.nsh"
 !include "FileFunc.nsh"
 !include "Sections.nsh"
+!include "WinVer.nsh"
 
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\netlane"
 !define RUN_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
@@ -100,6 +101,10 @@ SectionEnd
 
 ; An update keeps what the player has chosen before, also in the window of netlane.
 Function .onInit
+  ${IfNot} ${AtLeastWin10}
+    MessageBox MB_OK|MB_ICONINFORMATION "netlane needs Windows 10 or newer. Nothing was installed." /SD IDOK
+    Abort
+  ${EndIf}
   ReadRegStr $0 HKCU "${UNINSTALL_KEY}" "DisplayVersion"
   ${If} $0 == ""
     Return

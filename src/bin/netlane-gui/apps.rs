@@ -94,7 +94,14 @@ impl Apps {
         }
         let windows: Vec<&App> = usage.of(Kind::Windows).collect();
         if !windows.is_empty() {
-            group(ui, "Windows itself");
+            group(
+                ui,
+                if cfg!(windows) {
+                    "Windows itself"
+                } else {
+                    "The system itself"
+                },
+            );
             row(ui, &together(&windows), Mark::None);
         }
     }
@@ -292,7 +299,14 @@ fn together(apps: &[&App]) -> App {
     let gpu: Vec<f64> = apps.iter().filter_map(|app| app.gpu).collect();
     App {
         exe: "Needed to run your PC".into(),
-        title: Some("Windows and its services".into()),
+        title: Some(
+            if cfg!(windows) {
+                "Windows and its services"
+            } else {
+                "System and services"
+            }
+            .into(),
+        ),
         kind: Kind::Windows,
         cpu: apps.iter().map(|app| app.cpu).sum::<f64>().min(100.0),
         memory: apps.iter().map(|app| app.memory).sum(),

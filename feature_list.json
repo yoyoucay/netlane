@@ -168,6 +168,12 @@
       "evidence": "W27 to W29 on a Wine desktop. Installing 0.12.0 works on the owner's PC. Updating and uninstalling were not reported."
     },
     {
+      "id": "linux-package",
+      "title": "One file for every 64-bit Linux",
+      "status": "done",
+      "evidence": "W39 in containers of nine distributions, see docs/testing.md."
+    },
+    {
       "id": "signing",
       "title": "Sign the programs",
       "status": "todo",

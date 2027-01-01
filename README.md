@@ -1,6 +1,6 @@
 # netlane
 
-**Less lag, a lower ping, and more of your PC for your game.** For Windows 10 and 11, and Linux. Free to use and change.
+**Less lag, a lower ping, and more of your PC for your game.** For Windows and Linux. Free to use and change.
 
 Created by **Arif Febriana**.
 
@@ -20,6 +20,8 @@ It is safe for games with anti-cheat: netlane never reads or changes a game, its
 
 ## Install
 
+### Windows
+
 1. Open `netlane-setup-x64.exe` and click through. It needs no administrator rights.
 2. Windows may warn you, because the program is not signed yet: choose "More info", then "Run anyway".
 3. Start your game, then netlane. It greets you and shows what it found.
@@ -29,6 +31,27 @@ It is safe for games with anti-cheat: netlane never reads or changes a game, its
 **Remove:** Windows settings, "Installed apps", netlane. It first undoes everything it has changed for your games.
 
 No setup wanted? Unpack `netlane-windows-x64.zip` and open `netlane-gui.exe`.
+
+### Linux
+
+1. Unpack `netlane-linux-x64.tar.gz`.
+2. Open a terminal in the folder `netlane` and run `./install.sh`. It needs no root rights, and tells you if one more step is necessary.
+3. Open netlane from your list of programs.
+
+**Update:** the same with a newer file. **Remove:** `./install.sh --remove`.
+
+### Where it runs
+
+| System | Works |
+|---|---|
+| Windows 11 and 10, 64-bit | Yes, with everything |
+| Windows 11 on ARM | Should work, because Windows translates it. Not tried |
+| Windows 8.1, 8, 7 and older, or any 32-bit Windows | No. The tools netlane is built with need Windows 10, and the setup says so |
+| Linux, 64-bit (x86_64), from about 2014 on | Yes. Tried: Ubuntu 18.04, 20.04 and 24.04, Debian 9 and 12, Fedora 41, CentOS 7, openSUSE 15.6 and Arch |
+| Steam Deck | Should work in desktop mode. Not tried |
+| Linux on ARM, macOS | No |
+
+On Linux, netlane finds the cause of lag, the nearest server and the programs that take the most. Closing programs, the icon beside the clock, messages during the game and the figures of the graphics card are only for Windows so far.
 
 ## The pages
 
@@ -82,7 +105,7 @@ cargo build --release
 ./init.sh
 ```
 
-Needs Rust 1.92 or newer, and on Windows the MSVC C++ build tools. `./init.sh` runs every check; on Windows, use Git Bash. Without the window: `cargo build --release --no-default-features`. `tools/package-windows.sh` builds the setup and the zip on Linux. For a release, upload both with the tag `vX.Y.Z`, the version in `Cargo.toml`.
+Needs Rust 1.92 or newer, and on Windows the MSVC C++ build tools. `./init.sh` runs every check; on Windows, use Git Bash. Without the window: `cargo build --release --no-default-features`. On Linux, `tools/package-windows.sh` builds the setup and the zip, and `tools/package-linux.sh` the file for Linux. For a release, upload all three with the tag `vX.Y.Z`, the version in `Cargo.toml`.
 
 ## Licence
 
