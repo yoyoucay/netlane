@@ -118,7 +118,13 @@ fn c9_report_names_no_user_and_no_address() {
     let user = User::new("c9");
     let report = user.succeeds(&["report"]);
     assert!(report.starts_with(concat!("netlane ", env!("CARGO_PKG_VERSION"))));
-    for part in ["System: ", "Game: ", "Graphics card: ", "Last games: none"] {
+    for part in [
+        "System: ",
+        "Game: ",
+        "Graphics card: ",
+        "Last games: none",
+        "Last crash: none",
+    ] {
         assert!(report.contains(part), "{part} is missing in {report}");
     }
 

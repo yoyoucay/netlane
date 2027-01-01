@@ -628,16 +628,16 @@ pub fn os_name() -> String {
     format!("Windows {name}, build {}", info.dwBuildNumber)
 }
 
+/// Waits until the player has closed the message. It has a thread of its own, because a message of
+/// the calling thread would wake up its windows, also those that have just crashed.
 pub fn message_box(title: &str, text: &str) {
-    // SAFETY: both strings are NUL-terminated and outlive the call.
-    unsafe {
-        MessageBoxW(
-            null_mut(),
-            wide(text).as_ptr(),
-            wide(title).as_ptr(),
-            MB_ICONERROR,
-        )
-    };
+    let (title, text) = (wide(title), wide(text));
+    let shown = std::thread::spawn(move || {
+        // SAFETY: both strings are NUL-terminated and outlive the call.
+        unsafe { MessageBoxW(null_mut(), text.as_ptr(), title.as_ptr(), MB_ICONERROR) };
+    });
+    // A message that cannot be shown must not hide the first problem.
+    let _ = shown.join();
 }
 
 pub fn is_elevated() -> bool {

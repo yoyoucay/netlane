@@ -11,6 +11,7 @@ use chrono::{DateTime, Local};
 
 use crate::{
     analysis::{Analyzer, Segment, ms, times},
+    crash,
     gpu::Reading,
     path::NetPath,
     profile::Profile,
@@ -85,6 +86,8 @@ pub fn text(facts: &Facts<'_>) -> String {
     lines.extend(game_lines());
     lines.push(String::new());
     lines.extend(problem_lines());
+    let crash = crash::last().unwrap_or_else(|| "none".into());
+    lines.push(format!("Last crash: {crash}"));
     without_private_details(&lines.join("\n"), home().as_deref())
 }
 
