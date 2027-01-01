@@ -155,7 +155,9 @@ impl Live {
         if let Some((target, _)) = &self.server
             && !testing
         {
-            if target.waits_for_game() {
+            if target.has_no_game() {
+                // The line above says already what to do.
+            } else if target.waits_for_game() {
                 theme::muted(ui, tr("Playing another game? Choose it at the top right."));
             } else if !target.is_game_server() {
                 theme::muted(ui, no_server_hint);

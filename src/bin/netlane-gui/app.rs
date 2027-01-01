@@ -123,10 +123,11 @@ impl From<&Program> for Choice {
     }
 }
 
+/// No game yet. netlane finds it as soon as it is open.
 impl Default for Choice {
     fn default() -> Self {
         Self {
-            game: "poe2".into(),
+            game: String::new(),
             process: String::new(),
             name: String::new(),
             server: String::new(),
@@ -298,6 +299,9 @@ impl App {
     fn profile(&self) -> Result<Profile> {
         if self.active.game.is_empty() {
             let process = self.active.process.trim();
+            if process.is_empty() {
+                return Err(Error::NoGameChosen);
+            }
             let name = match self.active.name.trim() {
                 "" => process,
                 name => name,
@@ -371,7 +375,11 @@ impl App {
         self.monitor = None;
         let server = self.active.server.trim();
         let source = if server.is_empty() {
-            self.profile().map(|p| Source::Game(Box::new(p)))
+            match self.profile() {
+                Ok(profile) => Ok(Source::Game(Box::new(profile))),
+                Err(Error::NoGameChosen) => Ok(Source::Fixed(Target::internet())),
+                Err(error) => Err(error),
+            }
         } else {
             Target::manual(server).map(Source::Fixed)
         };
@@ -459,7 +467,8 @@ impl App {
             .profiles
             .iter()
             .any(|p| p.id == self.choice.game && p.log_file.is_some());
-        if !has_log || !self.choice.server.is_empty() {
+        let nothing_chosen = self.choice == Choice::default() && !self.editing;
+        if !nothing_chosen && (!has_log || !self.choice.server.is_empty()) {
             self.program_row(ui);
         }
         if let Some(error) = &self.list_error {
@@ -621,10 +630,9 @@ impl App {
                         .selectable_label(false, tr("Enter a program name"))
                         .clicked()
                     {
-                        picked = Some(Choice {
-                            game: String::new(),
-                            ..Choice::default()
-                        });
+                        self.list_error = None;
+                        self.choice = Choice::default();
+                        self.editing = true;
                     }
                 });
             if menu.response.clicked() {
@@ -646,8 +654,6 @@ impl App {
     /// Details of a game whose server netlane may not find, and buttons to keep or remove it.
     fn program_row(&mut self, ui: &mut egui::Ui) {
         let listed = !self.choice.game.is_empty();
-        // Without a program there is nothing to show but the fields.
-        self.editing |= !listed && self.choice.process.trim().is_empty();
         ui.add_enabled_ui(!self.test.running(), |ui| {
             ui.horizontal_wrapped(|ui| {
                 let mut done = false;
