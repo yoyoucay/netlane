@@ -850,7 +850,8 @@ impl eframe::App for App {
         self.fix.poll(ctx);
         self.gpu.poll(ctx);
         self.servers.poll();
-        self.updater.poll(ctx, self.background.form.updates);
+        self.updater
+            .poll(ctx, self.background.form.look_for_updates);
         self.background.start_hidden(ctx);
         self.background.handle_close(ctx);
         let hidden = self.background.hidden();
