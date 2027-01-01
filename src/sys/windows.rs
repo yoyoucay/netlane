@@ -202,14 +202,14 @@ const SHELL: [&str; 5] = [
     "Taskmgr.exe",
 ];
 
-struct Window {
-    handle: HWND,
-    pid: u32,
+pub(super) struct Window {
+    pub handle: HWND,
+    pub pid: u32,
     title: String,
     helper: bool,
 }
 
-fn titled_windows() -> Result<Vec<Window>> {
+pub(super) fn titled_windows() -> Result<Vec<Window>> {
     unsafe extern "system" fn collect(handle: HWND, found: LPARAM) -> i32 {
         let mut title = [0u16; 256];
         let mut pid = 0u32;

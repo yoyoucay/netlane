@@ -4,7 +4,7 @@ use chrono::Local;
 use eframe::egui;
 use netlane::{
     i18n::tr,
-    overlay::{Content, Corner, Form, Size, Stat, Values, lines},
+    overlay::{Content, Corner, Form, Size, Stat, Values, When, lines},
     sys,
 };
 
@@ -14,6 +14,8 @@ use crate::{theme, widgets};
 pub struct Overlay {
     /// `None` while it is switched off, and where the system has none.
     window: Option<sys::Overlay>,
+    /// The player has been told that the game hides it.
+    told: bool,
 }
 
 impl Overlay {
@@ -35,6 +37,7 @@ impl Overlay {
         if let Some(window) = &self.window {
             window.show(Content {
                 lines: lines(form, &values, Local::now()),
+                when: form.when,
                 corner: form.corner,
                 size: form.size,
                 programs: programs.to_vec(),
@@ -44,7 +47,26 @@ impl Overlay {
     }
 }
 
-pub fn show_form(ui: &mut egui::Ui, form: &mut Form) {
+impl Overlay {
+    pub fn is_shut_out(&self) -> bool {
+        self.window.as_ref().is_some_and(sys::Overlay::is_shut_out)
+    }
+
+    /// True once, when the game begins to hide the overlay.
+    pub fn has_to_tell(&mut self) -> bool {
+        let now = self.is_shut_out() && !self.told;
+        self.told |= now;
+        now
+    }
+}
+
+pub fn shut_out() -> &'static str {
+    tr(
+        "Your game runs in exclusive full screen, which hides the overlay. Choose borderless or windowed full screen in the graphics settings of your game.",
+    )
+}
+
+pub fn show_form(ui: &mut egui::Ui, form: &mut Form, shut_out_now: bool) {
     theme::heading(ui, tr("Overlay"), theme::HEADLINE);
     widgets::switch(ui, &mut form.on, tr("Show an overlay on top of your game"));
     theme::muted(
@@ -55,6 +77,9 @@ pub fn show_form(ui: &mut egui::Ui, form: &mut Form) {
     );
     if !form.on {
         return;
+    }
+    if shut_out_now {
+        ui.label(shut_out());
     }
     ui.add_space(6.0);
     ui.label(tr("What it shows"));
@@ -69,6 +94,13 @@ pub fn show_form(ui: &mut egui::Ui, form: &mut Form) {
     if form.stats.is_empty() {
         theme::muted(ui, tr("Choose at least one value to see the overlay."));
     }
+    ui.add_space(6.0);
+    ui.label(tr("When it shows"));
+    ui.horizontal_wrapped(|ui| {
+        for when in When::ALL {
+            ui.selectable_value(&mut form.when, when, when.name());
+        }
+    });
     ui.add_space(6.0);
     ui.label(tr("Position"));
     ui.horizontal_wrapped(|ui| {

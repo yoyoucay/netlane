@@ -128,12 +128,31 @@ impl Size {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum When {
+    /// Also while another program is in front, for example right after netlane was closed.
+    GameOpen,
+    GameInFront,
+}
+
+impl When {
+    pub const ALL: [Self; 2] = [Self::GameOpen, Self::GameInFront];
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::GameOpen => tr("While the game is open"),
+            Self::GameInFront => tr("Only while the game is in front"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Form {
     /// Off until the player wants it: nobody can test it with every anti-cheat system.
     pub on: bool,
     pub stats: Vec<Stat>,
+    pub when: When,
     pub corner: Corner,
     pub size: Size,
 }
@@ -143,6 +162,7 @@ impl Default for Form {
         Self {
             on: false,
             stats: vec![Stat::Ping, Stat::Lag, Stat::CardTemperature, Stat::CardUse],
+            when: When::GameOpen,
             corner: Corner::TopLeft,
             size: Size::Medium,
         }
@@ -282,7 +302,8 @@ pub struct Content {
     pub lines: Vec<Line>,
     pub corner: Corner,
     pub size: Size,
-    /// The window only shows while one of these programs is in front.
+    pub when: When,
+    /// The programs of the game.
     pub programs: Vec<String>,
     /// Also shows it while netlane is in front, so that the player sees what they choose.
     pub preview: bool,

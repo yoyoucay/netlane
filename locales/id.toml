@@ -629,3 +629,8 @@
 "Temperature" = "Suhu"
 "Played" = "Bermain"
 "Time" = "Pukul"
+"While the game is open" = "Selama game terbuka"
+"Only while the game is in front" = "Hanya saat game berada di depan"
+"When it shows" = "Kapan ditampilkan"
+"The overlay is hidden" = "Overlay tersembunyi"
+"Your game runs in exclusive full screen, which hides the overlay. Choose borderless or windowed full screen in the graphics settings of your game." = "Game Anda berjalan dalam layar penuh eksklusif, yang menyembunyikan overlay. Pilih borderless atau layar penuh berjendela di setelan grafis game Anda."

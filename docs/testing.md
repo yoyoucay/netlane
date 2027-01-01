@@ -88,7 +88,7 @@ Code: `tests/cli.rs`.
 | W47 | Both languages | Start netlane on a PC in Bahasa Indonesia, or switch at the bottom. Open every page, Feedback, About and the menu of the icon. Restart netlane | Every text changes and fits, the line about the server within seconds. The choice stays after the restart |
 | W48 | Delete from the history | History, "Delete game" in a line, "Cancel", then again and confirm. Then "Delete history" | It asks each time and says that it can't be undone. Only the confirmed game is gone, then all |
 | W49 | A release without setup | Let GitHub show a newer version without `netlane-setup-x64.exe`, click "Check for updates" | It says which version is available, and that its setup isn't ready yet |
-| W50 | Overlay | Optimize, switch on the overlay, change values, corner and size. Start a game in borderless mode, minimize netlane, then close it to the icon. Click and type where the overlay is, switch to another program and back | A preview changes at once. Above the game, the overlay stays visible and shows the chosen values. Clicks and keys reach the game, and it never loses the focus. It is hidden while another program is in front |
+| W50 | Overlay | Optimize, switch on the overlay, change values, corner and size. Start a game in borderless mode, minimize netlane, then close it to the icon. Click and type where the overlay is, switch to another program and back | A preview changes at once. Above the game, the overlay stays visible and shows the chosen values. Clicks and keys reach the game, and it never loses the focus. It stays above other programs while the game is open, or hides there with "Only while the game is in front", and is gone after the game is closed |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42 and W50 need Windows. W11 changes the machine until it is undone.
 
@@ -140,7 +140,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W47 | Passed with version 0.16.0 | Window, setup and update passed with version 0.16.0. The menu of the icon not looked at | Not run |
 | W48 | Passed with version 0.16.0 for one game. The whole history not run | Not run | Not run |
 | W49 | Not run | Not run | Not run |
-| W50 | Windows only | Passed with version 0.17.0 and a stand-in game that writes down every loss of focus: there was none | Not run |
+| W50 | Windows only | Passed with version 0.17.1 and a stand-in game that writes down every loss of focus: there was none. Wine draws a new window above the overlay, although its own list has the overlay on top. Exclusive full screen not possible | With 0.17.0, the preview showed the right values, but the overlay was gone after netlane was closed to its icon. Fixed in 0.17.1, not run again |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

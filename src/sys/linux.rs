@@ -484,6 +484,10 @@ impl Overlay {
         None
     }
 
+    pub fn is_shut_out(&self) -> bool {
+        false
+    }
+
     pub fn show(&self, _: Content) {}
 }
 

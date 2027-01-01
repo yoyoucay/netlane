@@ -141,7 +141,7 @@
       "id": "overlay",
       "title": "Overlay above the game with values the player chooses",
       "status": "in_progress",
-      "evidence": "W50 under Wine, tests in src/overlay.rs. Not yet run on real Windows or above a real game."
+      "evidence": "W50 under Wine, tests in src/overlay.rs. The preview of 0.17.0 was seen on real Windows. 0.17.1 above a real game not yet confirmed."
     },
     {
       "id": "resume-automatic",

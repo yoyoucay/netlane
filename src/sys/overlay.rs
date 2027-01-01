@@ -4,8 +4,13 @@
 use std::{
     cell::RefCell,
     ptr::{null, null_mut},
-    sync::{Arc, Mutex, PoisonError, mpsc},
+    sync::{
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread::{self, JoinHandle},
+    time::{Duration, Instant},
 };
 
 use windows_sys::{
@@ -20,16 +25,17 @@ use windows_sys::{
             PAINTSTRUCT, ReleaseDC, SRCCOPY, SelectObject, SetBkMode, SetTextColor, SetWindowRgn,
             TRANSPARENT, TextOutW,
         },
-        System::{LibraryLoader::GetModuleHandleW, Threading::GetCurrentProcessId},
+        System::LibraryLoader::GetModuleHandleW,
         UI::{
             HiDpi::{GetDpiForMonitor, MDT_EFFECTIVE_DPI},
+            Shell::{QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState},
             WindowsAndMessaging::{
                 CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetClientRect,
-                GetForegroundWindow, GetMessageW, GetWindowThreadProcessId, HTTRANSPARENT,
-                HWND_TOPMOST, LWA_ALPHA, MSG, PostMessageW, PostQuitMessage, RegisterClassW,
-                SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_SHOWWINDOW,
-                SetLayeredWindowAttributes, SetTimer, SetWindowPos, ShowWindow, WM_CLOSE,
-                WM_DESTROY, WM_ERASEBKGND, WM_NCHITTEST, WM_PAINT, WM_TIMER, WNDCLASSW,
+                GetForegroundWindow, GetMessageW, GetWindowRect, GetWindowThreadProcessId,
+                HTTRANSPARENT, HWND_TOPMOST, IsIconic, LWA_ALPHA, MSG, PostMessageW,
+                PostQuitMessage, RegisterClassW, SW_HIDE, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+                SWP_SHOWWINDOW, SetLayeredWindowAttributes, SetTimer, SetWindowPos, ShowWindow,
+                WM_CLOSE, WM_DESTROY, WM_ERASEBKGND, WM_NCHITTEST, WM_PAINT, WM_TIMER, WNDCLASSW,
                 WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
                 WS_EX_TRANSPARENT, WS_POPUP,
             },
@@ -38,14 +44,15 @@ use windows_sys::{
     core::{PCWSTR, w},
 };
 
-use super::windows::{list_processes, wide};
-use crate::overlay::{Content, Tone};
+use super::windows::{list_processes, titled_windows, wide};
+use crate::overlay::{Content, Tone, When};
 
 const CLASS: PCWSTR = w!("netlane-overlay");
 /// Often enough to follow the game when the player switches windows.
 const LOOK_EVERY_MS: u32 = 250;
+const LIST_EVERY: Duration = Duration::from_secs(2);
 /// Of 255. The game shines through a little.
-const OPACITY: u8 = 215;
+const OPACITY: u8 = 235;
 const USUAL_DPI: i32 = 96;
 
 type Shared = Arc<Mutex<Option<Content>>>;
@@ -54,6 +61,7 @@ type Shared = Arc<Mutex<Option<Content>>>;
 pub struct Overlay {
     window: isize,
     content: Shared,
+    exclusive: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
 
@@ -61,16 +69,24 @@ impl Overlay {
     /// `None` if Windows allows no window.
     pub fn start() -> Option<Self> {
         let content = Shared::default();
+        let exclusive = Arc::<AtomicBool>::default();
         let (created, window) = mpsc::channel();
         let thread = thread::spawn({
-            let content = Arc::clone(&content);
-            move || run(content, &created)
+            let (content, exclusive) = (Arc::clone(&content), Arc::clone(&exclusive));
+            move || run(content, exclusive, &created)
         });
         Some(Self {
             window: window.recv().ok()?,
             content,
+            exclusive,
             thread: Some(thread),
         })
+    }
+
+    /// Whether the game had the whole screen for itself when it was last in front. Then Windows
+    /// shows no other window above it.
+    pub fn is_shut_out(&self) -> bool {
+        self.exclusive.load(Ordering::Relaxed)
     }
 
     /// The window looks for it by itself.
@@ -94,9 +110,16 @@ struct State {
     content: Shared,
     /// What the window shows now, or `None` while it is hidden.
     drawn: Option<Drawn>,
-    /// The window in front at the last look, and whether it belongs to the game. Looking through
-    /// all programs four times a second would be a waste.
-    front: Option<(isize, Vec<String>, bool)>,
+    game: Option<Game>,
+    exclusive: Arc<AtomicBool>,
+}
+
+/// The processes of the game at the last look. Looking through all programs four times a second
+/// would be a waste.
+struct Game {
+    at: Instant,
+    programs: Vec<String>,
+    processes: Vec<u32>,
 }
 
 #[derive(Clone, PartialEq)]
@@ -124,11 +147,12 @@ fn with_state<T>(work: impl FnOnce(&mut State) -> T) -> Option<T> {
     STATE.with_borrow_mut(|state| state.as_mut().map(work))
 }
 
-fn run(content: Shared, created: &mpsc::Sender<isize>) {
+fn run(content: Shared, exclusive: Arc<AtomicBool>, created: &mpsc::Sender<isize>) {
     STATE.set(Some(State {
         content,
         drawn: None,
-        front: None,
+        game: None,
+        exclusive,
     }));
     // SAFETY: the class and window belong to this thread, whose state is set before the window
     // exists. All pointers are to live locals or constants.
@@ -258,28 +282,37 @@ fn stay_on_top(window: HWND) {
     unsafe { SetWindowPos(window, HWND_TOPMOST, 0, 0, 0, 0, ONLY_THE_ORDER) };
 }
 
-/// The inside of the window in front as left, top, right and bottom, if it belongs to the game,
-/// and how finely its screen shows things.
+/// Where the overlay may be as left, top, right and bottom, and how finely that screen shows
+/// things. `None` if it has to hide.
 fn area_of_game(content: &Content) -> Option<([i32; 4], i32)> {
+    // SAFETY: plain query.
+    let front = unsafe { GetForegroundWindow() };
+    let owner = owner(front);
+    let own = owner == std::process::id();
+    let (window, whole_screen) = if own && content.preview {
+        (front, true)
+    } else {
+        let game = processes_of_game(&content.programs);
+        if game.contains(&owner) {
+            notice_exclusive_screen();
+            (front, false)
+        } else if content.when == When::GameOpen {
+            let window = largest_window(&game)?;
+            // SAFETY: plain query; it is false for a window that is gone.
+            (window, unsafe { IsIconic(window) } != 0)
+        } else {
+            return None;
+        }
+    };
     // SAFETY: plain queries into live locals. A window that is gone meanwhile makes them fail,
     // which leaves an empty area.
     unsafe {
-        let front = GetForegroundWindow();
-        if front.is_null() {
-            return None;
-        }
-        let mut process = 0;
-        GetWindowThreadProcessId(front, &raw mut process);
-        let own = process == GetCurrentProcessId();
-        if !(own && content.preview || !own && is_game(front, process, &content.programs)) {
-            return None;
-        }
-        let monitor = MonitorFromWindow(front, MONITOR_DEFAULTTONEAREST);
+        let monitor = MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST);
         let (mut dpi, mut same) = (0, 0);
         if GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &raw mut dpi, &raw mut same) != 0 {
             dpi = USUAL_DPI as u32;
         }
-        let area = if own {
+        let area = if whole_screen {
             let mut info = MONITORINFO {
                 cbSize: size_of::<MONITORINFO>() as u32,
                 ..Default::default()
@@ -289,8 +322,8 @@ fn area_of_game(content: &Content) -> Option<([i32; 4], i32)> {
         } else {
             let mut inside = RECT::default();
             let mut corner = POINT::default();
-            GetClientRect(front, &raw mut inside);
-            ClientToScreen(front, &raw mut corner);
+            GetClientRect(window, &raw mut inside);
+            ClientToScreen(window, &raw mut corner);
             RECT {
                 left: corner.x,
                 top: corner.y,
@@ -306,27 +339,66 @@ fn area_of_game(content: &Content) -> Option<([i32; 4], i32)> {
     }
 }
 
-/// Goes by the name of the program in the list of all programs, which does not open it.
-fn is_game(window: HWND, process: u32, programs: &[String]) -> bool {
-    let window = window as isize;
+/// Zero, which is no program, if there is no window.
+fn owner(window: HWND) -> u32 {
+    let mut process = 0;
+    // SAFETY: `process` is a live local; a null window only makes the call fail.
+    unsafe { GetWindowThreadProcessId(window, &raw mut process) };
+    process
+}
+
+/// Goes by the names in the list of all programs, which does not open them.
+fn processes_of_game(programs: &[String]) -> Vec<u32> {
     let known = with_state(|state| {
         state
-            .front
+            .game
             .as_ref()
-            .filter(|(at, names, _)| *at == window && names == programs)
-            .map(|(_, _, game)| *game)
+            .filter(|game| game.programs == programs && game.at.elapsed() < LIST_EVERY)
+            .map(|game| game.processes.clone())
     });
-    if let Some(Some(game)) = known {
-        return game;
+    if let Some(Some(processes)) = known {
+        return processes;
     }
-    let Ok(all) = list_processes() else {
-        return false;
-    };
-    let game = all.iter().any(|(id, exe)| {
-        *id == process && programs.iter().any(|game| game.eq_ignore_ascii_case(exe))
+    let processes: Vec<u32> = list_processes()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, exe)| programs.iter().any(|p| p.eq_ignore_ascii_case(exe)))
+        .map(|(id, _)| id)
+        .collect();
+    with_state(|state| {
+        state.game = Some(Game {
+            at: Instant::now(),
+            programs: programs.to_vec(),
+            processes: processes.clone(),
+        });
     });
-    with_state(|state| state.front = Some((window, programs.to_vec(), game)));
-    game
+    processes
+}
+
+/// Games can have small helper windows beside the real one. A minimized window counts too.
+fn largest_window(processes: &[u32]) -> Option<HWND> {
+    titled_windows()
+        .ok()?
+        .into_iter()
+        .filter(|window| processes.contains(&window.pid))
+        .max_by_key(|window| {
+            let mut all = RECT::default();
+            // SAFETY: `all` is a live local and stays empty if the window is gone.
+            unsafe { GetWindowRect(window.handle, &raw mut all) };
+            i64::from(all.right - all.left) * i64::from(all.bottom - all.top)
+        })
+        .map(|window| window.handle)
+}
+
+/// Call it while the game is in front.
+fn notice_exclusive_screen() {
+    let mut state = 0;
+    // SAFETY: `state` is a live local.
+    let known = unsafe { SHQueryUserNotificationState(&raw mut state) } == 0;
+    with_state(|s| {
+        let exclusive = known && state == QUNS_RUNNING_D3D_FULL_SCREEN;
+        s.exclusive.store(exclusive, Ordering::Relaxed);
+    });
 }
 
 fn font(height: i32) -> HFONT {
