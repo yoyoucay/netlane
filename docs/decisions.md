@@ -4,6 +4,7 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | No paid certificate. The setup stays unsigned for now | The owner does not want to spend money on a free program. README and release pages explain the warning | Owner |
 | 2027-01-02 | The font is Plus Jakarta Sans, as unchanged files | The owner chose it. It is under the SIL Open Font License 1.1, without a reserved name and without limits for embedding. That allows it in a program of any licence, if the text of its licence comes along. It has all letters that both languages need | Owner |
 | 2027-01-02 | netlane moves more, but not during the game | The owner wants animations when it loads and after each click. Whoever has switched off the animations of Windows gets none, and decoration stops while the window is not in use, so that it costs the game nothing | Owner, agent |
 | 2027-01-02 | Transparency of the overlay is only for its background | Transparent text cannot be read above a game | Agent |

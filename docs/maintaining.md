@@ -40,6 +40,18 @@ Once GitHub Settings, "Billing and licensing" shows no problem any more:
 - Are texts short and plain?
 - Was it tried on a real PC, and does `docs/testing.md` say so?
 
+## Signing
+
+The setup is not signed, so Windows shows "Unknown Publisher". The owner does not want to pay for a certificate. What was found on 2 January 2027:
+
+| Way | Cost | Publisher | To know |
+|---|---|---|---|
+| [Microsoft Store](https://storedeveloper.microsoft.com) as an MSIX package | Free, also the account for individuals | The account is in the owner's own name | Microsoft checks an ID and a selfie. netlane needs a package of its own kind, and the setup on GitHub stays unsigned. Open: whether the Store allows the questions for administrator rights, and "Start with Windows" and the update need another way there |
+| [SignPath Foundation](https://signpath.org/terms) | Free | "SignPath Foundation" | They decide whom they accept, and want a project with some reputation, a page about signing, and builds that can be verified |
+| [Certum for open source](https://shop.certum.eu/open-source-code-signing-on-simplysign.html) | From 49 EUR | "Open Source Developer" and the owner's name | Needs an ID, a utility bill, and a public project that names its author |
+
+Microsoft Artifact Signing is only for individuals in the USA and Canada.
+
 ## Publish a version
 
 1. Raise the version in `Cargo.toml` and merge.
