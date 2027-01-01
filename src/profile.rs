@@ -163,6 +163,18 @@ pub fn load(user_file: Option<&Path>) -> Result<Vec<Profile>> {
     Ok(profiles)
 }
 
+/// The built-in games and the reason, if a file with more games cannot be used. A damaged file
+/// must not keep the window from opening.
+pub fn load_what_works(user_file: Option<&Path>) -> (Vec<Profile>, Option<Error>) {
+    match load(user_file) {
+        Ok(profiles) => (profiles, None),
+        Err(error) => {
+            let builtin = parse(BUILTIN, Path::new("builtin.toml")).unwrap_or_default();
+            (builtin, Some(error))
+        }
+    }
+}
+
 /// Known games that are running now, in list order.
 pub fn running(profiles: &[Profile]) -> Result<Vec<&Profile>> {
     let names = sys::process_names()?;
@@ -199,9 +211,12 @@ pub fn forget(id: &str) -> Result<Profile> {
 }
 
 fn read_saved(path: &Path) -> Result<String> {
-    match fs::read_to_string(path) {
+    match fs::read(path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
-        read => read.map_err(Error::file("read", path)),
+        // Broken characters become a syntax error, which tells the player what to do.
+        read => read
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .map_err(Error::file("read", path)),
     }
 }
 
@@ -344,6 +359,19 @@ mod tests {
         save_to(&path, &games(), "Again", "again.exe").unwrap();
         assert_eq!(games().len(), 1);
         fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_file_leaves_the_built_in_games() {
+        let path = std::env::temp_dir().join(format!("netlane-bad-{}.toml", std::process::id()));
+        for bytes in [&b"[[game]"[..], &[0xff, 0xfe, 0x00, 0x5b]] {
+            fs::write(&path, bytes).unwrap();
+            let (games, problem) = load_what_works(Some(&path));
+            assert!(games.iter().any(|g| g.id == "cs2"));
+            assert!(problem.is_some());
+            assert!(parse(&read_saved(&path).unwrap(), &path).is_err());
+        }
+        fs::remove_file(&path).unwrap();
     }
 
     #[test]

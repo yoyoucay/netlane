@@ -60,7 +60,7 @@ fn main() -> ExitCode {
         options,
         Box::new(|context| {
             theme::install(&context.egui_ctx);
-            Ok(Box::new(app::App::new(context, in_background)?))
+            Ok(Box::new(app::App::new(context, in_background)))
         }),
     );
     match started {

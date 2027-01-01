@@ -229,7 +229,7 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(context: &eframe::CreationContext<'_>, in_background: bool) -> Result<Self> {
+    pub fn new(context: &eframe::CreationContext<'_>, in_background: bool) -> Self {
         // The toolkit keeps them, and a page would open where it was scrolled to days ago.
         context
             .egui_ctx
@@ -243,7 +243,7 @@ impl App {
             .unwrap_or_else(Language::of_system)
             .select();
         let profiles_file = std::env::var_os("NETLANE_PROFILES").map(PathBuf::from);
-        let profiles = profile::load(profiles_file.as_deref())?;
+        let (profiles, problem) = profile::load_what_works(profiles_file.as_deref());
         let mut choice = settings.choice.resumed(&profiles);
         let mut programs = Programs::default();
         programs.refresh();
@@ -286,6 +286,9 @@ impl App {
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
+        if let Some(error) = problem {
+            app.list_failed(&error);
+        }
         if !settings.version.is_empty() && settings.version != VERSION {
             let text = tr!(
                 "Netlane was updated to version {version}",
@@ -293,7 +296,7 @@ impl App {
             );
             widgets::toast(&context.egui_ctx, text);
         }
-        Ok(app)
+        app
     }
 
     fn profile(&self) -> Result<Profile> {
