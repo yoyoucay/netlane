@@ -25,6 +25,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/session.rs` | Notes how a game goes, and keeps the last ones |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
 | `src/apps.rs` | What programs take: processor, memory, graphics card. Advice, and closing them |
+| `src/habits.rs` | Which programs the player closed for which game |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
 | `src/netmode.rs` | Reads and writes the network mode in a game's config file |

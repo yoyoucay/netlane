@@ -33,17 +33,26 @@ pub struct Apps {
     asked: Option<Asked>,
     /// What closing has brought.
     result: Option<String>,
+    /// File names of programs that were asked to close, until `take_closed`.
+    closed: Vec<String>,
+    /// Whether the player sees the list, and with it the result.
+    visible: bool,
 }
 
 impl Apps {
     pub fn hide(&mut self) {
         self.picked.clear();
         self.result = None;
-        self.asked = None;
+        self.visible = false;
+    }
+
+    /// Programs that the player has closed since the last call.
+    pub fn take_closed(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.closed)
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui, usage: &Usage) {
-        self.follow_closing(ui.ctx(), usage);
+        self.visible = true;
         theme::heading(ui, "What slows this PC down", theme::HEADLINE);
         let (advice, fine) = usage.advice();
         ui.horizontal(|ui| widgets::step(ui, "", &Step::Done(&advice, fine)));
@@ -122,14 +131,10 @@ impl Apps {
             .collect();
         let memory = picked.iter().map(|app| app.memory).sum();
         ui.horizontal(|ui| {
-            let label = match picked.len() {
-                0 => "Close".to_owned(),
-                1 => "Close 1 program".into(),
-                count => format!("Close {count} programs"),
-            };
+            let label = widgets::close_label(picked.len());
             let ready = !picked.is_empty() && self.asked.is_none();
             if ui.add_enabled(ready, theme::primary(&label)).clicked() {
-                self.close(ui.ctx(), &picked, usage.memory.used);
+                self.close(ui.ctx(), &picked);
             }
             if picked.is_empty() {
                 theme::small(ui, "Tick a program first.");
@@ -143,11 +148,15 @@ impl Apps {
         });
     }
 
-    fn close(&mut self, ctx: &egui::Context, picked: &[App], memory_before: u64) {
+    pub fn close(&mut self, ctx: &egui::Context, picked: &[App]) {
+        let memory_before = memory_in_use();
         let mut waiting = Vec::new();
         for app in picked {
             match apps::close(app) {
-                Ok(()) => waiting.push((app.exe.clone(), app.name().to_owned())),
+                Ok(()) => {
+                    self.closed.push(app.exe.clone());
+                    waiting.push((app.exe.clone(), app.name().to_owned()));
+                }
                 Err(error) => {
                     report::remember(&error);
                     widgets::toast(ctx, format!("{} could not be closed: {error}", app.name()));
@@ -165,7 +174,7 @@ impl Apps {
     }
 
     /// Tells what became of the programs that were asked to close.
-    fn follow_closing(&mut self, ctx: &egui::Context, usage: &Usage) {
+    pub fn poll(&mut self, ctx: &egui::Context) {
         const PATIENCE: Duration = Duration::from_secs(8);
         /// The figures of the PC follow a little later.
         const SETTLED: Duration = Duration::from_secs(3);
@@ -194,13 +203,18 @@ impl Apps {
                 1 => "1 program is closed".to_owned(),
                 count => format!("{count} programs are closed"),
             };
-            let freed = asked.memory_before.saturating_sub(usage.memory.used);
+            let freed = asked.memory_before.saturating_sub(memory_in_use());
             // Less than this is only the usual up and down.
-            self.result = Some(if freed >= 50 << 20 {
+            let result = if freed >= 50 << 20 {
                 format!("{programs}. {} of memory is free again.", size(freed))
             } else {
                 format!("{programs}.")
-            });
+            };
+            if self.visible {
+                self.result = Some(result);
+            } else {
+                widgets::toast(ctx, result);
+            }
         }
         self.asked = None;
     }
@@ -217,6 +231,11 @@ impl Apps {
             widgets::toast(ui.ctx(), "Open Task Manager and look under Startup apps instead");
         }
     }
+}
+
+/// Zero if it cannot be read, which only leaves out how much became free.
+fn memory_in_use() -> u64 {
+    sys::memory().map_or(0, |memory| memory.used)
 }
 
 /// Three figures for the whole PC, with the temperature if the card tells it.

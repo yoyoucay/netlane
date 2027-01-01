@@ -10,6 +10,7 @@ mod discover;
 pub mod error;
 pub mod follow;
 pub mod gpu;
+pub mod habits;
 mod load;
 pub mod monitor;
 pub mod netmode;

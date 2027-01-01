@@ -4,14 +4,14 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.12.0, no release published yet. New are the PC page, the list "Lower your ping", the licence and a README for players. The repository stays private, see `docs/decisions.md`. Cloud sessions of an agent may not create releases, so the owner does it. netlane can update itself, but only once the releases are public: the repository is private. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
+- Version 0.13.0. The owner prepares the release of 0.12.0. 0.13.0 asks to close the same programs as last time. New are the PC page, the list "Lower your ping", the licence and a README for players. The repository stays private, see `docs/decisions.md`. Cloud sessions of an agent may not create releases, so the owner does it. netlane can update itself, but only once the releases are public: the repository is private. It greets the player and has a new look. Open games are recognised and selected on start. The Live page has icons, a large ping and a next step.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
 ## Not verified
 
 - How much processor netlane needs while it waits as an icon (W37). Under Wine every window of this toolkit is busy, so only real Windows can tell.
-- The setup, the welcome, the list of programs, the text for a helper and the update on real Windows (W27 to W36).
+- Updating and uninstalling with the setup, the welcome, the list of programs, the text for a helper and the update on real Windows (W28 to W38). The setup of 0.12.0 installs on the owner's PC.
 - The VPN notice with a real VPN on Windows (W26). The owner has Cloudflare WARP.
 - The message and history after a real game (W23, W24).
 - Temperature, power and fan on real NVIDIA and Intel cards. Wine lists such a card, but gives no sensor values.

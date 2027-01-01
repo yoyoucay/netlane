@@ -76,8 +76,9 @@ Code: `tests/cli.rs`.
 | W35 | Free the PC | PC, with a game, a browser and others open. Tick two, one of them with unsaved work, and close them | The game is on top and cannot be ticked. One is closed, the other is reported as still open. A line says how much memory is free again. The figures match Task Manager roughly |
 | W36 | Lower the ping | Optimize, before and after a search under Servers, with a VPN and with OneDrive open | What needs attention is on top with a button to the right page, and becomes green once it is done |
 | W37 | netlane is modest | Close the window, play, and look at netlane in Task Manager | Close to 0% of the processor |
+| W38 | Close the same again | Close two programs for a game on the PC page. Quit the game, open the programs and the game again. Switch one off in the question and close the other. Repeat with only the icon | netlane asks once. The program that was switched off is not asked about again. With only the icon, a message beside the clock asks, and a click opens netlane. Also after a restart of netlane |
 
-W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35 and W37 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37 and W38 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -115,6 +116,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | Not run |
 | W36 | Passed with version 0.12.0, without a VPN and OneDrive | Passed with version 0.12.0, the same | Not run |
 | W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | Not run |
+| W38 | Windows only | Passed with version 0.13.0. The click on the message was not tried | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

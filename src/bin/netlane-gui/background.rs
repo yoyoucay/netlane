@@ -33,6 +33,8 @@ pub struct Form {
     keep_running: bool,
     /// Says how it went when the game was closed.
     summary: bool,
+    /// Asks to close the same programs as last time.
+    pub close_again: bool,
     /// Looks for a newer version once a day.
     pub updates: bool,
     /// The player has been told once where the window went.
@@ -46,6 +48,7 @@ impl Default for Form {
             sound: true,
             keep_running: true,
             summary: true,
+            close_again: true,
             // The releases are private, so there is nothing to find yet.
             updates: false,
             explained: false,
@@ -120,6 +123,7 @@ impl Background {
             ("Messages", self.form.alerts),
             ("Sound", self.form.sound),
             ("Message after a game", self.form.summary),
+            ("Ask to close programs again", self.form.close_again),
             ("Keep running", self.form.keep_running),
             ("Look for updates", self.form.updates),
             ("Start with Windows", self.autostart),
@@ -260,6 +264,18 @@ impl Background {
         );
     }
 
+    /// Nobody sees the question while there is only the icon, or behind the game.
+    pub fn tell_open_again(&self, ctx: &egui::Context, game: &str, programs: &str) {
+        let seen = !self.hidden() && ctx.input(|i| i.focused);
+        if let Some(tray) = self.tray.as_ref().filter(|_| !seen) {
+            tray.notify(
+                &format!("{game} is open"),
+                &format!("Also open: {programs}. Click here to close them like last time."),
+                false,
+            );
+        }
+    }
+
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let Some(tray) = &self.tray else { return };
         theme::heading(ui, "While you play", theme::HEADLINE);
@@ -293,6 +309,16 @@ impl Background {
             ui,
             &mut self.form.summary,
             "Tell me how it went when I close the game",
+        );
+        ui.add_space(6.0);
+        widgets::switch(
+            ui,
+            &mut self.form.close_again,
+            "Ask me to close the same programs as last time",
+        );
+        theme::muted(
+            ui,
+            "netlane remembers what you close on the PC page, separately for each game, and only asks. Nothing closes by itself.",
         );
         ui.add_space(6.0);
         widgets::switch(

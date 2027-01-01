@@ -7,6 +7,7 @@ use eframe::egui::{self, Align, Layout, Margin};
 use netlane::{
     error::{Error, Result},
     follow::Follower,
+    habits::Habits,
     monitor::{Event, Monitor, Source},
     profile::{self, Profile},
     report,
@@ -17,6 +18,7 @@ use netlane::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    again::{Again, Answer},
     background::Background,
     fix::Fix,
     gpu::Gpu,
@@ -129,6 +131,7 @@ struct Settings {
     looked_for_updates: i64,
     /// The version that ran last, to tell about an update.
     version: String,
+    habits: Habits,
 }
 
 impl Default for Settings {
@@ -141,6 +144,7 @@ impl Default for Settings {
             greet: true,
             looked_for_updates: 0,
             version: String::new(),
+            habits: Habits::default(),
         }
     }
 }
@@ -196,6 +200,8 @@ pub struct App {
     history: History,
     help: Help,
     updater: Updater,
+    habits: Habits,
+    again: Again,
     follower: Follower,
     looked: Instant,
 }
@@ -246,6 +252,8 @@ impl App {
             history: History::default(),
             help: Help::default(),
             updater: Updater::new(settings.looked_for_updates),
+            habits: settings.habits,
+            again: Again::default(),
             follower: Follower::default(),
             looked: Instant::now(),
         };
@@ -460,12 +468,7 @@ impl App {
             }
             Page::History => self.history.show(ui),
             Page::Gpu => {
-                let games = self
-                    .profiles
-                    .iter()
-                    .flat_map(|p| p.processes.iter().cloned())
-                    .chain(std::iter::once(self.active.process.trim().to_owned()))
-                    .collect();
+                let games = self.game_programs();
                 self.gpu.show(ui, games);
             }
             Page::Fix => {
@@ -688,6 +691,45 @@ impl App {
         }
     }
 
+    /// Programs that are games, and so are never offered for closing.
+    fn game_programs(&self) -> Vec<String> {
+        self.profiles
+            .iter()
+            .flat_map(|p| p.processes.iter().cloned())
+            .chain(std::iter::once(self.active.process.trim().to_owned()))
+            .collect()
+    }
+
+    fn remember_and_ask(&mut self, ctx: &egui::Context, profile: Option<&Profile>) {
+        let game = self.active.name();
+        for exe in self.gpu.apps.take_closed() {
+            self.habits.closed(&game, &exe);
+        }
+        let ask = self.background.form.close_again && self.background.playing();
+        let programs = self.again.update(
+            ask.then_some(game.as_str()),
+            &self.habits,
+            &self.programs.open,
+            &self.game_programs(),
+        );
+        if let Some((programs, profile)) = programs.zip(profile) {
+            self.background
+                .tell_open_again(ctx, &profile.name, &programs);
+        }
+    }
+
+    fn show_question(&mut self, ui: &mut egui::Ui) {
+        let name = self.profile().map(|p| p.name).unwrap_or_default();
+        let Some(Answer::Close(close, keep)) = self.again.show(ui, &name) else {
+            return;
+        };
+        let game = self.active.name();
+        for app in &keep {
+            self.habits.forget(&game, &app.exe);
+        }
+        self.gpu.apps.close(ui.ctx(), &close);
+    }
+
     fn accept_choice(&mut self) {
         if self.choice != self.active {
             let previous = std::mem::replace(&mut self.active, self.choice.clone());
@@ -822,6 +864,7 @@ impl eframe::App for App {
         if let Some(session) = ended {
             self.history.add(&session);
         }
+        self.remember_and_ask(ctx, profile.as_ref());
         ctx.request_repaint_after(if hidden {
             REPAINT_HIDDEN_EVERY
         } else {
@@ -857,6 +900,7 @@ impl eframe::App for App {
             .frame(content)
             .show(ui, |ui| {
                 widgets::fade_in(ui, self.opened);
+                self.show_question(ui);
                 // Each page keeps its own scroll position.
                 ui.push_id(self.page as u8, |ui| self.show_page(ui));
             });
@@ -877,6 +921,7 @@ impl eframe::App for App {
             greet: self.greet,
             looked_for_updates: self.updater.looked,
             version: VERSION.into(),
+            habits: self.habits.clone(),
         };
         eframe::set_value(storage, SETTINGS, &settings);
     }

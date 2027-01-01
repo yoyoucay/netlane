@@ -38,7 +38,6 @@ Ideas that would make netlane better, but that nobody misses today. The most use
 
 | Idea | What the player gets | Size | What it needs |
 |---|---|---|---|
-| Remember what to close | "Close the same programs as last time?" when a game starts, with one click | S | The list per game in the settings. Still asks every time |
 | Ping on the icon | The icon beside the clock turns yellow or red when it lags | S | A few more pictures for the icon |
 | When does it lag? | A picture of the day: good in the morning, bad at 8 in the evening. That is proof for the provider | M | Hourly figures in the history |
 | Report for the provider | One page with dates, lag and lost data, to print or send | M | "When does it lag?" first |

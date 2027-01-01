@@ -153,6 +153,7 @@ The page PC and `netlane apps` show for each program:
 - Yellow means a lot: from 5% of the processor, 500 MB of memory or 10% of the graphics card.
 - "Close" asks a program to close its windows, like its own X button, so it can still ask to save. Programs that hide beside the clock keep running, and netlane says so. Closing needs Windows.
 - Games, parts of Windows and programs without a window cannot be ticked. "Choose what starts with Windows" opens the settings of Windows for those.
+- netlane remembers what you close, separately for each game. When that game starts while some of it is open, it asks once, above the page or with a message beside the clock. Switching a program off in the question makes netlane forget it. "Not now" changes nothing. Optimize has a switch that ends the question.
 - The memory that is free again is measured before and after. Other programs change it too, so it can differ from the estimate.
 
 ## Configuration
