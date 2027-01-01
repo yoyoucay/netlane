@@ -26,7 +26,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
-- The owner has handed version 0.18.0 in to winget. It waits for the checks and the review of Microsoft, and perhaps for the owner to accept the contributor agreement there. After it is accepted, name `winget install netlane` in the README and the release text.
+- Version 0.18.0 still has to be handed in to winget, see `docs/maintaining.md`. A first try by the owner created no pull request at Microsoft. After it is accepted, name `winget install netlane` in the README and the release text.
 - A switch for the overlay in the menu of the icon.
 - The names of open programs are the titles of their windows, which can be long or private. The name of the program would be better.
 - On a first start without a game, Path of Exile 2 is selected. "Choose a game" would fit better to players of other games.
