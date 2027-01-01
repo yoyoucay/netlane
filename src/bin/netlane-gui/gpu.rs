@@ -1,15 +1,17 @@
 use eframe::egui::{self, RichText};
 use netlane::{
+    apps::Usage,
     gpu::{Detail, Monitor, PowerLimit, Reading, Snapshot},
     report,
     tune::{self, Area, Change},
 };
 
 use crate::{
+    Side,
     apps::{self, Apps},
     column,
     elevated::Job,
-    remembered, theme, widgets,
+    remembered, sides, theme, widgets,
 };
 
 pub struct Gpu {
@@ -79,37 +81,48 @@ impl Gpu {
                 None
             }
         };
-        column(ui, |ui| {
-            // The first reading has no usage yet, because there is nothing to compare with.
-            let Some(Snapshot { card, usage }) = latest.filter(|s| !matches!(s.usage, Ok(None)))
-            else {
-                theme::heading(ui, "Looking at this PC", theme::HEADLINE);
-                ui.spinner();
-                return;
-            };
-            match usage {
-                Ok(Some(usage)) => {
-                    let reading = card.as_ref().ok().and_then(Option::as_ref);
-                    widgets::card(ui, |ui| apps::show_pc(ui, &usage, reading));
-                    ui.add_space(12.0);
-                    self.apps.show(ui, &usage);
+        // The first reading has no usage yet, because there is nothing to compare with.
+        let Some(Snapshot { card, usage }) = latest.filter(|s| !matches!(s.usage, Ok(None))) else {
+            theme::heading(ui, "Looking at this PC", theme::HEADLINE);
+            ui.spinner();
+            return;
+        };
+        let reading = card.as_ref().ok().and_then(Option::as_ref);
+        // Only Windows tells about the card, so elsewhere there is no second side.
+        if !cfg!(windows) {
+            column(ui, |ui| self.show_programs(ui, &usage, reading));
+            return;
+        }
+        sides(ui, |ui, side| match side {
+            Side::Left => self.show_programs(ui, &usage, reading),
+            Side::Right => {
+                if let Some(limit) = show_card(ui, &card) {
+                    ui.add_space(6.0);
+                    widgets::card(ui, |ui| self.show_limit(ui, limit));
                 }
-                Ok(None) => {}
-                Err(error) => {
-                    report::remember(&error);
-                    theme::heading(ui, "The programs cannot be listed", theme::HEADLINE);
-                    theme::muted(ui, error);
-                }
-            }
-            if !cfg!(windows) {
-                return;
-            }
-            ui.add_space(20.0);
-            if let Some(limit) = show_card(ui, card) {
-                ui.add_space(6.0);
-                widgets::card(ui, |ui| self.show_limit(ui, limit));
             }
         });
+    }
+
+    fn show_programs(
+        &mut self,
+        ui: &mut egui::Ui,
+        usage: &std::result::Result<Option<Usage>, String>,
+        reading: Option<&Reading>,
+    ) {
+        match usage {
+            Ok(Some(usage)) => {
+                widgets::card(ui, |ui| apps::show_pc(ui, usage, reading));
+                ui.add_space(12.0);
+                self.apps.show(ui, usage);
+            }
+            Ok(None) => {}
+            Err(error) => {
+                report::remember(error);
+                theme::heading(ui, "The programs cannot be listed", theme::HEADLINE);
+                theme::muted(ui, error);
+            }
+        }
     }
 
     fn show_limit(&mut self, ui: &mut egui::Ui, limit: Option<PowerLimit>) {
@@ -221,7 +234,7 @@ fn applied() -> std::result::Result<Vec<Change>, String> {
 #[allow(clippy::option_option)]
 fn show_card(
     ui: &mut egui::Ui,
-    card: std::result::Result<Option<Reading>, String>,
+    card: &std::result::Result<Option<Reading>, String>,
 ) -> Option<Option<PowerLimit>> {
     match card {
         Err(error) => {
@@ -239,7 +252,7 @@ fn show_card(
             None
         }
         Ok(Some(reading)) => {
-            widgets::card(ui, |ui| show_sensors(ui, &reading));
+            widgets::card(ui, |ui| show_sensors(ui, reading));
             Some(reading.limit)
         }
     }

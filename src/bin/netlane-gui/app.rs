@@ -208,6 +208,10 @@ pub struct App {
 
 impl App {
     pub fn new(context: &eframe::CreationContext<'_>, in_background: bool) -> Result<Self> {
+        // The toolkit keeps them, and a page would open where it was scrolled to days ago.
+        context
+            .egui_ctx
+            .data_mut(|data| data.remove_by_type::<egui::scroll_area::State>());
         let settings: Settings = context
             .storage
             .and_then(|s| eframe::get_value(s, SETTINGS))

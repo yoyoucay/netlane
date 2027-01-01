@@ -9,7 +9,7 @@ use netlane::{
     verdict::Quality,
 };
 
-use crate::{column, remembered, theme, widgets};
+use crate::{Side, remembered, sides, theme, widgets};
 
 #[derive(Default)]
 pub struct History {
@@ -26,39 +26,117 @@ impl History {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        column(ui, |ui| {
-            let sessions = self
-                .sessions
-                .get_or_insert_with(|| session::load().map_err(remembered));
-            match sessions {
-                Err(error) => {
-                    theme::heading(ui, "Your history cannot be read", theme::HEADLINE);
-                    theme::muted(ui, error.as_str());
+        let sessions = self
+            .sessions
+            .get_or_insert_with(|| session::load().map_err(remembered))
+            .clone();
+        sides(ui, |ui, side| match (&sessions, side) {
+            (Err(error), Side::Left) => {
+                theme::heading(ui, "Your history cannot be read", theme::HEADLINE);
+                theme::muted(ui, error.as_str());
+            }
+            (Ok(sessions), Side::Left) => {
+                if let Some(problem) = &self.problem {
+                    ui.label("The last game could not be saved.");
+                    theme::muted(ui, problem);
                 }
-                Ok(sessions) => match sessions.first() {
-                    None => {
-                        theme::heading(ui, "Nothing here yet", theme::HEADLINE);
-                        theme::muted(
-                            ui,
-                            "Play with netlane running. After you close the game, you find here how it went.",
-                        );
-                    }
-                    Some(last) => {
-                        widgets::card(ui, |ui| show_last(ui, last));
-                        ui.add_space(14.0);
-                        widgets::card(ui, |ui| show_daytime(ui, &Day::of(sessions, Local::now())));
-                        ui.add_space(14.0);
-                        widgets::card(ui, |ui| show_all(ui, sessions));
-                        ui.add_space(14.0);
-                        self.show_delete(ui);
-                    }
-                },
+                let Some(last) = sessions.first() else {
+                    theme::heading(ui, "Nothing here yet", theme::HEADLINE);
+                    theme::muted(
+                        ui,
+                        "Play with netlane running. After you close the game, you find here how it went.",
+                    );
+                    return;
+                };
+                widgets::card(ui, |ui| show_last(ui, last));
+                ui.add_space(14.0);
+                let day = Day::of(sessions, Local::now());
+                widgets::card(ui, |ui| show_daytime(ui, &day));
             }
-            if let Some(problem) = &self.problem {
-                ui.label("The last game could not be saved.");
-                theme::muted(ui, problem);
+            (Ok(sessions), Side::Right) if !sessions.is_empty() => {
+                widgets::card(ui, |ui| self.show_all(ui, sessions));
+                ui.add_space(14.0);
+                self.show_delete(ui);
             }
+            (_, Side::Right) => {}
         });
+    }
+
+    fn show_all(&mut self, ui: &mut egui::Ui, sessions: &[Session]) {
+        const SHOWN: usize = 50;
+        let mut removed = None;
+        theme::heading(ui, "Your games", theme::SECTION);
+        egui::Grid::new("sessions")
+            .num_columns(5)
+            .spacing([24.0, 8.0])
+            .show(ui, |ui| {
+                for title in [
+                    "When",
+                    "Game",
+                    "How long",
+                    "Ping",
+                    "Lag",
+                    "Graphics card",
+                    "",
+                ] {
+                    ui.label(RichText::new(title).color(theme::MUTED));
+                }
+                ui.end_row();
+                for session in sessions.iter().take(SHOWN) {
+                    let when = session
+                        .start()
+                        .map_or_else(String::new, |s| s.format("%d %b, %H:%M").to_string());
+                    ui.label(when);
+                    ui.label(&session.game);
+                    ui.label(session.length());
+                    match session.ping {
+                        Some(ping) => ui
+                            .label(
+                                RichText::new(netlane::analysis::ms(ping))
+                                    .color(theme::quality(Quality::of(ping))),
+                            )
+                            .on_hover_text(if session.to_server {
+                                "To the game server"
+                            } else {
+                                "To the internet. The game did not show its server"
+                            }),
+                        None => ui.label("no answer"),
+                    };
+                    ui.label(match session.lagged() {
+                        0 => "none".into(),
+                        count => netlane::analysis::times(count),
+                    })
+                    .on_hover_text(session.lag_in_words());
+                    match session.hottest {
+                        Some(degrees) => {
+                            let heat = theme::heat(Heat::of(degrees));
+                            ui.label(RichText::new(format!("{degrees:.0} °C")).color(heat))
+                        }
+                        None => ui.label(""),
+                    };
+                    let remove = egui::Button::new(RichText::new("Remove").small());
+                    if ui
+                        .add(remove.frame_when_inactive(false))
+                        .on_hover_text("Takes only this game out of your history")
+                        .clicked()
+                    {
+                        removed = Some(session.clone());
+                    }
+                    ui.end_row();
+                }
+            });
+        if let Some(session) = removed {
+            match session::delete(&session) {
+                Ok(()) => widgets::toast(ui.ctx(), format!("{} is removed", session.game)),
+                Err(error) => {
+                    widgets::toast(
+                        ui.ctx(),
+                        format!("It could not be removed: {}", remembered(error)),
+                    );
+                }
+            }
+            self.sessions = None;
+        }
     }
 
     fn show_delete(&mut self, ui: &mut egui::Ui) {
@@ -202,52 +280,4 @@ fn draw_hours(ui: &mut egui::Ui, day: &Day) {
         });
         response.on_hover_text(text);
     }
-}
-
-fn show_all(ui: &mut egui::Ui, sessions: &[Session]) {
-    const SHOWN: usize = 50;
-    theme::heading(ui, "Your games", theme::SECTION);
-    egui::Grid::new("sessions")
-        .num_columns(5)
-        .spacing([24.0, 8.0])
-        .show(ui, |ui| {
-            for title in ["When", "Game", "How long", "Ping", "Lag", "Graphics card"] {
-                ui.label(RichText::new(title).color(theme::MUTED));
-            }
-            ui.end_row();
-            for session in sessions.iter().take(SHOWN) {
-                let when = session
-                    .start()
-                    .map_or_else(String::new, |s| s.format("%d %b, %H:%M").to_string());
-                ui.label(when);
-                ui.label(&session.game);
-                ui.label(session.length());
-                match session.ping {
-                    Some(ping) => ui
-                        .label(
-                            RichText::new(netlane::analysis::ms(ping))
-                                .color(theme::quality(Quality::of(ping))),
-                        )
-                        .on_hover_text(if session.to_server {
-                            "To the game server"
-                        } else {
-                            "To the internet. The game did not show its server"
-                        }),
-                    None => ui.label("no answer"),
-                };
-                ui.label(match session.lagged() {
-                    0 => "none".into(),
-                    count => netlane::analysis::times(count),
-                })
-                .on_hover_text(session.lag_in_words());
-                match session.hottest {
-                    Some(degrees) => {
-                        let heat = theme::heat(Heat::of(degrees));
-                        ui.label(RichText::new(format!("{degrees:.0} °C")).color(heat))
-                    }
-                    None => ui.label(""),
-                };
-                ui.end_row();
-            }
-        });
 }

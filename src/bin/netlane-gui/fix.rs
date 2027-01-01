@@ -10,11 +10,11 @@ use netlane::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    Side,
     app::{Programs, program_picker},
     background::Background,
-    column,
     elevated::Job,
-    remembered, theme, widgets,
+    remembered, sides, theme, widgets,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -191,50 +191,58 @@ impl Fix {
             welcome,
         } = shared;
         let mut step = None;
-        column(ui, |ui| {
-            step = show_tips(ui, tips);
-            ui.add_space(26.0);
-            let profile = match profile {
-                Ok(profile) => profile,
-                Err(error) => {
-                    ui.label(error.to_string());
-                    ui.add_space(26.0);
-                    show_settings(ui, background, welcome);
-                    return;
-                }
-            };
-            match &self.applied {
-                Err(error) => {
-                    theme::heading(ui, "Cannot read what was changed", theme::HEADLINE);
-                    ui.label(error);
-                }
-                Ok(changes) if changes.is_empty() => {
-                    self.show_form(ui, &profile, game_args, programs);
-                }
-                Ok(_) => self.show_applied(ui),
-            }
-            if let Some(error) = &self.outcome {
-                ui.add_space(6.0);
-                ui.label(match &self.applied {
-                    Ok(changes) if changes.is_empty() => {
-                        "Not applied. Your settings are as they were."
-                    }
-                    _ => "Not undone. The changes may still be active. Please try again.",
-                });
-                theme::muted(ui, error);
-            }
-            if profile.net_mode.is_some() {
+        sides(ui, |ui, side| {
+            if side == Side::Left {
+                step = show_tips(ui, tips);
                 ui.add_space(26.0);
-                self.show_mode(ui, &profile);
+                match &profile {
+                    Ok(profile) => self.show_network(ui, profile, game_args, programs),
+                    Err(error) => {
+                        ui.label(error.to_string());
+                    }
+                }
+                return;
             }
-            ui.add_space(26.0);
-            if cfg!(windows) {
-                self.show_game_mode(ui, &profile);
+            if let Ok(profile) = &profile
+                && cfg!(windows)
+            {
+                self.show_game_mode(ui, profile);
                 ui.add_space(26.0);
             }
             show_settings(ui, background, welcome);
         });
         step
+    }
+
+    fn show_network(
+        &mut self,
+        ui: &mut egui::Ui,
+        profile: &Profile,
+        game_args: &[String],
+        programs: &mut Programs,
+    ) {
+        match &self.applied {
+            Err(error) => {
+                theme::heading(ui, "Cannot read what was changed", theme::HEADLINE);
+                ui.label(error);
+            }
+            Ok(changes) if changes.is_empty() => {
+                self.show_form(ui, profile, game_args, programs);
+            }
+            Ok(_) => self.show_applied(ui),
+        }
+        if let Some(error) = &self.outcome {
+            ui.add_space(6.0);
+            ui.label(match &self.applied {
+                Ok(changes) if changes.is_empty() => "Not applied. Your settings are as they were.",
+                _ => "Not undone. The changes may still be active. Please try again.",
+            });
+            theme::muted(ui, error);
+        }
+        if profile.net_mode.is_some() {
+            ui.add_space(26.0);
+            self.show_mode(ui, profile);
+        }
     }
 
     fn show_game_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
@@ -488,7 +496,9 @@ impl Fix {
 
 fn show_settings(ui: &mut egui::Ui, background: &mut Background, welcome: &mut bool) {
     background.show(ui);
-    ui.add_space(26.0);
+    if cfg!(windows) {
+        ui.add_space(26.0);
+    }
     theme::heading(ui, "When netlane starts", theme::HEADLINE);
     widgets::switch(ui, welcome, "Show the welcome");
     theme::muted(

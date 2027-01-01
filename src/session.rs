@@ -280,10 +280,15 @@ fn parse(text: &str) -> Vec<Session> {
 }
 
 pub fn save(session: &Session) -> Result<()> {
-    let path = path()?;
     let mut sessions = load()?;
     sessions.insert(0, session.clone());
     sessions.truncate(KEEP);
+    write(&sessions)
+}
+
+/// `sessions` start with the newest, and the file ends with it.
+fn write(sessions: &[Session]) -> Result<()> {
+    let path = path()?;
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(Error::file("create", dir))?;
     }
@@ -297,6 +302,15 @@ pub fn save(session: &Session) -> Result<()> {
         text.push('\n');
     }
     sys::write_atomic(&path, &text)
+}
+
+/// Removes one game from the history.
+pub fn delete(session: &Session) -> Result<()> {
+    let mut sessions = load()?;
+    if let Some(at) = sessions.iter().position(|known| known == session) {
+        sessions.remove(at);
+    }
+    write(&sessions)
 }
 
 pub fn delete_all() -> Result<()> {

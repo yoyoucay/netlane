@@ -93,6 +93,48 @@ fn remembered(error: netlane::error::Error) -> String {
     error.to_string()
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Side {
+    Left,
+    Right,
+}
+
+/// Two columns on a wide window. On a narrow one, the right side follows below the left.
+fn sides(ui: &mut egui::Ui, mut add: impl FnMut(&mut egui::Ui, Side)) {
+    /// Less than this is too narrow for the list of programs.
+    const NARROWEST: f32 = 560.0;
+    const WIDEST: f32 = 860.0;
+    const BETWEEN: f32 = 32.0;
+    let width = ((ui.available_width() - BETWEEN) / 2.0).min(WIDEST);
+    if width < NARROWEST {
+        column(ui, |ui| {
+            add(ui, Side::Left);
+            ui.add_space(26.0);
+            add(ui, Side::Right);
+        });
+        return;
+    }
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            ui.horizontal_top(|ui| {
+                for side in [Side::Left, Side::Right] {
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(width, 0.0),
+                        egui::Layout::top_down(egui::Align::Min),
+                        |ui| {
+                            ui.set_width(width);
+                            add(ui, side);
+                        },
+                    );
+                    if side == Side::Left {
+                        ui.add_space(BETWEEN - ui.spacing().item_spacing.x);
+                    }
+                }
+            });
+        });
+}
+
 /// Keeps text lines readable on wide windows.
 fn column(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
     egui::ScrollArea::vertical()
