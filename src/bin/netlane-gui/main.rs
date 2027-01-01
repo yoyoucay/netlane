@@ -1,5 +1,6 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
+mod about;
 mod again;
 mod app;
 mod apps;

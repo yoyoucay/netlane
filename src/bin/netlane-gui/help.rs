@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use eframe::egui;
 use netlane::gpu::Snapshot;
 
-use crate::{theme, update::Updater, widgets};
+use crate::{about::About, theme, update::Updater, widgets};
 
 #[derive(Default)]
 enum State {
@@ -27,12 +27,13 @@ impl Help {
         matches!(self.state, State::Collecting(_))
     }
 
-    pub fn show_line(&mut self, ui: &mut egui::Ui, updater: &mut Updater) {
+    pub fn show_line(&mut self, ui: &mut egui::Ui, updater: &mut Updater, about: &mut About) {
         ui.horizontal(|ui| {
             theme::small(
                 ui,
                 concat!("netlane ", env!("CARGO_PKG_VERSION"), " by Arif Febriana"),
             );
+            about.show_button(ui);
             updater.show(ui);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let text = egui::RichText::new("Something not working?").small();

@@ -18,6 +18,7 @@ use netlane::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    about::About,
     again::{Again, Answer},
     background::Background,
     fix::{Fix, Shared},
@@ -200,6 +201,7 @@ pub struct App {
     history: History,
     help: Help,
     updater: Updater,
+    about: About,
     habits: Habits,
     again: Again,
     follower: Follower,
@@ -256,6 +258,7 @@ impl App {
             history: History::default(),
             help: Help::default(),
             updater: Updater::new(settings.looked_for_updates),
+            about: About::default(),
             habits: settings.habits,
             again: Again::default(),
             follower: Follower::default(),
@@ -903,8 +906,11 @@ impl eframe::App for App {
         egui::Panel::bottom("help")
             .frame(bar.inner_margin(Margin::symmetric(20, 2)))
             .show_separator_line(false)
-            .show(ui, |ui| self.help.show_line(ui, &mut self.updater));
+            .show(ui, |ui| {
+                self.help.show_line(ui, &mut self.updater, &mut self.about)
+            });
         self.show_help(ui.ctx());
+        self.about.show(ui.ctx());
 
         egui::CentralPanel::no_frame()
             .frame(content)
