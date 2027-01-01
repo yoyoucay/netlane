@@ -1,0 +1,70 @@
+TERMS OF USE OF NETLANE
+
+Version 1, 2 January 2027
+netlane was first created by Arif Febriana.
+https://github.com/yoyoucay/netlane
+
+By installing or using netlane you agree to these terms. They are written
+in plain words. The licence itself is the Apache License 2.0 in the file
+LICENSE. If these terms and the licence ever say different things, the
+licence counts.
+
+1. What you may do
+
+   You may use netlane for free, at home and at work. You may copy it,
+   change it, share it and build it into your own products, also paid ones.
+
+2. What you have to do when you share it
+
+   This applies when you pass on netlane, or something made from it.
+
+   - Keep the file NOTICE. It names Arif Febriana as the first creator.
+   - Keep the file LICENSE and the copyright notices.
+   - Say which files you changed.
+
+3. The name
+
+   The name "netlane" and its icon stand for this project. The licence does
+   not give them away. If you publish a changed version, give it a name of
+   its own. You may say that it is based on netlane by Arif Febriana.
+
+4. No guarantee
+
+   netlane is free and comes as it is. Nobody promises that it lowers your
+   ping, that it has no mistakes, or that it suits your PC. As far as the
+   law allows, the creator and the contributors are not liable for damage
+   from using it. Rights that the law gives you and that nobody can take
+   away stay as they are.
+
+5. Your PC and your games
+
+   - netlane changes settings of Windows or Linux, or the power limit of
+     your graphics card, only after you click for it. You can undo that in
+     netlane.
+   - Closing a program can lose work that is not saved. Save it first.
+   - netlane does not read or change games. Still, the maker of each game
+     decides which programs are allowed next to it. Follow the rules of
+     your games.
+   - netlane does not belong to the makers of the games, graphics cards or
+     programs that it names, and they have not checked it.
+
+6. Your data
+
+   - There is no account, no advertising and no tracking.
+   - Your games, settings and history stay on your PC.
+   - To measure, netlane sends pings to game servers and to 1.1.1.1. The
+     test with downloads and uploads uses servers of Cloudflare. Looking
+     for updates asks GitHub. Like every website you open, these see your
+     internet address.
+   - The text under "Something not working?" is only sent if you send it.
+
+7. Work by others
+
+   netlane contains work by other people under their own licences. They are
+   listed in THIRD-PARTY.txt and OFL.txt next to the program.
+
+8. Changes
+
+   A newer version of netlane can come with newer terms. The setup shows
+   them before it installs. For the version you have, the terms that came
+   with it stay valid.

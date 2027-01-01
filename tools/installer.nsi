@@ -26,17 +26,33 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "CompanyName" "Arif Febriana"
 VIAddVersionKey "LegalCopyright" "Copyright 2026 Arif Febriana"
 
+; Raise it together with TERMS.txt. People who agreed to this version are not asked again.
+!define TERMS_VERSION 1
+
 !define MUI_ICON "..\assets\icon.ico"
 !define MUI_UNICON "..\assets\icon.ico"
 !define MUI_COMPONENTSPAGE_NODESC
 !define MUI_FINISHPAGE_RUN "$INSTDIR\netlane-gui.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Open netlane now"
+!define MUI_PAGE_HEADER_TEXT "Terms of use"
+!define MUI_PAGE_HEADER_SUBTEXT "Short and in plain words. Please read them once."
+!define MUI_LICENSEPAGE_TEXT_TOP "Scroll down to see all of it."
+!define MUI_LICENSEPAGE_TEXT_BOTTOM "If you agree, click I Agree. Without that, netlane cannot be installed."
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipKnownTerms
+!insertmacro MUI_PAGE_LICENSE "..\TERMS.txt"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_COMPONENTS
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+
+Function SkipKnownTerms
+  ReadRegDWORD $0 HKCU "${UNINSTALL_KEY}" "TermsVersion"
+  ${If} $0 = ${TERMS_VERSION}
+    Abort
+  ${EndIf}
+FunctionEnd
 
 ; A running program cannot be replaced or deleted.
 !macro CloseNetlane un
@@ -76,6 +92,8 @@ Section "netlane"
   File "${FILES}\OFL.txt"
   File "${FILES}\LICENSE"
   File "${FILES}\NOTICE"
+  File "${FILES}\TERMS.txt"
+  File "${FILES}\CONTRIBUTORS.md"
   File "${FILES}\THIRD-PARTY.txt"
   WriteUninstaller "$INSTDIR\uninstall.exe"
   CreateShortcut "$SMPROGRAMS\netlane.lnk" "$INSTDIR\netlane-gui.exe"
@@ -88,6 +106,10 @@ Section "netlane"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "UninstallString" '"$INSTDIR\uninstall.exe"'
   WriteRegStr HKCU "${UNINSTALL_KEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoModify" 1
+  ; An update without a window has shown nothing, so the next setup asks.
+  ${IfNot} ${Silent}
+    WriteRegDWORD HKCU "${UNINSTALL_KEY}" "TermsVersion" ${TERMS_VERSION}
+  ${EndIf}
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
 SectionEnd
 
@@ -156,6 +178,8 @@ Section "un.netlane"
   Delete "$INSTDIR\OFL.txt"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\NOTICE"
+  Delete "$INSTDIR\TERMS.txt"
+  Delete "$INSTDIR\CONTRIBUTORS.md"
   Delete "$INSTDIR\THIRD-PARTY.txt"
   Delete "$INSTDIR\uninstall.exe"
   ; Without /r, so that a folder with files of the player stays.

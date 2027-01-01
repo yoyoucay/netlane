@@ -20,7 +20,7 @@ for program in netlane netlane-gui; do
     fi
     cp "$output/$target/release/$program" "$folder"
 done
-cp README.md LICENSE NOTICE assets/OFL.txt assets/netlane.png "$folder"
+cp README.md LICENSE NOTICE TERMS.txt CONTRIBUTORS.md assets/OFL.txt assets/netlane.png "$folder"
 install -m 755 tools/install-linux.sh "$folder/install.sh"
 python3 tools/third-party.py "$target" "$folder/THIRD-PARTY.txt"
 cd "$output/package"
