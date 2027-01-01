@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use std::collections::VecDeque;
 
 const WINDOW: usize = 120;
@@ -34,9 +35,9 @@ impl Segment {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Lan => "your home",
-            Self::Isp => "your internet",
-            Self::Remote => "to the game",
+            Self::Lan => tr("your home"),
+            Self::Isp => tr("your internet"),
+            Self::Remote => tr("to the game"),
         }
     }
 }
@@ -72,9 +73,9 @@ pub struct Summary {
 /// "3 times" in words that fit after "it lagged".
 pub fn times(count: usize) -> String {
     match count {
-        0 => "never".into(),
-        1 => "once".into(),
-        n => format!("{n} times"),
+        0 => tr("never").into(),
+        1 => tr("1 time").into(),
+        n => tr!("{n} times", n = n),
     }
 }
 

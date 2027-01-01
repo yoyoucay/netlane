@@ -2,6 +2,7 @@ use eframe::egui;
 use netlane::{
     boost::{GameMode, Status},
     error::{Error, Result},
+    i18n::tr,
     netmode::{self, Setting},
     profile::Profile,
     tips::{Step, Tip},
@@ -51,9 +52,10 @@ impl Form {
             .iter()
             .filter(|(exe, _)| !exe.trim().is_empty())
             .map(|(exe, mbit)| {
+                // The field for the number allows no wrong one, so it can only be the name.
                 format!("{}={mbit}", exe.trim())
                     .parse()
-                    .map_err(Error::Elevated)
+                    .map_err(|_| Error::InvalidExecutable(exe.trim().into()))
             })
             .collect::<Result<_>>()?;
         Ok(Options {
@@ -163,9 +165,9 @@ impl Fix {
                 .as_ref()
                 .is_ok_and(|changes| !changes.is_empty());
             let done = if active {
-                "Done. Your game comes first now."
+                tr("Changes applied. Your game has priority now.")
             } else {
-                "Done. Everything is as it was before."
+                tr("Changes undone. Your settings are as they were before.")
             };
             widgets::toast(ctx, done);
         }
@@ -198,7 +200,7 @@ impl Fix {
                 match &profile {
                     Ok(profile) => self.show_network(ui, profile, game_args, programs),
                     Err(error) => {
-                        ui.label(error.to_string());
+                        ui.label(error.for_player());
                     }
                 }
                 return;
@@ -223,7 +225,11 @@ impl Fix {
     ) {
         match &self.applied {
             Err(error) => {
-                theme::heading(ui, "Cannot read what was changed", theme::HEADLINE);
+                theme::heading(
+                    ui,
+                    tr("We couldn't read the list of changes"),
+                    theme::HEADLINE,
+                );
                 ui.label(error);
             }
             Ok(changes) if changes.is_empty() => {
@@ -234,8 +240,10 @@ impl Fix {
         if let Some(error) = &self.outcome {
             ui.add_space(6.0);
             ui.label(match &self.applied {
-                Ok(changes) if changes.is_empty() => "Not applied. Your settings are as they were.",
-                _ => "Not undone. The changes may still be active. Please try again.",
+                Ok(changes) if changes.is_empty() => {
+                    tr("The changes weren't applied. Your settings are as they were before.")
+                }
+                _ => tr("The changes weren't undone and may still be active. Try again."),
             });
             theme::muted(ui, error);
         }
@@ -246,29 +254,34 @@ impl Fix {
     }
 
     fn show_game_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
-        theme::heading(ui, "Game mode", theme::HEADLINE);
+        theme::heading(ui, tr("Game mode"), theme::HEADLINE);
         let mut on = self.form.game_mode;
-        if widgets::switch(ui, &mut on, "Keep Wi-Fi quiet while I play").changed() {
+        if widgets::switch(ui, &mut on, tr("Pause Wi-Fi searches while you play")).changed() {
             self.form.game_mode = on;
             self.follow_game(Ok(profile.clone()));
         }
         theme::muted(
             ui,
-            "Windows searches for other Wi-Fi networks now and then, and each time the game can lag for a moment. This stops the search while you play and netlane is running.",
+            tr(
+                "Windows searches for Wi-Fi networks from time to time, and your game can lag for a moment each time. This pauses the search while you play and Netlane is running.",
+            ),
         );
         match self.status() {
             None => {}
             Some(Status::WaitingForGame) => {
-                ui.label(format!("Ready. Starts together with {}.", profile.name));
+                ui.label(tr!(
+                    "Ready. Starts when you open {game}.",
+                    game = profile.name
+                ));
             }
             Some(Status::Active) => {
-                ui.label("Active. Windows is not searching.");
+                ui.label(tr("Active. Windows isn't searching for networks."));
             }
             Some(Status::NoWifi) => {
-                ui.label("Not needed. This PC uses a cable.");
+                ui.label(tr("Not needed. This PC isn't using Wi-Fi."));
             }
             Some(Status::Failed(error)) => {
-                ui.label("Windows did not allow it. Nothing was changed.");
+                ui.label(tr("We couldn't pause the search. Nothing was changed. Restart Netlane to try again."));
                 theme::muted(ui, error);
             }
         }
@@ -281,10 +294,12 @@ impl Fix {
         game_args: &[String],
         programs: &mut Programs,
     ) {
-        theme::heading(ui, "Put your game first", theme::HEADLINE);
+        theme::heading(ui, tr("Give your game priority"), theme::HEADLINE);
         theme::muted(
             ui,
-            "For when other programs on this PC make the game lag. Not sure? Open Test and switch on downloads and uploads.",
+            tr(
+                "Use this when other programs on this PC cause lag. If you aren't sure, open Test and include downloads and uploads.",
+            ),
         );
         ui.add_space(8.0);
         if cfg!(windows) {
@@ -293,21 +308,20 @@ impl Fix {
             widgets::switch(
                 ui,
                 &mut self.form.fast_ack,
-                "Answer the game server without delay",
+                tr("Answer the game server without delay"),
             );
             theme::muted(
                 ui,
-                "Only helps in a few games, such as Path of Exile 2. In most shooters it does nothing. Not sure? Leave it off.",
+                tr(
+                    "Helps only in a few games, such as Path of Exile 2. It makes no difference in most shooters. If you aren't sure, leave it off.",
+                ),
             );
         } else {
             ui.horizontal(|ui| {
-                ui.label("Limit all uploads to");
+                ui.label(tr("Limit all uploads to"));
                 ui.add(mbit_box(&mut self.form.uplink));
             });
-            theme::muted(
-                ui,
-                "Take a little less than your real upload speed, about 90%.",
-            );
+            theme::muted(ui, tr("Enter about 90% of your upload speed."));
         }
 
         let options = self.form.options();
@@ -315,7 +329,7 @@ impl Fix {
             let result = options
                 .as_ref()
                 .map_err(ToString::to_string)
-                .and_then(|o| tune::plan(profile, o).map_err(|e| e.to_string()))
+                .and_then(|o| tune::plan(profile, o).map_err(|e| e.for_player()))
                 .map(|changes| {
                     changes
                         .iter()
@@ -331,7 +345,7 @@ impl Fix {
         let mut ready = !self.job.running();
         match self.plan.as_ref().map(|p| &p.result) {
             Some(Ok(lines)) => {
-                theme::heading(ui, "What will change", theme::SECTION);
+                theme::heading(ui, tr("What will change"), theme::SECTION);
                 for (line, technical) in lines {
                     theme::muted(ui, line).on_hover_text(technical);
                 }
@@ -344,9 +358,9 @@ impl Fix {
         }
         ui.add_space(6.0);
         let label = if self.job.running() {
-            "Applying"
+            tr("Applying changes...")
         } else {
-            "Apply changes"
+            tr("Apply changes")
         };
         if ui.add_enabled(ready, theme::primary(label)).clicked()
             && let Ok(options) = options
@@ -358,21 +372,21 @@ impl Fix {
         theme::muted(
             ui,
             if cfg!(windows) {
-                "Windows asks for permission. One click undoes everything."
+                tr("Windows will ask for permission. You can undo all changes at any time.")
             } else {
-                "Your system asks for your password. One click undoes everything."
+                tr("Your system will ask for your password. You can undo all changes at any time.")
             },
         );
     }
 
     fn cap_rows(&mut self, ui: &mut egui::Ui, programs: &mut Programs) {
-        theme::heading(ui, "Slow down uploads of", theme::SECTION);
+        theme::heading(ui, tr("Limit uploads of"), theme::SECTION);
         let mut remove = None;
         for (index, (exe, mbit)) in self.form.caps.iter_mut().enumerate() {
             ui.horizontal(|ui| {
                 program_picker(ui, &format!("cap{index}"), exe, programs);
                 ui.add(mbit_box(mbit));
-                if ui.button("Remove").clicked() {
+                if ui.button(tr("Remove program")).clicked() {
                     remove = Some(index);
                 }
             });
@@ -381,14 +395,14 @@ impl Fix {
             self.form.caps.remove(index);
         }
         ui.horizontal(|ui| {
-            if ui.button("Add program").clicked() {
+            if ui.button(tr("Add program")).clicked() {
                 self.form.caps.push((String::new(), 2.0));
             }
             if ui
-                .button("Find programs that upload")
-                .on_hover_text(
-                    "Adds cloud storage, game launchers and torrent programs that are open",
-                )
+                .button(tr("Find uploading programs"))
+                .on_hover_text(tr(
+                    "Adds open cloud storage, game launcher and torrent programs to the list",
+                ))
                 .clicked()
             {
                 programs.refresh();
@@ -414,26 +428,26 @@ impl Fix {
             }
         }
         self.search_note = Some(match caps.len() - before {
-            0 => "No other program that is known to upload is open.".into(),
-            1 => "Added 1 program.".into(),
-            count => format!("Added {count} programs."),
+            0 => tr("No other uploading programs found").into(),
+            1 => tr("1 program added").into(),
+            count => tr!("{count} programs added", count = count),
         });
     }
 
     fn show_applied(&mut self, ui: &mut egui::Ui) {
         let Ok(changes) = &self.applied else { return };
-        theme::heading(ui, "Your game comes first", theme::HEADLINE);
+        theme::heading(ui, tr("Your game has priority"), theme::HEADLINE);
         for change in changes {
             theme::muted(ui, change.describe()).on_hover_text(change.technical());
         }
         if tune::needs_restart(changes) {
-            ui.label("Restart Windows once, so that all of it works.");
+            ui.label(tr("Restart Windows once for all changes to take effect."));
         }
         ui.add_space(6.0);
         let label = if self.job.running() {
-            "Undoing"
+            tr("Undoing changes...")
         } else {
-            "Undo changes"
+            tr("Undo changes")
         };
         if ui
             .add_enabled(!self.job.running(), theme::primary(label))
@@ -446,20 +460,22 @@ impl Fix {
     fn show_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
         theme::heading(
             ui,
-            &format!("Network mode of {}", profile.name),
+            &tr!("Network mode of {game}", game = profile.name),
             theme::SECTION,
         );
         theme::muted(
             ui,
-            "Lockstep: every action waits for the server. Good with a low ping. Predictive: hides lag, but can throw you back a step. Not sure? Leave it on auto.",
+            tr(
+                "Lockstep waits for the server on every action and works well with a low ping. Predictive hides lag, but can move you back a step. If you aren't sure, leave it on Auto.",
+            ),
         );
         let mode = self
             .mode
-            .get_or_insert_with(|| netmode::read(profile, None).map_err(|e| e.to_string()));
+            .get_or_insert_with(|| netmode::read(profile, None).map_err(|e| e.for_player()));
         match mode {
             Err(_) => {
-                ui.label("The settings of the game were not found. Start the game once, then check again.");
-                if ui.button("Check again").clicked() {
+                ui.label(tr("We couldn't find the settings of this game. Start the game once, then check again."));
+                if ui.button(tr("Check again")).clicked() {
                     self.mode = None;
                 }
             }
@@ -477,9 +493,9 @@ impl Fix {
                 });
                 if let Some(value) = picked {
                     self.mode_outcome = match netmode::write(profile, setting, &value) {
-                        Ok(Some(backup)) => Some(format!(
-                            "Saved. A copy of the old settings is at {}",
-                            backup.display()
+                        Ok(Some(backup)) => Some(tr!(
+                            "Network mode saved. A copy of the old settings is at {path}",
+                            path = backup.display()
                         )),
                         Ok(None) => None,
                         Err(error) => Some(remembered(error)),
@@ -499,25 +515,25 @@ fn show_settings(ui: &mut egui::Ui, background: &mut Background, welcome: &mut b
     if cfg!(windows) {
         ui.add_space(26.0);
     }
-    theme::heading(ui, "When netlane starts", theme::HEADLINE);
-    widgets::switch(ui, welcome, "Show the welcome");
+    theme::heading(ui, tr("When Netlane starts"), theme::HEADLINE);
+    widgets::switch(ui, welcome, tr("Show the welcome page"));
     theme::muted(
         ui,
-        "It looks for your game and checks your connection and your graphics card.",
+        tr("It looks for your game and checks your connection and graphics card."),
     );
 }
 
 /// Returns the page that the player wants to go to.
 fn show_tips(ui: &mut egui::Ui, tips: &[Tip]) -> Option<Step> {
     let mut picked = None;
-    theme::heading(ui, "Lower your ping", theme::HEADLINE);
+    theme::heading(ui, tr("Lower your ping"), theme::HEADLINE);
     let open = tips.iter().filter(|tip| !tip.fine).count();
     theme::muted(
         ui,
         match open {
-            0 => "All of this is fine already.".to_owned(),
-            1 => "One thing can make it better.".into(),
-            count => format!("{count} things can make it better, the most useful ones first."),
+            0 => tr("Everything here looks good.").to_owned(),
+            1 => tr("1 thing can improve your ping.").into(),
+            count => tr!("{count} things can improve your ping.", count = count),
         },
     );
     ui.add_space(4.0);
@@ -526,8 +542,8 @@ fn show_tips(ui: &mut egui::Ui, tips: &[Tip]) -> Option<Step> {
         for tip in tips {
             widgets::step(ui, "", &widgets::Step::Done(&tip.text, tip.fine));
             let label = match tip.step {
-                Some(Step::FindServer) => "Open Servers",
-                Some(Step::Test) => "Open Test",
+                Some(Step::FindServer) => tr("Open Servers"),
+                Some(Step::Test) => tr("Open Test"),
                 None => continue,
             };
             ui.horizontal(|ui| {

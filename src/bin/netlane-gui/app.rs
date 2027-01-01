@@ -8,6 +8,7 @@ use netlane::{
     error::{Error, Result},
     follow::Follower,
     habits::Habits,
+    i18n::{Language, tr},
     monitor::{Event, Monitor, Source},
     profile::{self, Profile},
     report,
@@ -122,6 +123,8 @@ impl Default for Choice {
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
+    /// `None` follows the system.
+    language: Option<Language>,
     page: Page,
     choice: Choice,
     fix: crate::fix::Form,
@@ -138,6 +141,7 @@ struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            language: None,
             page: Page::default(),
             choice: Choice::default(),
             fix: crate::fix::Form::default(),
@@ -175,6 +179,7 @@ impl Programs {
 }
 
 pub struct App {
+    language: Option<Language>,
     page: Page,
     /// When the page was opened, for its fade.
     opened: Instant,
@@ -218,6 +223,10 @@ impl App {
             .storage
             .and_then(|s| eframe::get_value(s, SETTINGS))
             .unwrap_or_default();
+        settings
+            .language
+            .unwrap_or_else(Language::of_system)
+            .select();
         let profiles_file = std::env::var_os("NETLANE_PROFILES").map(PathBuf::from);
         let profiles = profile::load(profiles_file.as_deref())?;
         let mut choice = settings.choice.resumed(&profiles);
@@ -235,6 +244,7 @@ impl App {
             choice = open;
         }
         let mut app = Self {
+            language: settings.language,
             page: settings.page,
             opened: Instant::now(),
             // After a start with Windows nobody asked for the window.
@@ -267,7 +277,10 @@ impl App {
         app.fix.follow_game(app.profile());
         app.restart_monitor();
         if !settings.version.is_empty() && settings.version != VERSION {
-            let text = format!("netlane is now version {VERSION}");
+            let text = tr!(
+                "Netlane was updated to version {version}",
+                version = VERSION
+            );
             widgets::toast(&context.egui_ctx, text);
         }
         Ok(app)
@@ -307,7 +320,7 @@ impl App {
 
     fn list_failed(&mut self, error: &Error) {
         report::remember(error);
-        self.list_error = Some(error.to_string());
+        self.list_error = Some(error.for_player());
     }
 
     fn save_game(&mut self) {
@@ -355,7 +368,7 @@ impl App {
         };
         match source {
             Ok(source) => self.monitor = Some(Monitor::start(source, SAMPLE_EVERY)),
-            Err(error) => self.live.stop_with(error.to_string()),
+            Err(error) => self.live.stop_with(&error),
         }
     }
 
@@ -394,16 +407,36 @@ impl App {
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             let pages = [
-                (Page::Live, "Live", "Watch your connection while you play"),
-                (Page::Servers, "Servers", "Find the server nearest to you"),
-                (Page::Test, "Test", "Find out where the lag comes from"),
-                (Page::Fix, "Optimize", "Make this PC put your game first"),
+                (
+                    Page::Live,
+                    tr("Live"),
+                    tr("Watch your connection while you play"),
+                ),
+                (
+                    Page::Servers,
+                    tr("Servers"),
+                    tr("Find the server nearest to you"),
+                ),
+                (
+                    Page::Test,
+                    tr("Test"),
+                    tr("Find out where the lag comes from"),
+                ),
+                (
+                    Page::Fix,
+                    tr("Optimize"),
+                    tr("Give your game priority on this PC"),
+                ),
                 (
                     Page::Gpu,
-                    "PC",
-                    "Which programs slow this PC down, and how warm the graphics card is",
+                    tr("PC"),
+                    tr("See which programs slow this PC down, and how warm the graphics card is"),
                 ),
-                (Page::History, "History", "How your last games went"),
+                (
+                    Page::History,
+                    tr("History"),
+                    tr("See how your last games went"),
+                ),
             ];
             if let Some(page) = widgets::tabs(ui, self.page, &pages) {
                 self.open(page);
@@ -431,12 +464,14 @@ impl App {
             let game = self.profile().ok();
             let mut settings = self.background.settings();
             settings.push(("Game mode", self.fix.game_mode_in_words()));
-            report::text(&report::Facts {
+            let facts = report::Facts {
                 game: game.as_ref(),
                 connection: self.live.connection(),
                 card: card.map(|snapshot| snapshot.card),
                 settings,
-            })
+            };
+            // The team has to be able to read it.
+            Language::English.during(|| report::text(&facts))
         });
         self.help = help;
     }
@@ -454,7 +489,7 @@ impl App {
                 if let Some(address) = self.servers.show(ui, profile)
                     && !self.test.running()
                 {
-                    widgets::toast(ui.ctx(), "netlane now watches this server");
+                    widgets::toast(ui.ctx(), tr("Now watching this server"));
                     self.choice.server = address;
                     self.accept_choice();
                     self.open(Page::Live);
@@ -513,7 +548,7 @@ impl App {
                 .map(|p| p.name.as_str())
                 .or_else(|| Some(self.choice.name.trim()).filter(|n| !n.is_empty()))
                 .or_else(|| Some(self.choice.process.trim()).filter(|p| !p.is_empty()))
-                .unwrap_or("Pick a game")
+                .unwrap_or(tr("Choose a game"))
                 .to_owned();
             let menu = egui::ComboBox::from_id_salt("game")
                 .width(240.0)
@@ -523,10 +558,10 @@ impl App {
                 .show_ui(ui, |ui| {
                     ui.set_width(300.0);
                     ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
-                    theme::muted(ui, "Games netlane knows");
+                    theme::muted(ui, tr("Your games"));
                     for profile in &self.profiles {
                         let label = if self.programs.is_running(profile) {
-                            format!("{} (running)", profile.name)
+                            tr!("{game} (running)", game = profile.name)
                         } else {
                             profile.name.clone()
                         };
@@ -551,9 +586,10 @@ impl App {
                         .iter()
                         .filter(is_new)
                         .partition(|p| p.is_game);
-                    for (title, programs) in
-                        [("Games open now", games), ("Other open programs", others)]
-                    {
+                    for (title, programs) in [
+                        (tr("Other open games"), games),
+                        (tr("Other open programs"), others),
+                    ] {
                         if programs.is_empty() {
                             continue;
                         }
@@ -572,7 +608,10 @@ impl App {
                         }
                     }
                     ui.separator();
-                    if ui.selectable_label(false, "Type a program name").clicked() {
+                    if ui
+                        .selectable_label(false, tr("Enter a program name"))
+                        .clicked()
+                    {
                         picked = Some(Choice {
                             game: String::new(),
                             ..Choice::default()
@@ -604,34 +643,34 @@ impl App {
             ui.horizontal_wrapped(|ui| {
                 let mut done = false;
                 if !listed && self.editing {
-                    ui.label("Program");
+                    ui.label(tr("Program"));
                     done |=
                         program_picker(ui, "game", &mut self.choice.process, &mut self.programs);
-                    ui.label("Name");
+                    ui.label(tr("Name"));
                     done |= ui
                         .add(
                             egui::TextEdit::singleline(&mut self.choice.name)
                                 .desired_width(150.0)
                                 .margin(FIELD)
-                                .hint_text("optional"),
+                                .hint_text(tr("optional")),
                         )
                         .lost_focus();
                 }
-                ui.label("Server");
+                ui.label(tr("Server"));
                 done |= ui
                     .add(
                         egui::TextEdit::singleline(&mut self.choice.server)
                             .desired_width(150.0)
                             .margin(FIELD)
-                            .hint_text("automatic"),
+                            .hint_text(tr("automatic")),
                     )
-                    .on_hover_text("The IP address of the game server. Leave it empty unless netlane does not find it")
+                    .on_hover_text(tr("The IP address of the game server. Leave this empty unless Netlane can't find the server."))
                     .lost_focus();
                 if !self.active.server.trim().is_empty()
                     && ui
-                        .button("Back to automatic")
+                        .button(tr("Use automatic server"))
                         .on_hover_text(
-                            "netlane now checks only this address, not the server you play on. Click to follow the game again.",
+                            tr("Netlane checks only this address now, not the server you play on. Select this to follow your game again."),
                         )
                         .clicked()
                 {
@@ -644,22 +683,22 @@ impl App {
                 }
                 if listed {
                     if self.saved.contains(&self.choice.game)
-                        && ui.button("Remove from my games").clicked()
+                        && ui.button(tr("Remove game")).clicked()
                     {
                         self.forget_game();
                         if self.list_error.is_none() {
-                            widgets::toast(ui.ctx(), "Removed from your games");
+                            widgets::toast(ui.ctx(), tr("Game removed from your list"));
                         }
                     }
                 } else {
-                    let add = egui::Button::new("Add to my games");
+                    let add = egui::Button::new(tr("Add game"));
                     if ui.add_enabled(has_program, add).clicked() {
                         self.save_game();
                         if self.list_error.is_none() {
-                            widgets::toast(ui.ctx(), "Added to your games");
+                            widgets::toast(ui.ctx(), tr("Game added to your list"));
                         }
                     }
-                    if !self.editing && ui.button("Change name").clicked() {
+                    if !self.editing && ui.button(tr("Change name")).clicked() {
                         self.editing = true;
                     }
                 }
@@ -692,7 +731,10 @@ impl App {
             if let Ok(profile) = self.profile() {
                 widgets::toast(
                     ctx,
-                    format!("{} started. netlane now watches it.", profile.name),
+                    tr!(
+                        "{game} started. Netlane is watching it now.",
+                        game = profile.name
+                    ),
                 );
             }
         }
@@ -780,11 +822,13 @@ fn open_games(profiles: &[Profile], programs: &Programs) -> Vec<Choice> {
 /// What to do while the running game shows no server.
 fn no_server_hint(profile: &Profile) -> &'static str {
     if profile.log_file.is_some() {
-        "This is normal in menus. Enter the game world, and netlane finds the server by itself."
+        tr("This is normal in menus. Enter the game world, and Netlane will find the server.")
     } else if profile.servers.is_some() {
-        "Some games never show it. Open Servers, find the nearest one and click Watch."
+        tr(
+            "Some games never show their server. Open Servers, find the nearest one and select Watch server.",
+        )
     } else {
-        "Some games never show it. If you know the IP address of the server, enter it at the top."
+        tr("Some games never show their server. If you know its IP address, enter it at the top.")
     }
 }
 
@@ -810,7 +854,7 @@ pub fn program_picker(
                     .hint_text("program.exe"),
             )
             .lost_focus();
-        let menu = ui.menu_button("Running", |ui| {
+        let menu = ui.menu_button(tr("Choose program"), |ui| {
             ui.set_width(260.0);
             ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Truncate);
             egui::ScrollArea::vertical()
@@ -907,7 +951,8 @@ impl eframe::App for App {
             .frame(bar.inner_margin(Margin::symmetric(20, 2)))
             .show_separator_line(false)
             .show(ui, |ui| {
-                self.help.show_line(ui, &mut self.updater, &mut self.about)
+                self.help
+                    .show_line(ui, &mut self.updater, &mut self.about, &mut self.language);
             });
         self.show_help(ui.ctx());
         self.about.show(ui.ctx());
@@ -930,6 +975,7 @@ impl eframe::App for App {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         let settings = Settings {
+            language: self.language,
             page: self.page,
             choice: self.active.clone(),
             fix: self.fix.form.clone(),

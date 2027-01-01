@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     apps::{App, Kind},
+    i18n::tr,
     sys::Program,
 };
 
@@ -60,8 +61,13 @@ pub fn in_words(names: &[&str]) -> String {
     match names {
         [] => String::new(),
         [one] => (*one).into(),
-        [first, second] => format!("{first} and {second}"),
-        [first, second, rest @ ..] => format!("{first}, {second} and {} more", rest.len()),
+        [first, second] => tr!("{first} and {second}", first = first, second = second),
+        [first, second, rest @ ..] => tr!(
+            "{first}, {second} and {count} more",
+            first = first,
+            second = second,
+            count = rest.len()
+        ),
     }
 }
 

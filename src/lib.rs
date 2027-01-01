@@ -15,6 +15,7 @@ pub mod follow;
 pub mod glance;
 pub mod gpu;
 pub mod habits;
+pub mod i18n;
 mod load;
 pub mod monitor;
 pub mod netmode;

@@ -9,6 +9,7 @@ use crate::{
     analysis::{Probe, Segment, Tick, ms, times},
     daytime::Played,
     error::{Error, Result},
+    i18n::tr,
     sys,
 };
 
@@ -42,9 +43,9 @@ pub struct Session {
 pub fn length(seconds: i64) -> String {
     let minutes = seconds / 60;
     match (minutes / 60, minutes % 60) {
-        (0, minutes) => format!("{minutes} min"),
-        (hours, 0) => format!("{hours} h"),
-        (hours, minutes) => format!("{hours} h {minutes} min"),
+        (0, minutes) => tr!("{minutes} min", minutes = minutes),
+        (hours, 0) => tr!("{hours} h", hours = hours),
+        (hours, minutes) => tr!("{hours} h {minutes} min", hours = hours, minutes = minutes),
     }
 }
 
@@ -70,33 +71,35 @@ impl Session {
             .filter(|&s| self.lags[s as usize] > 0)
     }
 
-    /// The lag in words, for example "It lagged 3 times, mostly because of your internet."
+    /// The lag in words, for example "Your game lagged 3 times, mostly because of your internet."
     pub fn lag_in_words(&self) -> String {
         let Some(cause) = self.main_cause() else {
-            return "It never lagged.".into();
+            return tr("Your game didn't lag.").into();
         };
         let place = match cause {
-            Segment::Lan => "your home network",
-            Segment::Isp => "your internet",
-            Segment::Remote => "the game server or the way to it",
+            Segment::Lan => tr("your home network"),
+            Segment::Isp => tr("your internet"),
+            Segment::Remote => tr("the game server or the route to it"),
         };
         let mostly = if self.lags[cause as usize] < self.lagged() {
-            "mostly "
+            tr("mostly ")
         } else {
             ""
         };
-        format!(
-            "It lagged {}, {mostly}because of {place}.",
-            times(self.lagged())
+        tr!(
+            "Your game lagged {times}, {mostly}because of {place}.",
+            times = times(self.lagged()),
+            mostly = mostly,
+            place = place
         )
     }
 
     pub fn ping_in_words(&self) -> Option<String> {
         self.ping.map(|ping| {
             if self.to_server {
-                format!("Your ping was {}.", ms(ping))
+                tr!("Your ping was {ping}.", ping = ms(ping))
             } else {
-                format!("Your internet answered in {}.", ms(ping))
+                tr!("Your internet answered in {ping}.", ping = ms(ping))
             }
         })
     }
@@ -357,7 +360,7 @@ mod tests {
         assert_eq!(session.lags, [1, 2, 0], "lag within seconds counts once");
         assert_eq!(
             session.lag_in_words(),
-            "It lagged 3 times, mostly because of your internet."
+            "Your game lagged 3 times, mostly because of your internet."
         );
         assert_eq!(session.hottest, Some(83.0));
     }
@@ -371,7 +374,7 @@ mod tests {
             session.ping_in_words().unwrap(),
             "Your internet answered in 19 ms."
         );
-        assert_eq!(session.lag_in_words(), "It never lagged.");
+        assert_eq!(session.lag_in_words(), tr("Your game didn't lag."));
         assert_eq!(session.length(), "10 min");
     }
 

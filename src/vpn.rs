@@ -2,7 +2,7 @@
 
 use std::net::Ipv4Addr;
 
-use crate::sys;
+use crate::{i18n::tr, sys};
 
 /// The network connection that traffic to an address takes.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -48,8 +48,8 @@ fn vpn_name(connection: &Connection) -> Option<String> {
     }
     let is_vpn = connection.tunnel || TELLING.iter().any(|word| words.contains(word));
     is_vpn.then(|| match connection.name.trim() {
-        "" => "A VPN".into(),
-        name => format!("The VPN \"{name}\""),
+        "" => tr("A VPN").into(),
+        name => tr!("The VPN \"{name}\"", name = name),
     })
 }
 

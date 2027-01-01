@@ -77,7 +77,7 @@ fn run_plain(
                     println!("{}", describe_spike(at, spike));
                 }
             }
-            Ok(Event::Notice(text)) => eprintln!("{text}"),
+            Ok(Event::Notice(error)) => eprintln!("{error}. Retrying"),
             Ok(Event::Fatal(error)) => return Err(error),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,
@@ -120,7 +120,7 @@ fn run_dashboard(
                 }
                 dashboard.record(tick, spike.map(|s| describe_spike(at, s)));
             }
-            Ok(Event::Notice(text)) => dashboard.notice(text),
+            Ok(Event::Notice(error)) => dashboard.notice(format!("{error}. Retrying")),
             Ok(Event::Fatal(error)) => return Err(error),
             Err(RecvTimeoutError::Timeout) => {}
             Err(RecvTimeoutError::Disconnected) => break,

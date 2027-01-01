@@ -48,5 +48,5 @@ git config --local commit.gpgsign false
 - System calls live in `src/sys`. A function used by shared code exists in both `linux.rs` and `windows.rs`.
 - `src/cli` and `src/bin/netlane-gui` only show results. Measuring and judging belong in the engine.
 - Errors are variants of `error::Error` with a message that tells the user what to do. `unwrap` is denied outside tests, and every `unsafe` block needs a `SAFETY` comment.
-- Texts in the window and in messages are for players, not for network experts: short, plain, and with what to do next. Say "your home", "your internet", "to the game", "it lagged 3 times". Technical words such as jitter, hop or DSCP belong only under "Details for experts", in a hint on hover, and on the command line.
+- Every text for players follows `docs/ui-text.md`: plain words, "we" and "you", a next step for every error, and both languages. Put it in `tr(...)` and its translation in `locales/id.toml`.
 - Do not run `tune --apply`, `restore` or `diagnose --load` on someone's machine without asking. The first two change the system, the last uses a lot of data.

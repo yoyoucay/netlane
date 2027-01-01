@@ -24,9 +24,11 @@ mod widgets;
 use std::process::ExitCode;
 
 use eframe::egui::{self, ViewportBuilder};
-use netlane::sys;
+use netlane::{i18n::tr, sys};
 
-const TITLE: &str = "netlane";
+const TITLE: &str = "Netlane";
+/// Names the folder with the settings, so it must not change.
+const APP_ID: &str = "netlane";
 
 fn main() -> ExitCode {
     let in_background = std::env::args_os().skip(1).eq([sys::BACKGROUND_ARG]);
@@ -52,7 +54,7 @@ fn main() -> ExitCode {
         ..Default::default()
     };
     let started = eframe::run_native(
-        TITLE,
+        APP_ID,
         options,
         Box::new(|context| {
             theme::install(&context.egui_ctx);
@@ -62,7 +64,11 @@ fn main() -> ExitCode {
     match started {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            show_fatal(&error.to_string());
+            show_fatal(&tr!(
+                "We couldn't open Netlane. Install the newest driver of your graphics card, then try again. If it happens again, contact support: {email}\n\nDetails: {error}",
+                email = netlane::about::SUPPORT,
+                error = error
+            ));
             ExitCode::FAILURE
         }
     }
@@ -91,7 +97,7 @@ fn show_fatal(message: &str) {
 /// The text of an error that is shown on a page, kept for whoever helps the player.
 fn remembered(error: netlane::error::Error) -> String {
     netlane::report::remember(&error);
-    error.to_string()
+    error.for_player()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

@@ -9,6 +9,7 @@ use std::{
 use crate::{
     error::{Error, Result},
     gpu,
+    i18n::tr,
     profile::is_no_game,
     sys,
 };
@@ -121,32 +122,38 @@ impl Usage {
         let memory: u64 = open.iter().map(|app| app.memory).sum();
         let full = self.memory.percent() >= MEMORY_ALMOST_FULL;
         if full && memory >= HEAVY_MEMORY {
-            let text = format!(
-                "Your memory is almost full, and that makes games stutter. Open programs hold {} of it. Close what you do not need.",
-                size(memory)
+            let text = tr!(
+                "Your memory is almost full, which can make games stutter. Open programs use {size} of it. Close the ones you don't need.",
+                size = size(memory)
             );
             return (text, false);
         }
         if full {
-            let text = "Your memory is almost full, but no open program is the reason. A restart of the PC can help.";
+            let text = tr(
+                "Your memory is almost full, but open programs aren't the reason. Restarting your PC can help.",
+            );
             return (text.into(), false);
         }
         let cpu: f64 = open.iter().map(|app| app.cpu).sum();
         let gpu: f64 = open.iter().filter_map(|app| app.gpu).sum();
         let mut takes = Vec::new();
         if cpu >= HEAVY_CPU {
-            takes.push(format!("{cpu:.0}% of the processor"));
+            takes.push(tr!("{cpu}% of the processor", cpu = format!("{cpu:.0}")));
         }
         if gpu >= HEAVY_GPU {
-            takes.push(format!("{:.0}% of the graphics card", gpu.min(100.0)));
+            takes.push(tr!(
+                "{gpu}% of the graphics card",
+                gpu = format!("{:.0}", gpu.min(100.0))
+            ));
         }
         if takes.is_empty() {
-            let text = "Nothing here slows your game down. You do not need to close anything.";
+            let text =
+                tr("No open program slows your game down. You don't need to close anything.");
             return (text.into(), true);
         }
-        let text = format!(
-            "Open programs take {}. Close what you do not need.",
-            takes.join(" and ")
+        let text = tr!(
+            "Open programs use {usage}. Close the ones you don't need.",
+            usage = takes.join(tr(" and "))
         );
         (text, false)
     }
@@ -309,7 +316,7 @@ fn programs(
             app.title = window.map(|w| w.title.clone());
             if own.is_some_and(|own| same(own, &app.exe)) {
                 app.kind = Kind::Background;
-                app.title = Some("netlane, this program".into());
+                app.title = Some(tr("Netlane, this program").into());
             }
             app
         })
@@ -381,7 +388,7 @@ mod tests {
         let (text, fine) = usage(90, vec![game.clone(), browser]).advice();
         assert!(!fine && text.contains("2.0 GB"), "{text}");
         let (text, fine) = usage(90, vec![game.clone()]).advice();
-        assert!(!fine && text.contains("restart"), "{text}");
+        assert!(!fine && text.contains("Restarting"), "{text}");
         assert!(usage(50, vec![game]).advice().1);
     }
 

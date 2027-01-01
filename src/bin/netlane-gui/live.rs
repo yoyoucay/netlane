@@ -4,6 +4,8 @@ use chrono::{DateTime, Duration, Local};
 use eframe::egui::{self, Align, Layout, RichText};
 use netlane::{
     analysis::{Analyzer, Probe, Segment, Spike, Tick, ms, times},
+    error::Error,
+    i18n::tr,
     monitor::{Event, spike_size},
     path::NetPath,
     report::{self, Connection},
@@ -38,9 +40,9 @@ pub struct Live {
 }
 
 impl Live {
-    pub fn stop_with(&mut self, error: String) {
-        report::remember(&error);
-        self.notice = Some(error);
+    pub fn stop_with(&mut self, error: &Error) {
+        report::remember(error);
+        self.notice = Some(error.for_player());
     }
 
     /// Returns the spike that the event contains, if any.
@@ -71,8 +73,8 @@ impl Live {
                 }
                 return spike;
             }
-            Event::Notice(text) => self.stop_with(text),
-            Event::Fatal(error) => self.stop_with(error.to_string()),
+            Event::Notice(error) => self.stop_with(&error),
+            Event::Fatal(error) => self.stop_with(&error),
         }
         None
     }
@@ -137,7 +139,7 @@ impl Live {
             && !testing
         {
             if target.waits_for_game() {
-                theme::muted(ui, "Playing something else? Pick it at the top right.");
+                theme::muted(ui, tr("Playing another game? Choose it at the top right."));
             } else if !target.is_game_server() {
                 theme::muted(ui, no_server_hint);
             }
@@ -145,12 +147,10 @@ impl Live {
         let vpn = self.server.as_ref().and_then(|(_, path)| path.vpn.as_ref());
         if let Some(vpn) = vpn {
             ui.add(
-                egui::Label::new(format!(
-                    "{vpn} is on, so the game takes another way. That can be better or worse. To find out, open Test and run it once with and once without it."
-                ))
+                egui::Label::new(tr!("{vpn} is on, so your game uses another route. This can be faster or slower. To compare, open Test and run it once with the VPN on and once with it off.", vpn = vpn))
                 .wrap(),
             )
-            .on_hover_text("While it is on, netlane cannot check your home network.");
+            .on_hover_text(tr("Netlane can't check your home network while the VPN is on."));
         }
         let open_test = !testing && self.next_step(ui, recent);
         ui.add_space(10.0);
@@ -190,15 +190,15 @@ impl Live {
         let lagging = recent.iter().any(|&count| count > 0);
         ui.horizontal(|ui| {
             let button = if lagging {
-                theme::primary("Find the cause")
+                theme::primary(tr("Find the cause"))
             } else {
-                egui::Button::new("Find the cause")
+                egui::Button::new(tr("Find the cause"))
             };
             let clicked = ui.add(button).clicked();
             ui.label(if lagging {
-                "It lags right now. The test takes 35 seconds and tells you what to do."
+                tr("Your game is lagging. The test takes about 35 seconds and shows you what to do.")
             } else {
-                "No lag right now, so there is nothing to do. If the game lags, click this while it happens."
+                tr("No lag right now. If your game lags, run this test while it happens.")
             });
             clicked
         })
@@ -216,12 +216,12 @@ impl Live {
 
     fn headline(&self, recent: [usize; 3], testing: bool) -> String {
         if testing {
-            return "Waiting for the test to finish".into();
+            return tr("Waiting for the test to finish...").into();
         }
         let Some((target, path)) = &self.server else {
             return match self.notice {
-                Some(_) => "Cannot check your connection yet".into(),
-                None => "Looking for the game server".into(),
+                Some(_) => tr("We can't check your connection yet").into(),
+                None => tr("Looking for the game server...").into(),
             };
         };
         let worst = Segment::ALL
@@ -232,36 +232,46 @@ impl Live {
             (Some(segment), _) => {
                 let count = recent[segment as usize];
                 let place = match segment {
-                    Segment::Lan => "Lag from your home network",
-                    Segment::Isp => "Lag from your internet connection",
-                    Segment::Remote => "Lag from the game server or the way to it",
+                    Segment::Lan => tr("Lag from your home network"),
+                    Segment::Isp => tr("Lag from your internet connection"),
+                    Segment::Remote => tr("Lag from the game server or the route to it"),
                 };
-                format!("{place}, {} in the last minute", times(count))
-            }
-            (None, _) if target.waits_for_game() => "Waiting for your game".into(),
-            (None, Some(summary)) if !path.reached => {
-                format!("{}, as far as it can be checked", in_words(summary.median))
-            }
-            (None, Some(summary)) if !target.is_game_server() => {
-                format!(
-                    "{}. Your internet answers in {}",
-                    in_words(summary.median),
-                    ms(summary.median)
+                tr!(
+                    "{place}, {lagged} in the last minute",
+                    place = place,
+                    lagged = times(count)
                 )
             }
-            (None, Some(summary)) => format!(
-                "{}. {} to the game server",
-                in_words(summary.median),
-                ms(summary.median)
+            (None, _) if target.waits_for_game() => tr("Waiting for your game").into(),
+            (None, Some(summary)) if summary.median.is_nan() => {
+                tr("Your connection doesn't answer right now").into()
+            }
+            (None, Some(summary)) if !path.reached => {
+                tr!(
+                    "{state}, as far as we can check",
+                    state = in_words(summary.median)
+                )
+            }
+            (None, Some(summary)) if !target.is_game_server() => {
+                tr!(
+                    "{state}. Your internet answers in {ping}",
+                    state = in_words(summary.median),
+                    ping = ms(summary.median)
+                )
+            }
+            (None, Some(summary)) => tr!(
+                "{state}. {ping} to the game server",
+                state = in_words(summary.median),
+                ping = ms(summary.median)
             ),
-            (None, None) => "Checking your connection".into(),
+            (None, None) => tr("Checking your connection...").into(),
         }
     }
 
     fn history(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            theme::heading(ui, "Ping", theme::SECTION).on_hover_text(
-                "How long the game server takes to answer. Lower is better, and below 60 ms feels good.",
+            theme::heading(ui, tr("Ping"), theme::SECTION).on_hover_text(
+                tr("The time the game server takes to answer. Lower is better, and below 60 ms feels good in most games."),
             );
             let newest = self.samples.back().map(|s| s.tick.get(Segment::Remote));
             match newest {
@@ -275,13 +285,13 @@ impl Live {
                     );
                 }
                 Some(Probe::Lost) => {
-                    theme::heading(ui, "no answer", theme::HEADLINE);
+                    theme::heading(ui, tr("no answer"), theme::HEADLINE);
                 }
                 Some(Probe::Absent) | None => {}
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.selectable_value(&mut self.long_range, true, "10 min");
-                ui.selectable_value(&mut self.long_range, false, "2 min");
+                ui.selectable_value(&mut self.long_range, true, tr("10 min"));
+                ui.selectable_value(&mut self.long_range, false, tr("2 min"));
             });
         });
         let span = Duration::minutes(if self.long_range { 10 } else { 2 });
@@ -290,10 +300,13 @@ impl Live {
 
     fn spike_list(&self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            theme::heading(ui, "When it lagged", theme::SECTION);
+            theme::heading(ui, tr("Recent lag"), theme::SECTION);
         });
         if self.spikes.is_empty() {
-            theme::muted(ui, "Not yet. Keep netlane running while you play.");
+            theme::muted(
+                ui,
+                tr("No lag so far. Keep Netlane running while you play."),
+            );
             return;
         }
         let row_height = 40.0;
@@ -329,8 +342,8 @@ impl Live {
 
 fn in_words(ping: f64) -> &'static str {
     match Quality::of(ping) {
-        Quality::Good => "All good",
-        Quality::Slow => "A bit slow",
-        Quality::Bad => "Very slow",
+        Quality::Good => tr("All good"),
+        Quality::Slow => tr("A bit slow"),
+        Quality::Bad => tr("Very slow"),
     }
 }

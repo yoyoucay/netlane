@@ -145,7 +145,7 @@ fn c4_test_gives_a_verdict() {
     let user = User::new("c4");
     let report = user.succeeds(&["diagnose", "--target", "127.0.0.1", "--seconds", "5"]);
     assert!(report.contains("127.0.0.1"), "{report}");
-    assert!(report.contains("Your connection is fine"), "{report}");
+    assert!(report.contains("Your connection looks good"), "{report}");
 }
 
 #[test]
@@ -242,7 +242,7 @@ fn c8_history_is_told_in_words() {
         "{history}"
     );
     assert!(lines[0].contains("lagged 3 times, mostly because of your internet"));
-    assert!(lines[1].contains("Old Game") && lines[1].contains("never lagged"));
+    assert!(lines[1].contains("Old Game") && lines[1].contains("didn't lag"));
 }
 
 /// Without `--apply` this only prints. The plan is the same one that the window shows.

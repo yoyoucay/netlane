@@ -1,7 +1,10 @@
 //! Who made netlane, and under which terms.
 
 use eframe::egui::{self, RichText, ScrollArea};
-use netlane::about;
+use netlane::{
+    about,
+    i18n::{Language, tr},
+};
 
 use crate::{theme, widgets};
 
@@ -19,10 +22,10 @@ pub struct About {
 impl About {
     /// Part of the line at the bottom of every page.
     pub fn show_button(&mut self, ui: &mut egui::Ui) {
-        let text = RichText::new("About").small();
+        let text = RichText::new(tr("About")).small();
         if ui
             .add(egui::Button::new(text).frame_when_inactive(false))
-            .on_hover_text("Who made netlane, and the terms of use")
+            .on_hover_text(tr("The people behind Netlane, and the terms of use"))
             .clicked()
         {
             self.open = Some(Part::People);
@@ -36,20 +39,20 @@ impl About {
         let modal = egui::Modal::new(egui::Id::new("about"));
         let modal = modal.frame(frame).show(ctx, |ui| {
             ui.set_width(560.0_f32.min(ctx.content_rect().width() - 80.0));
-            let title = concat!("netlane ", env!("CARGO_PKG_VERSION"));
+            let title = concat!("Netlane ", env!("CARGO_PKG_VERSION"));
             theme::heading(ui, title, theme::HEADLINE);
             theme::muted(
                 ui,
-                "Less lag, a lower ping, and more of your PC for your game.",
+                tr("Find out where lag comes from, lower your ping, and free up your PC for your game."),
             );
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 let parts = [
-                    (Part::People, "People", "Who made netlane"),
+                    (Part::People, tr("People"), tr("The people behind Netlane")),
                     (
                         Part::Terms,
-                        "Terms of use",
-                        "What you may do, and what nobody guarantees",
+                        tr("Terms of use"),
+                        tr("What you may do with Netlane, and what isn't guaranteed"),
                     ),
                 ];
                 if let Some(picked) = widgets::tabs(ui, part, &parts) {
@@ -69,10 +72,10 @@ impl About {
             });
             ui.add_space(8.0);
             ui.horizontal(|ui| {
-                if ui.button("netlane on GitHub").clicked() {
+                if ui.button(tr("Open GitHub page")).clicked() {
                     ctx.open_url(egui::OpenUrl::new_tab(about::HOME));
                 }
-                close |= ui.button("Close").clicked();
+                close |= ui.button(tr("Close window")).clicked();
             });
         });
         if close || modal.should_close() {
@@ -82,13 +85,15 @@ impl About {
 }
 
 fn show_people(ui: &mut egui::Ui) {
-    theme::muted(ui, "First created by");
+    theme::muted(ui, tr("First created by"));
     theme::heading(ui, about::CREATOR, theme::SECTION);
     ui.add_space(10.0);
-    theme::muted(ui, "With the help of");
+    theme::muted(ui, tr("Contributors"));
     let people = about::contributors();
     if people.is_empty() {
-        ui.label("Nobody else yet. You can be the first.");
+        ui.label(tr(
+            "No other contributors yet. Open the GitHub page to become the first.",
+        ));
     }
     for name in people {
         ui.label(RichText::new(name).font(theme::strong(theme::BODY)));
@@ -96,11 +101,14 @@ fn show_people(ui: &mut egui::Ui) {
     ui.add_space(10.0);
     theme::muted(
         ui,
-        "Everybody can help, also without writing code. The page on GitHub shows how.",
+        tr("Anyone can help, with or without writing code. The GitHub page explains how."),
     );
 }
 
 fn show_terms(ui: &mut egui::Ui) {
+    if Language::current() != Language::English {
+        theme::muted(ui, tr("These terms are available in English only."));
+    }
     // The file has line breaks of its own, which a proportional font would make ragged.
     for part in about::TERMS.split("\n\n") {
         let text: Vec<&str> = part.lines().map(str::trim).collect();

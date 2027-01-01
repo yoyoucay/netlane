@@ -134,7 +134,10 @@ const LAST_ERROR: &str = "last-error.txt";
 /// Best effort: only the elevated child can write here, and only the window reads it.
 pub fn save_last_error(error: &Error) {
     if is_elevated() && state_dir().is_dir() {
-        let _ = fs::write(state_dir().join(LAST_ERROR), error.to_string());
+        let _ = fs::write(
+            state_dir().join(LAST_ERROR),
+            format!("{}\n{error}", error.for_player()),
+        );
     }
 }
 
@@ -144,10 +147,16 @@ pub fn run_elevated(args: &[String]) -> Result<()> {
     let program = std::env::current_exe().map_err(|e| Error::Os("own path lookup", e))?;
     match spawn_elevated(&program, args)? {
         0 => Ok(()),
-        code => Err(Error::Elevated(
-            fs::read_to_string(state_dir().join(LAST_ERROR))
-                .unwrap_or_else(|_| format!("the elevated step failed with code {code}")),
-        )),
+        code => Err(match fs::read_to_string(state_dir().join(LAST_ERROR)) {
+            Ok(text) => {
+                let (player, detail) = text.split_once('\n').unwrap_or(("", &text));
+                Error::Elevated {
+                    player: player.into(),
+                    detail: detail.into(),
+                }
+            }
+            Err(_) => Error::elevated(format!("the elevated step failed with code {code}")),
+        }),
     }
 }
 

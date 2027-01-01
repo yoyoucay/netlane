@@ -2,6 +2,7 @@ use eframe::egui::{self, RichText};
 use netlane::{
     apps::Usage,
     gpu::{Detail, Monitor, PowerLimit, Reading, Snapshot},
+    i18n::tr,
     report,
     tune::{self, Area, Change},
 };
@@ -58,9 +59,9 @@ impl Gpu {
                     .as_ref()
                     .is_ok_and(|changes| !changes.is_empty());
                 let done = if limited {
-                    "Done. Your graphics card uses less power now."
+                    tr("Power limit set. Your graphics card uses less power now.")
                 } else {
-                    "Done. Your graphics card has its normal power again."
+                    tr("Normal power restored")
                 };
                 widgets::toast(ctx, done);
             }
@@ -83,7 +84,7 @@ impl Gpu {
         };
         // The first reading has no usage yet, because there is nothing to compare with.
         let Some(Snapshot { card, usage }) = latest.filter(|s| !matches!(s.usage, Ok(None))) else {
-            theme::heading(ui, "Looking at this PC", theme::HEADLINE);
+            theme::heading(ui, tr("Checking this PC..."), theme::HEADLINE);
             ui.spinner();
             return;
         };
@@ -119,22 +120,28 @@ impl Gpu {
             Ok(None) => {}
             Err(error) => {
                 report::remember(error);
-                theme::heading(ui, "The programs cannot be listed", theme::HEADLINE);
+                theme::heading(
+                    ui,
+                    tr("We couldn't load the list of programs. Restart Netlane and try again."),
+                    theme::HEADLINE,
+                );
                 theme::muted(ui, error);
             }
         }
     }
 
     fn show_limit(&mut self, ui: &mut egui::Ui, limit: Option<PowerLimit>) {
-        theme::heading(ui, "Make it cooler", theme::HEADLINE);
+        theme::heading(ui, tr("Cool your graphics card"), theme::HEADLINE);
         theme::muted(
             ui,
-            "Best way: set an FPS limit in the graphics settings of the game, the same as your monitor's Hz.",
+            tr(
+                "First, set an FPS limit in the graphics settings of your game. Use the same number as your monitor's refresh rate (Hz).",
+            ),
         );
         ui.add_space(8.0);
         match &self.applied {
             Err(error) => {
-                ui.label("Cannot read what was changed.");
+                ui.label(tr("We couldn't read the list of changes."));
                 theme::muted(ui, error);
             }
             Ok(changes) if !changes.is_empty() => self.show_applied(ui, limit),
@@ -143,23 +150,25 @@ impl Gpu {
                 _ => {
                     theme::muted(
                         ui,
-                        "netlane can also lower the power of many AMD Radeon cards, but not of this card.",
+                        tr(
+                            "Netlane can also lower the power of many AMD Radeon cards, but not of this one.",
+                        ),
                     );
                 }
             },
         }
         if let Some(problem) = &self.problem {
             ui.add_space(6.0);
-            ui.label("That did not work.");
+            ui.label(tr("We couldn't change the power limit."));
             theme::muted(ui, problem);
         }
     }
 
     fn show_slider(&mut self, ui: &mut egui::Ui, limit: PowerLimit) {
-        ui.label("You can also let the card use less power. It gets cooler and quieter, and a little slower.");
+        ui.label(tr("You can also lower the power of your card. It gets cooler and quieter, and a little slower."));
         let wanted = self.wanted.get_or_insert(limit.lowest);
         ui.horizontal(|ui| {
-            ui.label("Power");
+            ui.label(tr("Power"));
             ui.add(
                 egui::Slider::new(wanted, limit.lowest..=0)
                     .step_by(f64::from(limit.step))
@@ -168,17 +177,18 @@ impl Gpu {
         });
         theme::muted(
             ui,
-            format!(
-                "0% is normal. Your card allows {}% at most. Now it is at {}%.",
-                limit.lowest, limit.percent
+            tr!(
+                "0% is normal. Your card allows down to {lowest}%. It's at {now}% now.",
+                lowest = limit.lowest,
+                now = limit.percent
             ),
         );
         ui.add_space(6.0);
         let wanted = *wanted;
         let label = if self.job.running() {
-            "Applying"
+            tr("Applying changes...")
         } else {
-            "Use less power"
+            tr("Lower power")
         };
         let ready = !self.job.running() && wanted != limit.percent;
         if ui.add_enabled(ready, theme::primary(label)).clicked() {
@@ -190,7 +200,9 @@ impl Gpu {
         }
         theme::muted(
             ui,
-            "Windows asks for permission. One click undoes it. This is safe: fans and voltage are not touched.",
+            tr(
+                "Windows will ask for permission. You can undo this at any time. Fans and voltage aren't changed.",
+            ),
         );
     }
 
@@ -203,14 +215,16 @@ impl Gpu {
         if !self.job.running() && !tune::gpu_limit_holds(changes, limit) {
             theme::muted(
                 ui,
-                "This is not active any more, for example after a restart. Click undo, then set it again.",
+                tr(
+                    "This limit isn't active anymore, for example after a restart. Restore normal power, then set the limit again.",
+                ),
             );
         }
         ui.add_space(6.0);
         let label = if self.job.running() {
-            "Undoing"
+            tr("Undoing changes...")
         } else {
-            "Back to normal power"
+            tr("Restore normal power")
         };
         if ui
             .add_enabled(!self.job.running(), theme::primary(label))
@@ -238,16 +252,22 @@ fn show_card(
 ) -> Option<Option<PowerLimit>> {
     match card {
         Err(error) => {
-            theme::heading(ui, "Cannot read the graphics card", theme::HEADLINE);
-            ui.label("Install the driver of your card again, then restart netlane.");
+            theme::heading(
+                ui,
+                tr("We couldn't read your graphics card"),
+                theme::HEADLINE,
+            );
+            ui.label(tr(
+                "Install the driver of your card again, then restart Netlane.",
+            ));
             theme::muted(ui, error);
             None
         }
         Ok(None) => {
-            theme::heading(ui, "No graphics card found", theme::HEADLINE);
+            theme::heading(ui, tr("No graphics card found"), theme::HEADLINE);
             theme::muted(
                 ui,
-                "Install the newest driver from the maker of your card: NVIDIA, AMD or Intel.",
+                tr("Install the newest driver from the maker of your card: NVIDIA, AMD or Intel."),
             );
             None
         }
@@ -271,7 +291,7 @@ fn show_sensors(ui: &mut egui::Ui, reading: &Reading) {
         None => {
             theme::heading(
                 ui,
-                "Your card does not tell its temperature",
+                tr("Your card doesn't report its temperature"),
                 theme::HEADLINE,
             );
         }
@@ -282,18 +302,18 @@ fn show_sensors(ui: &mut egui::Ui, reading: &Reading) {
     let power = reading.watts.map(|w| format!("{w:.0} W")).or_else(|| {
         reading
             .power_percent
-            .map(|p| format!("{p:.0}% of the maximum"))
+            .map(|p| tr!("{p}% of the maximum", p = format!("{p:.0}")))
     });
     // What a card does not tell is left out.
     let rows = [
-        ("Hottest point", degrees(reading.hotspot)),
+        (tr("Hottest point"), degrees(reading.hotspot)),
         // The only temperature is already in the headline.
         (
-            "Average",
+            tr("Average"),
             degrees(reading.temperature.filter(|_| reading.hotspot.is_some())),
         ),
-        ("Power", power),
-        ("Fan", reading.fan_rpm.map(|rpm| format!("{rpm} rpm"))),
+        (tr("Power"), power),
+        (tr("Fan"), reading.fan_rpm.map(|rpm| format!("{rpm} rpm"))),
     ];
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 44.0;

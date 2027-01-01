@@ -13,6 +13,7 @@ use std::{
 use crate::{
     apps::{Meter, Usage},
     error::{Error, Result},
+    i18n::tr,
     sys,
 };
 
@@ -163,9 +164,9 @@ impl Heat {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Cool => "Cool",
-            Self::Warm => "Warm",
-            Self::Hot => "Hot",
+            Self::Cool => tr("Cool"),
+            Self::Warm => tr("Warm"),
+            Self::Hot => tr("Hot"),
         }
     }
 }

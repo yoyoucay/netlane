@@ -282,6 +282,14 @@ pub fn init() {
     unsafe { libc::signal(libc::SIGPIPE, libc::SIG_DFL) };
 }
 
+pub fn speaks_indonesian() -> bool {
+    // The order in which programs on Linux look for the language.
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .find_map(|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
+        .is_some_and(|language| language.starts_with("id"))
+}
+
 pub fn os_name() -> String {
     let release = fs::read_to_string("/etc/os-release").unwrap_or_default();
     release

@@ -13,6 +13,7 @@ use netlane::{
     analysis::{Segment, ms, times},
     diagnose::{self, DEFAULT_LOAD_URL, LoadOptions, Options, Report, Step},
     error::{Error, Result},
+    i18n::tr,
     profile::Profile,
     target::Target,
     verdict::Kind,
@@ -57,8 +58,8 @@ pub struct Test {
 
 fn lag(count: usize) -> String {
     match count {
-        0 => "no lag".into(),
-        count => format!("lagged {}", times(count)),
+        0 => tr("no lag").into(),
+        count => tr!("lagged {times}", times = times(count)),
     }
 }
 
@@ -93,12 +94,12 @@ impl Outcome {
             (Some(vpn), None) => self.compare_vpn(vpn, before, self),
             // Two servers cannot be compared, so another target gives nothing.
             _ => (self.target == before.target).then(|| {
-                format!(
-                    "Your ping was {}, now it is {}. It lagged {} before, and {} now.",
-                    ms(before.ping),
-                    ms(self.ping),
-                    times(before.spikes),
-                    times(self.spikes)
+                tr!(
+                    "Ping: {before} before, {now} now. Lag: {lag_before} before, {lag_now} now.",
+                    before = ms(before.ping),
+                    now = ms(self.ping),
+                    lag_before = times(before.spikes),
+                    lag_now = times(self.spikes)
                 )
             }),
         }
@@ -119,16 +120,18 @@ impl Outcome {
             None
         };
         let advice = match better {
-            Some(true) => "It is better to leave it on.",
-            Some(false) => "It is better to turn it off while you play.",
-            None => "It makes no real difference.",
+            Some(true) => tr("Your connection is better with the VPN on."),
+            Some(false) => tr("Your connection is better with the VPN off."),
+            None => tr("The VPN makes no clear difference."),
         };
-        Some(format!(
-            "With {vpn}: ping {}, {}. Without: ping {}, {}. {advice}",
-            ms(with.ping),
-            lag(with.spikes),
-            ms(without.ping),
-            lag(without.spikes)
+        Some(tr!(
+            "With {vpn}: ping {ping_on}, {lag_on}. Without: ping {ping_off}, {lag_off}. {advice}",
+            vpn = vpn,
+            ping_on = ms(with.ping),
+            lag_on = lag(with.spikes),
+            ping_off = ms(without.ping),
+            lag_off = lag(without.spikes),
+            advice = advice
         ))
     }
 }
@@ -231,25 +234,27 @@ impl Test {
         let mut action = Action::None;
         column(ui, |ui| match &self.state {
             State::Idle => {
-                theme::heading(ui, "Find out why it lags", theme::HEADLINE);
+                theme::heading(ui, tr("Find out why your game lags"), theme::HEADLINE);
                 theme::muted(
                     ui,
-                    "Start this while you are in a match or in the game world, not in a menu.",
+                    tr("Start the test during a match or in the game world, not in a menu."),
                 );
                 ui.add_space(8.0);
-                action = start_controls(ui, &mut self.with_load, "Run test");
+                action = start_controls(ui, &mut self.with_load, tr("Start test"));
             }
             State::Running(running) => show_running(ui, running),
             State::Failed(error) => {
-                theme::heading(ui, "The test did not finish", theme::HEADLINE);
+                theme::heading(ui, tr("We couldn't finish the test"), theme::HEADLINE);
                 ui.label(error);
                 ui.add_space(8.0);
-                action = start_controls(ui, &mut self.with_load, "Run test again");
+                action = start_controls(ui, &mut self.with_load, tr("Start test again"));
             }
             State::Done(report) => {
                 action = show_report(ui, report, has_net_mode, self.compared.as_deref());
                 ui.add_space(12.0);
-                if let Action::Start = start_controls(ui, &mut self.with_load, "Run test again") {
+                if let Action::Start =
+                    start_controls(ui, &mut self.with_load, tr("Start test again"))
+                {
                     action = Action::Start;
                 }
             }
@@ -259,17 +264,15 @@ impl Test {
 }
 
 fn start_controls(ui: &mut egui::Ui, with_load: &mut bool, label: &str) -> Action {
-    widgets::switch(
-        ui,
-        with_load,
-        "Also test with downloads and uploads running",
-    );
+    widgets::switch(ui, with_load, tr("Include downloads and uploads"));
     theme::muted(
         ui,
         if *with_load {
-            "Takes about 55 seconds and uses a lot of data: about 280 MB with 100 Mbit/s internet, more with faster internet."
+            tr(
+                "Takes about 55 seconds and uses a lot of data: about 280 MB at 100 Mbit/s, and more on faster connections.",
+            )
         } else {
-            "Takes about 35 seconds and uses almost no data."
+            tr("Takes about 35 seconds and uses very little data.")
         },
     );
     ui.add_space(6.0);
@@ -289,7 +292,7 @@ fn show_running(ui: &mut egui::Ui, running: &Running) {
         let text = if left > 0 {
             format!("{left} s")
         } else {
-            "soon".into()
+            tr("soon").into()
         };
         widgets::ring(ui, part.min(0.98), &text);
         ui.add_space(12.0);
@@ -298,13 +301,17 @@ fn show_running(ui: &mut egui::Ui, running: &Running) {
             theme::heading(ui, &running.step.to_string(), theme::HEADLINE);
             theme::muted(
                 ui,
-                "Keep playing as usual. netlane tells you when it is done.",
+                tr("Keep playing as usual. You'll be notified when the test is done."),
             );
         });
     });
     ui.add_space(6.0);
     let cancelled = running.cancel.load(Ordering::Relaxed);
-    let label = if cancelled { "Cancelling" } else { "Cancel" };
+    let label = if cancelled {
+        tr("Cancelling...")
+    } else {
+        tr("Cancel test")
+    };
     if ui
         .add_enabled(!cancelled, egui::Button::new(label))
         .clicked()
@@ -321,7 +328,7 @@ fn show_report(
 ) -> Action {
     let mut action = Action::None;
     if report.findings.is_empty() {
-        theme::heading(ui, "No result this time", theme::HEADLINE);
+        theme::heading(ui, tr("No result"), theme::HEADLINE);
     }
     for (index, finding) in report.findings.iter().enumerate() {
         let size = if index == 0 {
@@ -333,8 +340,8 @@ fn show_report(
         theme::muted(ui, &finding.evidence);
         ui.add(egui::Label::new(finding.kind.action()).wrap());
         let link = match finding.kind {
-            Kind::UploadBloat => Some("Open Optimize"),
-            Kind::Clean if has_net_mode => Some("Try another network mode"),
+            Kind::UploadBloat => Some(tr("Open Optimize")),
+            Kind::Clean if has_net_mode => Some(tr("Change network mode")),
             _ => None,
         };
         if link.is_some_and(|text| ui.button(text).clicked()) {
@@ -344,7 +351,7 @@ fn show_report(
     }
 
     if let Some(compared) = compared {
-        theme::heading(ui, "Compared with your last test", theme::SECTION);
+        theme::heading(ui, tr("Compared with your last test"), theme::SECTION);
         ui.add(egui::Label::new(compared).wrap());
         ui.add_space(14.0);
     }
@@ -355,15 +362,15 @@ fn show_report(
 
     ui.horizontal(|ui| {
         if ui
-            .button("Copy report")
-            .on_hover_text("For your internet provider, or for someone who helps you")
+            .button(tr("Copy report"))
+            .on_hover_text(tr("For your internet provider or a person who helps you"))
             .clicked()
         {
             ui.ctx().copy_text(report.to_string());
-            widgets::toast(ui.ctx(), "Copied. Paste it into a message.");
+            widgets::toast(ui.ctx(), tr("Report copied. Paste it into a message."));
         }
     });
-    egui::CollapsingHeader::new("Details for experts").show(ui, |ui| show_details(ui, report));
+    egui::CollapsingHeader::new(tr("Technical details")).show(ui, |ui| show_details(ui, report));
     action
 }
 
@@ -375,21 +382,21 @@ fn show_details(ui: &mut egui::Ui, report: &Report) {
         .spacing([28.0, 6.0])
         .show(ui, |ui| {
             for title in [
-                "Up to",
-                "Typical",
-                "Slowest 5%",
-                "Jitter",
-                "Lost",
-                "Spikes caused",
+                tr("Up to"),
+                tr("Typical"),
+                tr("Slowest 5%"),
+                tr("Jitter"),
+                tr("Lost"),
+                tr("Spikes caused"),
             ] {
                 ui.label(egui::RichText::new(title).color(theme::MUTED));
             }
             ui.end_row();
             for segment in Segment::ALL {
                 ui.label(match segment {
-                    Segment::Lan => "Router",
-                    Segment::Isp => "ISP",
-                    Segment::Remote => "Server",
+                    Segment::Lan => tr("Router"),
+                    Segment::Isp => tr("ISP"),
+                    Segment::Remote => tr("Server"),
                 });
                 match report.idle.summary(segment) {
                     Some(s) => {
@@ -397,30 +404,34 @@ fn show_details(ui: &mut egui::Ui, report: &Report) {
                         ui.label(ms(s.p95));
                         ui.label(ms(s.jitter));
                         ui.label(if report.idle.throttles_ping(segment) {
-                            "ignores some pings".into()
+                            tr("ignores some pings").into()
                         } else {
                             format!("{:.1}%", s.loss_pct)
                         });
                         ui.label(report.idle.spikes(segment).to_string());
                     }
                     None => {
-                        ui.label("does not answer");
+                        ui.label(tr("doesn't answer"));
                     }
                 }
                 ui.end_row();
             }
         });
-    for (name, result) in [("download", &report.download), ("upload", &report.upload)] {
+    for (name, result) in [
+        (tr("a download"), &report.download),
+        (tr("an upload"), &report.upload),
+    ] {
         if let Some(result) = result {
-            ui.label(format!(
-                "During {name} at {:.0} Mbit/s: {} to the server, {:.1}% lost",
-                result.moved.mbit_per_s,
-                ms(result.latency.median),
-                result.latency.loss_pct
+            ui.label(tr!(
+                "During {name} at {speed} Mbit/s: {ping} to the server, {lost}% lost",
+                name = name,
+                speed = format!("{:.0}", result.moved.mbit_per_s),
+                ping = ms(result.latency.median),
+                lost = format!("{:.1}", result.latency.loss_pct)
             ));
         }
     }
-    egui::CollapsingHeader::new("Route").show(ui, |ui| {
+    egui::CollapsingHeader::new(tr("Route")).show(ui, |ui| {
         egui::Grid::new("hops")
             .num_columns(3)
             .spacing([28.0, 6.0])
@@ -435,7 +446,7 @@ fn show_details(ui: &mut egui::Ui, report: &Report) {
         if !report.path.reached {
             theme::muted(
                 ui,
-                "The server ignores ping. The last hop that answers was measured.",
+                tr("The server doesn't answer pings, so the last hop that answers was measured."),
             );
         }
     });
@@ -458,7 +469,7 @@ mod tests {
         let before = outcome("a", 48.0, 6);
         assert_eq!(
             outcome("a", 31.0, 1).compare(&before).as_deref(),
-            Some("Your ping was 48 ms, now it is 31 ms. It lagged 6 times before, and once now.")
+            Some("Ping: 48 ms before, 31 ms now. Lag: 6 times before, 1 time now.")
         );
         assert_eq!(outcome("b", 31.0, 1).compare(&before), None);
     }
@@ -479,7 +490,7 @@ mod tests {
         assert_eq!(
             with(14.0, 0).compare(&without(3.0, 0)).as_deref(),
             Some(
-                "With Cloudflare WARP: ping 14 ms, no lag. Without: ping 3 ms, no lag. It is better to turn it off while you play."
+                "With Cloudflare WARP: ping 14 ms, no lag. Without: ping 3 ms, no lag. Your connection is better with the VPN off."
             )
         );
         let ends = |a: Outcome, b: Outcome, end: &str| {
@@ -488,8 +499,8 @@ mod tests {
                 "{end}"
             );
         };
-        ends(without(30.0, 9), with(38.0, 1), "leave it on.");
-        ends(without(30.0, 1), with(32.0, 0), "no real difference.");
+        ends(without(30.0, 9), with(38.0, 1), "with the VPN on.");
+        ends(without(30.0, 1), with(32.0, 0), "no clear difference.");
         assert_eq!(outcome("b", None, 3.0, 0).compare(&with(9.0, 0)), None);
     }
 }

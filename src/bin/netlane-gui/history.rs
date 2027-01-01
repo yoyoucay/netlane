@@ -3,8 +3,8 @@ use eframe::egui::{self, Align2, CornerRadius, Rect, RichText, Sense, Stroke, po
 use netlane::{
     analysis::times,
     daytime::Day,
-    error::Result,
     gpu::Heat,
+    i18n::tr,
     session::{self, Session},
     verdict::Quality,
 };
@@ -16,7 +16,13 @@ pub struct History {
     /// `None` until the page is opened, and after something was added.
     sessions: Option<std::result::Result<Vec<Session>, String>>,
     problem: Option<String>,
-    deleting: bool,
+    /// What the player is asked about.
+    deleting: Option<Deleting>,
+}
+
+enum Deleting {
+    One(Session),
+    All,
 }
 
 impl History {
@@ -32,19 +38,21 @@ impl History {
             .clone();
         sides(ui, |ui, side| match (&sessions, side) {
             (Err(error), Side::Left) => {
-                theme::heading(ui, "Your history cannot be read", theme::HEADLINE);
+                theme::heading(ui, tr("We couldn't read your history"), theme::HEADLINE);
                 theme::muted(ui, error.as_str());
             }
             (Ok(sessions), Side::Left) => {
                 if let Some(problem) = &self.problem {
-                    ui.label("The last game could not be saved.");
+                    ui.label(tr("We couldn't save your last game to the history."));
                     theme::muted(ui, problem);
                 }
                 let Some(last) = sessions.first() else {
-                    theme::heading(ui, "Nothing here yet", theme::HEADLINE);
+                    theme::heading(ui, tr("No games in your history yet"), theme::HEADLINE);
                     theme::muted(
                         ui,
-                        "Play with netlane running. After you close the game, you find here how it went.",
+                        tr(
+                            "Play a game while Netlane is running. After you close it, the result appears here.",
+                        ),
                     );
                     return;
                 };
@@ -60,33 +68,31 @@ impl History {
             }
             (_, Side::Right) => {}
         });
+        self.ask(ui.ctx());
     }
 
     fn show_all(&mut self, ui: &mut egui::Ui, sessions: &[Session]) {
         const SHOWN: usize = 50;
         let mut removed = None;
-        theme::heading(ui, "Your games", theme::SECTION);
+        theme::heading(ui, tr("Played games"), theme::SECTION);
         egui::Grid::new("sessions")
             .num_columns(5)
             .spacing([24.0, 8.0])
             .show(ui, |ui| {
                 for title in [
-                    "When",
-                    "Game",
-                    "How long",
-                    "Ping",
-                    "Lag",
-                    "Graphics card",
+                    tr("Date"),
+                    tr("Game"),
+                    tr("Length"),
+                    tr("Ping"),
+                    tr("Lag"),
+                    tr("Graphics card"),
                     "",
                 ] {
                     ui.label(RichText::new(title).color(theme::MUTED));
                 }
                 ui.end_row();
                 for session in sessions.iter().take(SHOWN) {
-                    let when = session
-                        .start()
-                        .map_or_else(String::new, |s| s.format("%d %b, %H:%M").to_string());
-                    ui.label(when);
+                    ui.label(date(session));
                     ui.label(&session.game);
                     ui.label(session.length());
                     match session.ping {
@@ -96,14 +102,14 @@ impl History {
                                     .color(theme::quality(Quality::of(ping))),
                             )
                             .on_hover_text(if session.to_server {
-                                "To the game server"
+                                tr("To the game server")
                             } else {
-                                "To the internet. The game did not show its server"
+                                tr("To the internet, because the game didn't show its server")
                             }),
-                        None => ui.label("no answer"),
+                        None => ui.label(tr("no answer")),
                     };
                     ui.label(match session.lagged() {
-                        0 => "none".into(),
+                        0 => tr("none").into(),
                         count => netlane::analysis::times(count),
                     })
                     .on_hover_text(session.lag_in_words());
@@ -114,78 +120,115 @@ impl History {
                         }
                         None => ui.label(""),
                     };
-                    let remove = egui::Button::new(RichText::new("Remove").small());
-                    if ui
-                        .add(remove.frame_when_inactive(false))
-                        .on_hover_text("Takes only this game out of your history")
-                        .clicked()
-                    {
+                    let remove = egui::Button::new(RichText::new(tr("Delete game")).small());
+                    if ui.add(remove.frame_when_inactive(false)).clicked() {
                         removed = Some(session.clone());
                     }
                     ui.end_row();
                 }
             });
         if let Some(session) = removed {
-            match session::delete(&session) {
-                Ok(()) => widgets::toast(ui.ctx(), format!("{} is removed", session.game)),
-                Err(error) => {
-                    widgets::toast(
-                        ui.ctx(),
-                        format!("It could not be removed: {}", remembered(error)),
-                    );
-                }
-            }
-            self.sessions = None;
+            self.deleting = Some(Deleting::One(session));
         }
     }
 
     fn show_delete(&mut self, ui: &mut egui::Ui) {
-        ui.horizontal(|ui| {
-            if !self.deleting {
-                self.deleting = ui.button("Delete history").clicked();
-                return;
-            }
-            if ui.button("Delete everything here").clicked() {
-                self.finish_delete(ui.ctx(), session::delete_all());
-            }
-            if ui.button("Keep").clicked() {
-                self.deleting = false;
-            }
-        });
+        if ui.button(tr("Delete history")).clicked() {
+            self.deleting = Some(Deleting::All);
+        }
         theme::muted(
             ui,
-            "Only this PC knows your history. Nothing is sent anywhere.",
+            tr("Your history is stored only on this PC. Nothing is sent."),
         );
     }
 
-    fn finish_delete(&mut self, ctx: &egui::Context, result: Result<()>) {
-        self.deleting = false;
-        if result.is_ok() {
-            widgets::toast(ctx, "Your history is deleted");
+    fn ask(&mut self, ctx: &egui::Context) {
+        let Some(deleting) = &self.deleting else {
+            return;
+        };
+        let (title, text, button) = match deleting {
+            Deleting::One(session) => (
+                tr("Delete this game from your history?"),
+                tr!(
+                    "{game}, {date}. This can't be undone.",
+                    game = session.game,
+                    date = date(session)
+                ),
+                tr("Delete game"),
+            ),
+            Deleting::All => (
+                tr("Delete your whole history?"),
+                tr("All played games and their results are deleted. This can't be undone.").into(),
+                tr("Delete history"),
+            ),
+        };
+        let mut confirmed = false;
+        let mut close = false;
+        let frame = egui::Frame::popup(&ctx.global_style()).inner_margin(20);
+        let modal = egui::Modal::new(egui::Id::new("delete"));
+        let modal = modal.frame(frame).show(ctx, |ui| {
+            ui.set_width(420.0);
+            theme::heading(ui, title, theme::SECTION);
+            ui.label(text);
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                confirmed = ui.button(button).clicked();
+                close = ui.button(tr("Cancel")).clicked();
+            });
+        });
+        if confirmed {
+            let (result, done) = match deleting {
+                Deleting::One(session) => (
+                    session::delete(session),
+                    tr("Game deleted from your history"),
+                ),
+                Deleting::All => (session::delete_all(), tr("History deleted")),
+            };
+            let message = match result {
+                Ok(()) => done.to_owned(),
+                Err(error) => tr!(
+                    "We couldn't delete this. {reason}",
+                    reason = remembered(error)
+                ),
+            };
+            widgets::toast(ctx, message);
+            self.sessions = None;
         }
-        self.sessions = result.err().map(|error| Err(error.to_string()));
+        if confirmed || close || modal.should_close() {
+            self.deleting = None;
+        }
     }
 }
 
+fn date(session: &Session) -> String {
+    session.start().map_or_else(String::new, |start| {
+        start.format(tr("%d %b, %H:%M")).to_string()
+    })
+}
+
 fn show_last(ui: &mut egui::Ui, last: &Session) {
-    let title = format!("Last time: {} for {}", last.game, last.length());
+    let title = tr!(
+        "Last game: {game}, {length}",
+        game = last.game,
+        length = last.length()
+    );
     theme::heading(ui, &title, theme::HEADLINE);
     ui.label(last.lag_in_words());
     let advice = match last.main_cause() {
         None => return,
         Some(netlane::analysis::Segment::Lan) => {
-            "Use a network cable if you can, or move closer to the router."
+            tr("Use a network cable if you can, or move closer to your router.")
         }
         Some(netlane::analysis::Segment::Isp) => {
-            "Pause downloads and videos while you play, also on other devices."
+            tr("Pause downloads and videos while you play, including on other devices.")
         }
-        Some(netlane::analysis::Segment::Remote) => "Try another server in the game.",
+        Some(netlane::analysis::Segment::Remote) => tr("Choose another server in the game."),
     };
     theme::muted(ui, advice);
 }
 
 fn show_daytime(ui: &mut egui::Ui, day: &Day) {
-    theme::heading(ui, "When does it lag?", theme::SECTION);
+    theme::heading(ui, tr("Lag by time of day"), theme::SECTION);
     let (answer, fine) = day.in_words();
     if !day.is_known() {
         theme::muted(ui, answer);
@@ -196,7 +239,9 @@ fn show_daytime(ui: &mut egui::Ui, day: &Day) {
     draw_hours(ui, day);
     theme::muted(
         ui,
-        "How often it lagged in one hour of play, in the last 30 days. Hours without a line are those in which you hardly played.",
+        tr(
+            "Lag per hour of play in the last 30 days. Hours without a bar have too little play time.",
+        ),
     );
 }
 
@@ -236,18 +281,24 @@ fn draw_hours(ui: &mut egui::Ui, day: &Day) {
         }
         let id = ui.id().with(("hour", hour));
         let response = ui.interact(column, id, Sense::hover());
-        let time = format!("{hour:02}:00 to {:02}:00", (hour + 1) % 24);
+        let time = tr!(
+            "{from}:00 to {to}:00",
+            from = format!("{hour:02}"),
+            to = format!("{:02}", (hour + 1) % 24)
+        );
         let text = if played.is_known() {
-            let cause = played
-                .cause()
-                .map_or_else(String::new, |cause| format!(", mostly because of {cause}"));
-            format!(
-                "{time}\nLagged {} in {} of play{cause}",
-                times(played.lagged()),
-                session::length(i64::from(played.seconds))
+            let cause = played.cause().map_or_else(String::new, |cause| {
+                tr!(", mostly because of {cause}", cause = cause)
+            });
+            tr!(
+                "{time}\nLag: {lagged} in {length} of play{cause}",
+                time = time,
+                lagged = times(played.lagged()),
+                length = session::length(i64::from(played.seconds)),
+                cause = cause
             )
         } else {
-            format!("{time}\nYou hardly played at this time")
+            tr!("{time}\nNot enough play time yet", time = time)
         };
         if response.hovered() {
             let lit = column.with_max_y(plot.bottom());

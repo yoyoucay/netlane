@@ -7,6 +7,7 @@ use eframe::egui::{self, Align, Layout, RichText};
 use netlane::{
     analysis::ms,
     gpu::{Heat, Snapshot},
+    i18n::tr,
     session::{self, Session},
     verdict::Quality,
 };
@@ -81,9 +82,9 @@ impl Welcome {
                     widgets::card(ui, |ui| {
                         ui.spacing_mut().item_spacing.y = 12.0;
                         for (index, name) in [
-                            "Looking for your game",
-                            "Checking your connection",
-                            "Checking your graphics card",
+                            tr("Looking for your game..."),
+                            tr("Checking your connection..."),
+                            tr("Checking your graphics card..."),
                         ]
                         .into_iter()
                         .enumerate()
@@ -100,12 +101,12 @@ impl Welcome {
                     if self.is_done() {
                         let hot = self.results[2].as_ref().is_some_and(|(_, fine)| !fine);
                         next = decide(ui, facts, hot);
-                    } else if ui.button("Skip").clicked() {
+                    } else if ui.button(tr("Skip checks")).clicked() {
                         next = Some(Next::Live);
                     }
                     ui.add_space(18.0);
                     let mut hide = !*again;
-                    widgets::switch(ui, &mut hide, "Don't show this again on next startup");
+                    widgets::switch(ui, &mut hide, tr("Don't show this again on next startup"));
                     *again = !hide;
                 },
             );
@@ -119,12 +120,12 @@ impl Welcome {
 
     fn introduction(&self) -> String {
         match &self.last {
-            None => "netlane shows you why a game lags, and what you can do about it.".into(),
-            Some(last) => format!(
-                "Last time you played {} for {}. {}",
-                last.game,
-                last.length(),
-                last.lag_in_words()
+            None => tr("Netlane shows you why your game lags and what you can do about it.").into(),
+            Some(last) => tr!(
+                "Last time you played {game} for {length}. {lag}",
+                game = last.game,
+                length = last.length(),
+                lag = last.lag_in_words()
             ),
         }
     }
@@ -140,9 +141,9 @@ impl Welcome {
         let late = began.elapsed() > PATIENCE;
         self.results[index] = match index {
             0 => Some(if facts.game_is_open {
-                (format!("{} is open", facts.game), true)
+                (tr!("{game} is open", game = facts.game), true)
             } else {
-                ("No game is open yet".into(), true)
+                (tr("No game is open yet").into(), true)
             }),
             1 => connection(facts, late),
             _ => card(facts, late),
@@ -151,30 +152,34 @@ impl Welcome {
 }
 
 fn connection(facts: &Facts, late: bool) -> Option<(String, bool)> {
+    if facts.ping.is_some_and(f64::is_nan) {
+        // Every ping was lost.
+        return Some((tr("Your connection doesn't answer right now").into(), false));
+    }
     if let Some(ping) = facts.ping {
         let to = if facts.to_server {
-            "to the game server"
+            tr("to the game server")
         } else {
-            "to the internet"
+            tr("to the internet")
         };
         let quality = Quality::of(ping);
         let word = match quality {
-            _ if facts.lags => "It lags right now",
-            Quality::Good => "Your connection is good",
-            Quality::Slow => "Your connection is a bit slow",
-            Quality::Bad => "Your connection is very slow",
+            _ if facts.lags => tr("Your game is lagging right now"),
+            Quality::Good => tr("Your connection is good"),
+            Quality::Slow => tr("Your connection is a bit slow"),
+            Quality::Bad => tr("Your connection is very slow"),
         };
         let fine = quality == Quality::Good && !facts.lags;
         return Some((format!("{word}: {} {to}", ms(ping)), fine));
     }
     (facts.problem.is_some() || late)
-        .then(|| ("Your connection cannot be checked right now".into(), false))
+        .then(|| (tr("We can't check your connection right now").into(), false))
 }
 
 fn card(facts: &Facts, late: bool) -> Option<(String, bool)> {
     let unknown = || {
         (
-            "Your graphics card does not tell its temperature".into(),
+            tr("Your graphics card doesn't report its temperature").into(),
             true,
         )
     };
@@ -186,12 +191,16 @@ fn card(facts: &Facts, late: bool) -> Option<(String, bool)> {
     let known = reading.and_then(|r| r.hottest().zip(r.heat()));
     Some(known.map_or_else(unknown, |(degrees, heat)| {
         let word = match heat {
-            Heat::Cool => "is cool",
-            Heat::Warm => "is warm, which is normal in games",
-            Heat::Hot => "is hot",
+            Heat::Cool => tr("is cool"),
+            Heat::Warm => tr("is warm, which is normal in games"),
+            Heat::Hot => tr("is hot"),
         };
         (
-            format!("Your graphics card {word}: {degrees:.0} °C"),
+            tr!(
+                "Your graphics card {word}: {degrees} °C",
+                word = word,
+                degrees = format!("{degrees:.0}")
+            ),
             heat != Heat::Hot,
         )
     }))
@@ -200,16 +209,20 @@ fn card(facts: &Facts, late: bool) -> Option<(String, bool)> {
 fn decide(ui: &mut egui::Ui, facts: &Facts, hot: bool) -> Option<Next> {
     let (headline, main, target) = if facts.lags {
         (
-            "Let us find out why it lags.".to_owned(),
-            "Find the cause",
+            tr("Run a test to find out why your game lags.").to_owned(),
+            tr("Find the cause"),
             Next::Test,
         )
     } else if facts.game_is_open {
-        ("You are ready to play.".to_owned(), "Show me", Next::Live)
+        (
+            tr("You are ready to play.").to_owned(),
+            tr("Show connection"),
+            Next::Live,
+        )
     } else {
         (
-            "Start your game whenever you like. netlane notices it by itself.".to_owned(),
-            "Continue",
+            tr("Start your game at any time. Netlane will detect it.").to_owned(),
+            tr("Show connection"),
             Next::Live,
         )
     };
@@ -217,14 +230,14 @@ fn decide(ui: &mut egui::Ui, facts: &Facts, hot: bool) -> Option<Next> {
     if let Some(vpn) = &facts.vpn {
         theme::muted(
             ui,
-            format!("{vpn} is on. The Test page tells you whether it helps."),
+            tr!(
+                "{vpn} is on. Open Test to find out whether it helps.",
+                vpn = vpn
+            ),
         );
     }
     if hot {
-        theme::muted(
-            ui,
-            "The PC page tells you how to make your graphics card cooler.",
-        );
+        theme::muted(ui, tr("Open PC to see how to cool your graphics card."));
     }
     ui.add_space(4.0);
     let mut next = None;
@@ -233,10 +246,10 @@ fn decide(ui: &mut egui::Ui, facts: &Facts, hot: bool) -> Option<Next> {
         if ui.add(theme::primary(main)).clicked() || enter {
             next = Some(target);
         }
-        if facts.has_servers && ui.button("Find the nearest server").clicked() {
+        if facts.has_servers && ui.button(tr("Find nearest server")).clicked() {
             next = Some(Next::Servers);
         }
-        if target != Next::Test && ui.button("My game lags").clicked() {
+        if target != Next::Test && ui.button(tr("Find the cause of lag")).clicked() {
             next = Some(Next::Test);
         }
     });
@@ -245,8 +258,8 @@ fn decide(ui: &mut egui::Ui, facts: &Facts, hot: bool) -> Option<Next> {
 
 fn greeting() -> &'static str {
     match Local::now().hour() {
-        5..=11 => "Good morning",
-        12..=17 => "Good afternoon",
-        _ => "Good evening",
+        5..=11 => tr("Good morning"),
+        12..=17 => tr("Good afternoon"),
+        _ => tr("Good evening"),
     }
 }

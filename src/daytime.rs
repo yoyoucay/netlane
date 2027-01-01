@@ -5,7 +5,7 @@ use std::ops::AddAssign;
 use chrono::{DateTime, Local, TimeDelta};
 use serde::{Deserialize, Serialize};
 
-use crate::{analysis::Segment, session::Session};
+use crate::{analysis::Segment, i18n::tr, session::Session};
 
 /// Older games say little: providers and servers change.
 const DAYS: i64 = 30;
@@ -51,9 +51,9 @@ impl Played {
     /// "your internet", or nothing if it never lagged.
     pub fn cause(&self) -> Option<&'static str> {
         self.main_cause().map(|segment| match segment {
-            Segment::Lan => "your home network",
-            Segment::Isp => "your internet",
-            Segment::Remote => "the game server or the way to it",
+            Segment::Lan => tr("your home network"),
+            Segment::Isp => tr("your internet"),
+            Segment::Remote => tr("the game server or the route to it"),
         })
     }
 
@@ -88,7 +88,11 @@ impl Stretch {
     /// "19:00 to 22:00"
     fn in_words(self) -> String {
         let end = (self.from + self.length) % 24;
-        format!("{:02}:00 to {end:02}:00", self.from)
+        tr!(
+            "{from}:00 to {to}:00",
+            from = format!("{:02}", self.from),
+            to = format!("{end:02}")
+        )
     }
 }
 
@@ -157,52 +161,55 @@ impl Day {
     pub fn in_words(&self) -> (String, bool) {
         const RARELY: f64 = 1.0;
         if !self.is_known() {
-            let text = "Play at a few different times of the day. Then you see here when it lags.";
+            let text = tr("Play at a few different times of day to see here when your game lags.");
             return (text.into(), true);
         }
         let all = self.sum(|_| true);
         if let Some(worst) = self.worst() {
             let inside = self.sum(|hour| worst.contains(hour));
             let outside = self.sum(|hour| !worst.contains(hour));
-            let text = format!(
-                "It lags most from {}: {}, mostly because of {}. At other times {}. {}",
-                worst.in_words(),
-                often(inside.per_hour()),
-                inside.cause().unwrap_or("something unknown"),
-                often(outside.per_hour()),
-                match inside.main_cause() {
-                    Some(Segment::Lan) =>
-                        "Somebody at home may use the line then. Pause big downloads, or use a network cable.",
-                    Some(Segment::Isp) =>
-                        "Often too many people near you are online then. Show this to your internet provider.",
-                    Some(Segment::Remote) | None =>
-                        "The servers may be full then. Try another server in the game.",
+            let advice = match inside.main_cause() {
+                Some(Segment::Lan) => tr(
+                    "Other devices at home may be busy then. Pause large downloads, or use a network cable.",
+                ),
+                Some(Segment::Isp) => tr(
+                    "Your area may have many people online then. Show this to your internet provider.",
+                ),
+                Some(Segment::Remote) | None => {
+                    tr("The game servers may be busy then. Choose another server in the game.")
                 }
+            };
+            let text = tr!(
+                "Most lag is from {hours}: {rate}, mostly because of {cause}. At other times: {other}. {advice}",
+                hours = worst.in_words(),
+                rate = often(inside.per_hour()),
+                cause = inside.cause().unwrap_or(tr("an unknown reason")),
+                other = often(outside.per_hour()),
+                advice = advice,
             );
             return (text, false);
         }
         match all.cause() {
             Some(cause) if all.per_hour() >= RARELY => {
                 let often = often(all.per_hour());
-                let text = format!(
-                    "The time of the day makes no difference: it lags {often}, mostly because of {cause}."
+                let text = tr!(
+                    "The time of day makes no clear difference. Lag: {often}, mostly because of {cause}.",
+                    often = often,
+                    cause = cause
                 );
                 (text, false)
             }
-            _ => (
-                "It hardly ever lags, whatever the time of the day.".into(),
-                true,
-            ),
+            _ => (tr("Your game rarely lags at any time of day.").into(), true),
         }
     }
 }
 
 fn often(per_hour: f64) -> String {
     match per_hour {
-        0.0 => "never".into(),
-        rate if rate < 0.75 => "less than once an hour".into(),
-        rate if rate < 1.5 => "about once an hour".into(),
-        rate => format!("about {rate:.0} times an hour"),
+        0.0 => tr("never").into(),
+        rate if rate < 0.75 => tr("less than once an hour").into(),
+        rate if rate < 1.5 => tr("about once an hour").into(),
+        rate => tr!("about {rate} times an hour", rate = format!("{rate:.0}")),
     }
 }
 
@@ -254,14 +261,14 @@ mod tests {
         let quiet = played(60, [0, 0, 0]);
         let day = day(&[(10, quiet), (15, quiet), (20, played(20, [0, 1, 0]))]);
         assert_eq!(day.worst(), None);
-        assert!(day.in_words().0.starts_with("It hardly ever lags"));
+        assert!(day.in_words().0.starts_with("Your game rarely lags"));
     }
 
     #[test]
     fn lag_at_all_times_is_not_blamed_on_an_hour() {
         let bad = played(60, [0, 0, 6]);
         let (text, fine) = day(&[(10, bad), (15, bad), (20, bad)]).in_words();
-        assert!(!fine && text.contains("no difference"), "{text}");
+        assert!(!fine && text.contains("no clear difference"), "{text}");
         assert!(text.contains("about 6 times an hour"), "{text}");
     }
 

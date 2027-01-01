@@ -8,6 +8,7 @@ use std::{
 use crate::{
     analysis::{Analyzer, Segment, Summary, ms},
     error::{Error, Result},
+    i18n::tr,
     load::{Direction, Load, Transferred},
     path::NetPath,
     target::Target,
@@ -52,10 +53,10 @@ pub enum Step {
 impl fmt::Display for Step {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Tracing => "Finding the way to the server",
-            Self::Sampling => "Checking your connection",
-            Self::Downloading => "Checking it during a download",
-            Self::Uploading => "Checking it during an upload",
+            Self::Tracing => tr("Finding the route to the server..."),
+            Self::Sampling => tr("Checking your connection..."),
+            Self::Downloading => tr("Checking your connection during a download..."),
+            Self::Uploading => tr("Checking your connection during an upload..."),
         })
     }
 }
@@ -91,13 +92,14 @@ pub fn run(
     let mut warnings = Vec::new();
     if !target.is_game_server() {
         warnings.push(
-            "This tested your internet connection, but not the way to the game server. Start the test while you are in a match."
+            tr("This test checked your internet connection, but not the route to the game server. Start it again during a match.")
                 .to_owned(),
         );
     }
     if let Some(vpn) = &path.vpn {
-        warnings.push(format!(
-            "{vpn} was on during this test. Turn it off and test again to see which is better."
+        warnings.push(tr!(
+            "{vpn} was on during this test. Turn it off and test again to compare.",
+            vpn = vpn
         ));
     }
     let mut loaded = |step, direction| {

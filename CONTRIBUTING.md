@@ -30,7 +30,7 @@ They are not open for discussion in a pull request, because breaking them can co
 - Only ever lower the power limit of a graphics card. Never touch fans, voltage or clock speeds.
 - No account, no advertising, no tracking.
 
-The complete list, with the rules for code and texts, is in [AGENTS.md](AGENTS.md). How netlane works inside is in [docs/architecture.md](docs/architecture.md).
+The complete list, with the rules for code and texts, is in [AGENTS.md](AGENTS.md). Texts for players have [rules of their own](docs/ui-text.md), and corrections of the translation in `locales/id.toml` are welcome. How netlane works inside is in [docs/architecture.md](docs/architecture.md).
 
 ## Branches
 

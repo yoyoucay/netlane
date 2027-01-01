@@ -33,9 +33,7 @@ impl Job {
         let result = match self.result.as_ref()?.try_recv() {
             Err(TryRecvError::Empty) => return None,
             Ok(result) => result,
-            Err(TryRecvError::Disconnected) => {
-                Err(Error::Elevated("the step stopped early".into()))
-            }
+            Err(TryRecvError::Disconnected) => Err(Error::elevated("the step stopped early")),
         };
         self.result = None;
         Some(result)

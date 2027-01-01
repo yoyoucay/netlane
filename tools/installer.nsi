@@ -13,15 +13,15 @@ Target amd64-unicode
 !define TRAY_CLASS "netlane-tray"
 !define QUIT_REQUESTED 0x8003
 
-Name "netlane"
+Name "Netlane"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\netlane"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey "ProductName" "netlane"
-VIAddVersionKey "FileDescription" "netlane setup"
+VIAddVersionKey "ProductName" "Netlane"
+VIAddVersionKey "FileDescription" "Netlane setup"
 VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "CompanyName" "Arif Febriana"
 VIAddVersionKey "LegalCopyright" "Copyright 2026 Arif Febriana"
@@ -33,11 +33,11 @@ VIAddVersionKey "LegalCopyright" "Copyright 2026 Arif Febriana"
 !define MUI_UNICON "..\assets\icon.ico"
 !define MUI_COMPONENTSPAGE_NODESC
 !define MUI_FINISHPAGE_RUN "$INSTDIR\netlane-gui.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Open netlane now"
-!define MUI_PAGE_HEADER_TEXT "Terms of use"
-!define MUI_PAGE_HEADER_SUBTEXT "Short and in plain words. Please read them once."
-!define MUI_LICENSEPAGE_TEXT_TOP "Scroll down to see all of it."
-!define MUI_LICENSEPAGE_TEXT_BOTTOM "If you agree, click I Agree. Without that, netlane cannot be installed."
+!define MUI_FINISHPAGE_RUN_TEXT "$(RUN)"
+!define MUI_PAGE_HEADER_TEXT "$(TERMS)"
+!define MUI_PAGE_HEADER_SUBTEXT "$(TERMS_SUB)"
+!define MUI_LICENSEPAGE_TEXT_TOP "$(TERMS_TOP)"
+!define MUI_LICENSEPAGE_TEXT_BOTTOM "$(TERMS_BOTTOM)"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipKnownTerms
 !insertmacro MUI_PAGE_LICENSE "..\TERMS.txt"
 !insertmacro MUI_PAGE_COMPONENTS
@@ -45,7 +45,37 @@ VIAddVersionKey "LegalCopyright" "Copyright 2026 Arif Febriana"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_COMPONENTS
 !insertmacro MUI_UNPAGE_INSTFILES
+; The setup takes the language of Windows, and English if it does not know it.
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Indonesian"
+
+; Rules for these texts: docs/ui-text.md.
+LangString RUN ${LANG_ENGLISH} "Open Netlane"
+LangString RUN ${LANG_INDONESIAN} "Buka Netlane"
+LangString TERMS ${LANG_ENGLISH} "Terms of use"
+LangString TERMS ${LANG_INDONESIAN} "Ketentuan penggunaan"
+LangString TERMS_SUB ${LANG_ENGLISH} "Read the terms before you install Netlane."
+LangString TERMS_SUB ${LANG_INDONESIAN} "Baca ketentuan ini sebelum memasang Netlane. Hanya tersedia dalam bahasa Inggris."
+LangString TERMS_TOP ${LANG_ENGLISH} "Scroll down to read all of the terms."
+LangString TERMS_TOP ${LANG_INDONESIAN} "Gulir ke bawah untuk membaca seluruh ketentuan."
+LangString TERMS_BOTTOM ${LANG_ENGLISH} "To install Netlane, you need to agree to these terms."
+LangString TERMS_BOTTOM ${LANG_INDONESIAN} "Untuk memasang Netlane, Anda perlu menyetujui ketentuan ini."
+LangString STILL_RUNNING ${LANG_ENGLISH} "Netlane is still running. Right-click its icon beside the clock, choose Quit Netlane, then try again."
+LangString STILL_RUNNING ${LANG_INDONESIAN} "Netlane masih berjalan. Klik kanan ikonnya di samping jam, pilih Keluar dari Netlane, lalu coba lagi."
+LangString IN_USE ${LANG_ENGLISH} "Netlane is still in use. Close it, then try again."
+LangString IN_USE ${LANG_INDONESIAN} "Netlane masih digunakan. Tutup dulu, lalu coba lagi."
+LangString AUTOSTART_NAME ${LANG_ENGLISH} "Start with Windows"
+LangString AUTOSTART_NAME ${LANG_INDONESIAN} "Mulai bersama Windows"
+LangString DESKTOP_NAME ${LANG_ENGLISH} "Icon on the desktop"
+LangString DESKTOP_NAME ${LANG_INDONESIAN} "Ikon di desktop"
+LangString DELETE_NAME ${LANG_ENGLISH} "Delete my games, settings and history"
+LangString DELETE_NAME ${LANG_INDONESIAN} "Hapus game, setelan, dan riwayat saya"
+LangString TOO_OLD ${LANG_ENGLISH} "Netlane needs Windows 10 or newer. Nothing was installed."
+LangString TOO_OLD ${LANG_INDONESIAN} "Netlane memerlukan Windows 10 atau yang lebih baru. Tidak ada yang dipasang."
+LangString UNDO ${LANG_ENGLISH} "Netlane changed settings of Windows or your graphics card for your games. These changes are undone now, and Windows will ask for permission."
+LangString UNDO ${LANG_INDONESIAN} "Netlane mengubah setelan Windows atau kartu grafis untuk game Anda. Perubahan ini akan dibatalkan sekarang, dan Windows akan meminta izin."
+LangString NOT_UNDONE ${LANG_ENGLISH} "The changes for your games are still active, so Netlane wasn't uninstalled. Try again and allow the change when Windows asks."
+LangString NOT_UNDONE ${LANG_INDONESIAN} "Perubahan untuk game Anda masih aktif, sehingga Netlane belum dihapus. Coba lagi dan izinkan perubahan saat Windows meminta."
 
 Function SkipKnownTerms
   ReadRegDWORD $0 HKCU "${UNINSTALL_KEY}" "TermsVersion"
@@ -75,14 +105,14 @@ Function ${un}CloseNetlane
     IntOp $1 $1 + 1
   ${Loop}
   ; Versions before 0.9.0 do not know the message.
-  MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "netlane is still running. Right-click its icon beside the clock, choose Quit, then click Retry." /SD IDCANCEL IDRETRY again
-  Abort "netlane is still running."
+  MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "$(STILL_RUNNING)" /SD IDCANCEL IDRETRY again
+  Abort "$(STILL_RUNNING)"
 FunctionEnd
 !macroend
 !insertmacro CloseNetlane ""
 !insertmacro CloseNetlane "un."
 
-Section "netlane"
+Section "Netlane"
   SectionIn RO
   Call CloseNetlane
   SetOutPath "$INSTDIR"
@@ -96,8 +126,8 @@ Section "netlane"
   File "${FILES}\CONTRIBUTORS.md"
   File "${FILES}\THIRD-PARTY.txt"
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\netlane.lnk" "$INSTDIR\netlane-gui.exe"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "netlane"
+  CreateShortcut "$SMPROGRAMS\Netlane.lnk" "$INSTDIR\netlane-gui.exe"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "Netlane"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\netlane-gui.exe"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "Arif Febriana"
@@ -113,18 +143,18 @@ Section "netlane"
   WriteRegDWORD HKCU "${UNINSTALL_KEY}" "NoRepair" 1
 SectionEnd
 
-Section "Start with Windows" AUTOSTART
+Section "$(AUTOSTART_NAME)" AUTOSTART
   WriteRegStr HKCU "${RUN_KEY}" "netlane" '"$INSTDIR\netlane-gui.exe" --background'
 SectionEnd
 
-Section /o "Icon on the desktop" DESKTOP_ICON
-  CreateShortcut "$DESKTOP\netlane.lnk" "$INSTDIR\netlane-gui.exe"
+Section /o "$(DESKTOP_NAME)" DESKTOP_ICON
+  CreateShortcut "$DESKTOP\Netlane.lnk" "$INSTDIR\netlane-gui.exe"
 SectionEnd
 
 ; An update keeps what the player has chosen before, also in the window of netlane.
 Function .onInit
   ${IfNot} ${AtLeastWin10}
-    MessageBox MB_OK|MB_ICONINFORMATION "netlane needs Windows 10 or newer. Nothing was installed." /SD IDOK
+    MessageBox MB_OK|MB_ICONINFORMATION "$(TOO_OLD)" /SD IDOK
     Abort
   ${EndIf}
   ReadRegStr $0 HKCU "${UNINSTALL_KEY}" "DisplayVersion"
@@ -135,7 +165,7 @@ Function .onInit
   ${If} $0 == ""
     !insertmacro UnselectSection ${AUTOSTART}
   ${EndIf}
-  ${If} ${FileExists} "$DESKTOP\netlane.lnk"
+  ${If} ${FileExists} "$DESKTOP\Netlane.lnk"
     !insertmacro SelectSection ${DESKTOP_ICON}
   ${EndIf}
 FunctionEnd
@@ -150,20 +180,20 @@ Function .onInstSuccess
   ${EndIf}
 FunctionEnd
 
-Section "un.netlane"
+Section "un.Netlane"
   SectionIn RO
   Call un.CloseNetlane
   ; Changes for the game must not outlive the program that can undo them.
   ReadEnvStr $2 "ProgramData"
   ${If} ${FileExists} "$2\netlane\applied.json"
   ${OrIf} ${FileExists} "$2\netlane\gpu.json"
-    MessageBox MB_OK|MB_ICONINFORMATION "netlane has changed settings of Windows or of your graphics card for your games. It undoes them now. Windows asks for permission." /SD IDOK
+    MessageBox MB_OK|MB_ICONINFORMATION "$(UNDO)" /SD IDOK
     undo:
     ExecShellWait "runas" "$INSTDIR\netlane-gui.exe" "restore" SW_HIDE
     ${If} ${FileExists} "$2\netlane\applied.json"
     ${OrIf} ${FileExists} "$2\netlane\gpu.json"
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "The changes are still active. netlane stays installed until they are undone." /SD IDCANCEL IDRETRY undo
-      Abort "The changes for your games are still active."
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(NOT_UNDONE)" /SD IDCANCEL IDRETRY undo
+      Abort "$(NOT_UNDONE)"
     ${EndIf}
   ${EndIf}
   remove:
@@ -171,8 +201,8 @@ Section "un.netlane"
   Delete "$INSTDIR\netlane-gui.exe"
   Delete "$INSTDIR\netlane.exe"
   ${If} ${Errors}
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "netlane is still in use. Close it, then click Retry." /SD IDCANCEL IDRETRY remove
-    Abort "netlane is still in use."
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(IN_USE)" /SD IDCANCEL IDRETRY remove
+    Abort "$(IN_USE)"
   ${EndIf}
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\OFL.txt"
@@ -184,13 +214,13 @@ Section "un.netlane"
   Delete "$INSTDIR\uninstall.exe"
   ; Without /r, so that a folder with files of the player stays.
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\netlane.lnk"
-  Delete "$DESKTOP\netlane.lnk"
+  Delete "$SMPROGRAMS\Netlane.lnk"
+  Delete "$DESKTOP\Netlane.lnk"
   DeleteRegValue HKCU "${RUN_KEY}" "netlane"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
 SectionEnd
 
-Section /o "un.Also delete my games, settings and history"
+Section /o "un.$(DELETE_NAME)"
   Delete "$APPDATA\netlane\games.toml"
   Delete "$APPDATA\netlane\sessions.jsonl"
   Delete "$APPDATA\netlane\data\app.ron"

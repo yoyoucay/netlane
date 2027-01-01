@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::analysis::Segment;
+use crate::{analysis::Segment, i18n::tr};
 
 /// One spike can happen on any line. This many from the same place are felt as lag.
 const SPIKES: usize = 3;
@@ -81,16 +81,18 @@ impl Alerts {
 fn lag_alert(cause: Segment) -> Alert {
     let (title, text) = match cause {
         Segment::Lan => (
-            "Lag from your home network",
-            "Move closer to the router or use a cable. Restart the router if it stays.",
+            tr("Lag from your home network"),
+            tr(
+                "Move closer to your router or use a cable. If the lag continues, restart your router.",
+            ),
         ),
         Segment::Isp => (
-            "Your internet is lagging",
-            "Pause downloads and videos, also on other devices.",
+            tr("Lag from your internet connection"),
+            tr("Pause downloads and videos, including on other devices."),
         ),
         Segment::Remote => (
-            "The game server is slow",
-            "Your home and internet are fine. Try another server in the game.",
+            tr("Lag from the game server"),
+            tr("Your home network and internet look fine. Choose another server in the game."),
         ),
     };
     Alert {
@@ -101,8 +103,11 @@ fn lag_alert(cause: Segment) -> Alert {
 
 fn heat_alert(degrees: f64) -> Alert {
     Alert {
-        title: "Your graphics card is hot",
-        text: format!("It is at {degrees:.0} °C. Set an FPS limit in the game to cool it down."),
+        title: tr("Your graphics card is hot"),
+        text: tr!(
+            "It's at {degrees} °C. Set an FPS limit in the game to cool it down.",
+            degrees = format!("{degrees:.0}")
+        ),
     }
 }
 
@@ -129,7 +134,10 @@ mod tests {
         }
         alerts.spike(after(start, 4), Segment::Isp);
         let alert = alerts.due(after(start, 4));
-        assert_eq!(alert.map(|a| a.title), Some("Your internet is lagging"));
+        assert_eq!(
+            alert.map(|a| a.title),
+            Some("Lag from your internet connection")
+        );
     }
 
     #[test]

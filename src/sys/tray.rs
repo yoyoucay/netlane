@@ -36,8 +36,11 @@ use windows_sys::{
     core::{PCWSTR, w},
 };
 
-use super::TrayEvent;
-use crate::glance::{Glance, Light, picture};
+use super::{TrayEvent, windows::wide};
+use crate::{
+    glance::{Glance, Light, picture},
+    i18n::tr,
+};
 
 /// Also how a second start of the program finds the first one.
 const CLASS: PCWSTR = w!("netlane-tray");
@@ -82,7 +85,7 @@ impl Tray {
     /// `on_event` is called on the thread of the icon. `None` if Windows allows no window.
     pub fn start(on_event: impl Fn(TrayEvent) + Send + 'static) -> Option<Self> {
         let shown = Arc::new(AtomicBool::new(false));
-        let look: Look = Arc::new(Mutex::new((0, "netlane".into())));
+        let look: Look = Arc::new(Mutex::new((0, "Netlane".into())));
         let (created, window) = mpsc::channel();
         let thread = thread::spawn({
             let (shown, look) = (Arc::clone(&shown), Arc::clone(&look));
@@ -315,14 +318,15 @@ fn send(event: TrayEvent) {
 fn ask(window: HWND) -> Option<TrayEvent> {
     const OPEN: usize = 1;
     const QUIT: usize = 2;
-    // SAFETY: the menu is created and destroyed here, and `at` is a live local.
+    let (open, quit) = (wide(tr("Open Netlane")), wide(tr("Quit Netlane")));
+    // SAFETY: the menu is created and destroyed here, and the texts and `at` are live locals.
     let picked = unsafe {
         let menu = CreatePopupMenu();
         if menu.is_null() {
             return None;
         }
-        AppendMenuW(menu, MF_STRING, OPEN, w!("Open netlane"));
-        AppendMenuW(menu, MF_STRING, QUIT, w!("Quit"));
+        AppendMenuW(menu, MF_STRING, OPEN, open.as_ptr());
+        AppendMenuW(menu, MF_STRING, QUIT, quit.as_ptr());
         let mut at = POINT::default();
         GetCursorPos(&raw mut at);
         // Otherwise the menu stays open when the player clicks somewhere else.

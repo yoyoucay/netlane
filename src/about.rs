@@ -1,6 +1,9 @@
 //! Who made netlane, for the window.
 
 pub const CREATOR: &str = "Arif Febriana";
+/// Where players can write to. The owner has chosen this address for the public.
+pub const SUPPORT: &str = "febrianaarif7@gmail.com";
+
 pub const HOME: &str = "https://github.com/yoyoucay/netlane";
 pub const TERMS: &str = include_str!("../TERMS.txt");
 

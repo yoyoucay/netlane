@@ -4,8 +4,10 @@ use std::time::{Duration, Instant};
 
 use eframe::egui::{self, RichText};
 use netlane::{
+    about::SUPPORT,
     feedback::{self, Kind, LONGEST_WORDS},
     gpu::Snapshot,
+    i18n::{Language, tr},
 };
 
 use crate::{about::About, theme, update::Updater, widgets};
@@ -35,23 +37,36 @@ impl Help {
         matches!(self.report, Report::Collecting(_))
     }
 
-    pub fn show_line(&mut self, ui: &mut egui::Ui, updater: &mut Updater, about: &mut About) {
+    pub fn show_line(
+        &mut self,
+        ui: &mut egui::Ui,
+        updater: &mut Updater,
+        about: &mut About,
+        language: &mut Option<Language>,
+    ) {
         ui.horizontal(|ui| {
-            theme::small(
-                ui,
-                concat!("netlane ", env!("CARGO_PKG_VERSION"), " by Arif Febriana"),
-            );
+            theme::small(ui, concat!("Netlane ", env!("CARGO_PKG_VERSION")));
             about.show_button(ui);
             updater.show(ui);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let text = RichText::new("Feedback").small();
+                let text = RichText::new(tr("Feedback")).small();
                 if ui
                     .add(egui::Button::new(text).frame_when_inactive(false))
-                    .on_hover_text("Something not working? An idea? Tell us")
+                    .on_hover_text(tr("Report a problem or share your ideas with us"))
                     .clicked()
                 {
                     self.kind = Some(Kind::Problem);
                     self.report = Report::Collecting(Instant::now());
+                }
+                for other in Language::ALL {
+                    if other != Language::current() {
+                        let text = RichText::new(other.name()).small();
+                        let button = egui::Button::new(text).frame_when_inactive(false);
+                        if ui.add(button).clicked() {
+                            other.select();
+                            *language = Some(other);
+                        }
+                    }
                 }
             });
         });
@@ -76,12 +91,12 @@ impl Help {
         let modal = egui::Modal::new(egui::Id::new("feedback"));
         let modal = modal.frame(frame).show(ctx, |ui| {
             ui.set_width(620.0_f32.min(ctx.content_rect().width() - 80.0));
-            theme::heading(ui, "Feedback", theme::HEADLINE);
+            theme::heading(ui, tr("Feedback"), theme::HEADLINE);
             ui.horizontal(|ui| {
                 let kinds = [
-                    (Kind::Problem, "Something is wrong", "An error, or it does not work as it should"),
-                    (Kind::Idea, "I have an idea", "Something that would make netlane better"),
-                    (Kind::Opinion, "Just saying", "What you like, or what you do not like"),
+                    (Kind::Problem, tr("Report a problem"), tr("Something shows an error or doesn't work as it should")),
+                    (Kind::Idea, tr("Suggest an idea"), tr("Something that would make Netlane better")),
+                    (Kind::Opinion, tr("Share an opinion"), tr("What you like, or what you don't like")),
                 ];
                 if let Some(picked) = widgets::tabs(ui, kind, &kinds) {
                     self.kind = Some(picked);
@@ -89,13 +104,14 @@ impl Help {
             });
             ui.add_space(4.0);
             let hint = match kind {
-                Kind::Problem => "What did you do, and what happened?",
-                Kind::Idea => "What would you like to do, and what is in your way?",
-                Kind::Opinion => "How do you like netlane?",
+                Kind::Problem => tr("What did you do, and what happened?"),
+                Kind::Idea => tr("What would you like to do, and what stops you now?"),
+                Kind::Opinion => tr("What do you think of Netlane?"),
             };
+            ui.label(hint);
             ui.add(
                 egui::TextEdit::multiline(&mut self.words)
-                    .hint_text(format!("{hint} Write in your own language."))
+                    .hint_text(tr("Write in English or Bahasa Indonesia"))
                     .char_limit(LONGEST_WORDS)
                     .desired_rows(5)
                     .desired_width(f32::INFINITY)
@@ -106,7 +122,14 @@ impl Help {
             }
             theme::muted(
                 ui,
-                "Your browser opens the page of netlane on GitHub with everything filled in. Send it there. You need a free account, and everybody can read it.",
+                tr("Your browser opens a GitHub form with this text filled in, and you send it there. You need a free GitHub account. Everyone can read your message."),
+            );
+            theme::muted(
+                ui,
+                tr!(
+                    "To write to us privately, copy the text and email it to {email}.",
+                    email = SUPPORT
+                ),
             );
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -124,11 +147,11 @@ impl Help {
         let Report::Ready(report) = &self.report else {
             ui.horizontal(|ui| {
                 ui.spinner();
-                ui.label("Looking at this PC");
+                ui.label(tr("Checking this PC..."));
             });
             return;
         };
-        egui::CollapsingHeader::new("This is added, so that we can find the reason")
+        egui::CollapsingHeader::new(tr("Technical report added to your message"))
             .default_open(false)
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
@@ -143,7 +166,9 @@ impl Help {
             });
         theme::muted(
             ui,
-            "Names of your games and programs are in it, so take a look. Network addresses and your user name are left out.",
+            tr(
+                "The report includes the names of your games and programs. Network addresses and your user name are left out.",
+            ),
         );
     }
 
@@ -160,24 +185,24 @@ impl Help {
             Kind::Idea | Kind::Opinion => !words.is_empty(),
         };
         let mut done = None;
-        let send = ui.add_enabled(ready, theme::primary("Send on GitHub"));
+        let send = ui.add_enabled(ready, theme::primary(tr("Open GitHub form")));
         if send.clicked() {
             let page = feedback::page(kind, words, report);
             ui.ctx().open_url(egui::OpenUrl::new_tab(page.address));
             done = Some(if page.complete {
-                "Your browser opens. Click \"Create\" there to send it. Thank you!"
+                tr("GitHub form opened in your browser. Send your message there.")
             } else {
-                "Your browser opens. Paste the rest there with Ctrl+V, then send it. Thank you!"
+                tr(
+                    "GitHub form opened in your browser. Paste the report there with Ctrl+V, then send your message.",
+                )
             });
         }
-        let copy = ui
-            .add_enabled(ready, egui::Button::new("Copy"))
-            .on_hover_text("To send it to somebody you know");
+        let copy = ui.add_enabled(ready, egui::Button::new(tr("Copy text")));
         if copy.clicked() {
-            done = Some("Copied. Paste it into a message.");
+            done = Some(tr("Text copied. Paste it into an email or a message."));
         }
         let Some(message) = done else {
-            return ui.button("Close").clicked();
+            return ui.button(tr("Close window")).clicked();
         };
         // Also after "Send", in case the browser loses the text while the player signs in.
         let all = match report {

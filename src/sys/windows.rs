@@ -17,6 +17,7 @@ use windows_sys::Wdk::System::SystemInformation::{
     NtQuerySystemInformation, SystemProcessInformation,
 };
 use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
+use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::System::SystemInformation::{
     GlobalMemoryStatusEx, MEMORYSTATUSEX, OSVERSIONINFOW,
 };
@@ -508,6 +509,14 @@ pub fn tcp_endpoints(pids: &[u32]) -> Result<Vec<SocketAddrV4>> {
 pub fn init() {}
 
 /// Windows 11 still calls itself version 10, only the build tells them apart.
+pub fn speaks_indonesian() -> bool {
+    const PRIMARY_LANGUAGE: u16 = 0x3ff;
+    const INDONESIAN: u16 = 0x21;
+    // SAFETY: the function takes nothing and only returns a number.
+    let language = unsafe { GetUserDefaultUILanguage() };
+    language & PRIMARY_LANGUAGE == INDONESIAN
+}
+
 pub fn os_name() -> String {
     const FIRST_WINDOWS_11: u32 = 22_000;
     // SAFETY: OSVERSIONINFOW is plain data for which zero is valid.
@@ -789,7 +798,7 @@ fn win32(action: &'static str, code: u32) -> Error {
     Error::Os(action, io::Error::from_raw_os_error(code as i32))
 }
 
-fn wide(text: &str) -> Vec<u16> {
+pub(super) fn wide(text: &str) -> Vec<u16> {
     OsStr::new(text).encode_wide().chain([0]).collect()
 }
 
