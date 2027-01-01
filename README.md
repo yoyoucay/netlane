@@ -11,7 +11,7 @@ Netlane is a desktop application for Windows and Linux that finds the cause of l
 - **Lag diagnosis.** A test of about 35 seconds shows whether the lag comes from your home network, your internet connection or the game server, and what to do about it.
 - **Lower ping.** Recommendations for your connection: the nearest server, cable or Wi-Fi, VPN, and programs that upload while you play.
 - **Resource overview.** Shows which programs use the processor, memory and graphics card, and closes the ones you select.
-- **In-game overlay.** Shows the values you choose, such as ping, lag, temperature and use of the graphics card, in a corner of the game.
+- **In-game overlay.** Shows the values you choose, such as ping, lag, temperature and use of the graphics card, in a corner of the game. Position, layout, size, colors and transparency are adjustable.
 - **Monitoring.** Runs as an icon beside the clock, and sends a message when the game lags or the graphics card gets hot.
 - **History.** Records each game with its ping and lag, and shows at which hours your games lag most.
 - **Reversible changes.** Every change to system settings is logged and can be undone.

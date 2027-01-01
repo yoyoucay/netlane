@@ -141,6 +141,7 @@ Windows only, under Optimize. It is off at first.
 - "Internet" instead of "Ping" means that the game doesn't show its server, and the internet connection is measured.
 - It shows in a corner of the game's window as long as the chosen game is open, also while netlane is minimized or only an icon, and above other programs. While the game is minimized, it uses the corner of the screen. "Only while the game is in front" hides it in between. On the Optimize page, a preview shows in the corner of the screen.
 - A game in exclusive full screen leaves no room for other windows. netlane notices that, and says so in a message and on the Optimize page.
+- Look: corner, list or one line, three text sizes, colors, and transparency of the background from 0% to 100%. The text stays solid, and gets a shadow as the background disappears. "Reset appearance" brings the first look back.
 - Values of the PC are read every two seconds, and only if one of them is shown.
 - It has no FPS. Counting them needs a part inside the game, which anti-cheat systems forbid, or administrator rights all the time.
 

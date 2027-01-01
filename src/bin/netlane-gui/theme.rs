@@ -111,10 +111,7 @@ pub fn install(ctx: &egui::Context) {
             "jakarta",
             &include_bytes!("../../../assets/PlusJakartaSans-Regular.ttf")[..],
         ),
-        (
-            "jakarta-strong",
-            &include_bytes!("../../../assets/PlusJakartaSans-SemiBold.ttf")[..],
-        ),
+        ("jakarta-strong", netlane::overlay::FONT),
     ] {
         fonts
             .font_data

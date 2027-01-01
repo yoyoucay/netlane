@@ -9,7 +9,7 @@ use std::{
 
 use eframe::egui::{
     self, Color32, Id, LayerId, Order, Pos2, Rect, Sense, Shape, Stroke, Ui, Vec2, WidgetInfo,
-    WidgetType, emath::TSTransform, pos2, vec2,
+    WidgetType, collapsing_header::CollapsingState, emath::TSTransform, pos2, vec2,
 };
 use netlane::sys;
 
@@ -100,6 +100,14 @@ pub fn enter<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
         .inner
     })
     .inner
+}
+
+/// Opens and closes a part of a page smoothly.
+pub fn reveal(ui: &mut Ui, name: &str, open: bool, add: impl FnOnce(&mut Ui)) {
+    let id = ui.make_persistent_id(name);
+    let mut state = CollapsingState::load_with_default_open(ui.ctx(), id, open);
+    state.set_open(open);
+    state.show_body_unindented(ui, add);
 }
 
 /// The time for a figure that changes all the time. None while the player is in the game: the

@@ -100,6 +100,8 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 ## Window
 
 - An error that a page shows also goes to `report::remember`, or it is missing in the report that goes with feedback. Private details are removed from the finished text, not from each part.
+- `motion.rs` has everything that moves: how pages appear, the heartbeat line while netlane works, and the wave after a click. It stops with the animations of Windows, and decoration also while the window is not in use.
+- The font is Plus Jakarta Sans. `overlay::FONT` is the bold one, for the window and the overlay. To change it, also replace `assets/OFL.txt`.
 - `sides` shows two columns on a wide window and puts them below each other on a narrow one.
 - `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.

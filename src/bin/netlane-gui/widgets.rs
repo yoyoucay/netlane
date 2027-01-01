@@ -29,6 +29,40 @@ pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     })
 }
 
+/// One of several choices beside each other.
+pub fn chip(ui: &mut Ui, on: bool, text: &str) -> Response {
+    let font = theme::regular(theme::BODY);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(text.into(), font, Color32::PLACEHOLDER);
+    let size = galley.size() + vec2(24.0, 12.0);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    response.widget_info(|| {
+        WidgetInfo::selected(WidgetType::SelectableLabel, ui.is_enabled(), on, text)
+    });
+    let time = motion::seconds(QUICK);
+    let picked = ui.ctx().animate_bool_with_time(response.id, on, time);
+    let lit = response.hovered() || response.has_focus();
+    let lit = ui
+        .ctx()
+        .animate_bool_with_time(response.id.with("lit"), lit, time);
+    let fill = theme::BACKGROUND
+        .lerp_to_gamma(theme::RAISED, lit)
+        .lerp_to_gamma(theme::LINE, picked);
+    let edge = theme::LINE.lerp_to_gamma(theme::GOOD, picked);
+    let ink = theme::MUTED.lerp_to_gamma(theme::TEXT, picked.max(lit));
+    let painter = ui.painter();
+    painter.rect(
+        rect,
+        size.y / 2.0,
+        fill,
+        Stroke::new(1.0, edge),
+        egui::StrokeKind::Inside,
+    );
+    painter.galley(rect.min + vec2(12.0, 6.0), galley, ink);
+    response
+}
+
 /// An on/off switch with its text. The text can be clicked too.
 pub fn switch(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
     const SIZE: Vec2 = vec2(38.0, 22.0);
