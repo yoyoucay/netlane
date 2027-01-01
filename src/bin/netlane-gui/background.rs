@@ -165,6 +165,12 @@ impl Background {
         }
     }
 
+    /// Closes the program and not only its window.
+    pub fn quit(&self, ctx: &egui::Context) {
+        self.shared.quit.store(true, Ordering::Relaxed);
+        ctx.send_viewport_cmd(ViewportCommand::Close);
+    }
+
     /// Keeps the program running when only the window was closed.
     pub fn handle_close(&mut self, ctx: &egui::Context) {
         if !ctx.input(|i| i.viewport().close_requested())

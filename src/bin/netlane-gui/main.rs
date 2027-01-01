@@ -14,6 +14,7 @@ mod history;
 mod icons;
 mod live;
 mod motion;
+mod notice;
 mod overlay;
 mod route;
 mod servers;

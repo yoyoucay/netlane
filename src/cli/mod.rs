@@ -25,7 +25,12 @@ const DEFAULT_GAME: &str = "poe2";
 /// Finds where game lag comes from and applies reversible network tuning.
 /// Without a command it opens the live monitor.
 #[derive(Parser)]
-#[command(version, about)]
+#[command(
+    version,
+    about,
+    after_help = "Free and open source, without any guarantee. You use it at your own risk.\n\
+                  Terms of use: https://github.com/yoyoucay/netlane/blob/master/TERMS.txt"
+)]
 struct Cli {
     #[command(flatten)]
     game: GameArgs,

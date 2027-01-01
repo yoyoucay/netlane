@@ -26,8 +26,8 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "CompanyName" "Arif Febriana"
 VIAddVersionKey "LegalCopyright" "Copyright 2026 Arif Febriana"
 
-; Raise it together with TERMS.txt. People who agreed to this version are not asked again.
-!define TERMS_VERSION 2
+; Raise it together with TERMS.txt and src/about.rs. People who agreed to this version are not asked again.
+!define TERMS_VERSION 3
 
 !define MUI_ICON "..\assets\icon.ico"
 !define MUI_UNICON "..\assets\icon.ico"

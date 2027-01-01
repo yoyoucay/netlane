@@ -5,6 +5,7 @@ use std::{
 
 use eframe::egui::{self, Align, Layout, Margin};
 use netlane::{
+    about::TERMS_VERSION,
     error::{Error, Result},
     follow::Follower,
     gpu::Detail,
@@ -29,7 +30,7 @@ use crate::{
     help::Help,
     history::History,
     live::Live,
-    motion,
+    motion, notice,
     servers::Servers,
     test::Test,
     theme,
@@ -151,6 +152,8 @@ struct Settings {
     /// The version that ran last, to tell about an update.
     version: String,
     habits: Habits,
+    /// The version of the terms that the player has agreed to.
+    agreed_to: u32,
 }
 
 impl Default for Settings {
@@ -165,6 +168,7 @@ impl Default for Settings {
             looked_for_updates: 0,
             version: String::new(),
             habits: Habits::default(),
+            agreed_to: 0,
         }
     }
 }
@@ -201,6 +205,7 @@ pub struct App {
     /// `Some` until the player goes on from the first screen.
     welcome: Option<Welcome>,
     greet: bool,
+    agreed_to: u32,
     choice: Choice,
     active: Choice,
     profiles: Vec<Profile>,
@@ -260,6 +265,7 @@ impl App {
             // After a start with Windows nobody asked for the window.
             welcome: (settings.greet && !in_background).then(Welcome::new),
             greet: settings.greet,
+            agreed_to: settings.agreed_to,
             active: choice.clone(),
             choice,
             profiles,
@@ -396,6 +402,24 @@ impl App {
         if self.page != page {
             self.page = page;
             self.opened = Instant::now();
+        }
+    }
+
+    fn must_agree(&self) -> bool {
+        self.agreed_to != TERMS_VERSION
+    }
+
+    fn show_notice(&mut self, ui: &mut egui::Ui) {
+        match notice::show(ui, &mut self.language) {
+            Some(notice::Answer::Agree) => {
+                self.agreed_to = TERMS_VERSION;
+                self.opened = Instant::now();
+                // Its checks would have run unseen behind the notice.
+                self.welcome = self.welcome.take().map(|_| Welcome::new());
+            }
+            Some(notice::Answer::ReadTerms) => self.about.open_terms(),
+            Some(notice::Answer::Quit) => self.background.quit(ui.ctx()),
+            None => {}
         }
     }
 
@@ -942,9 +966,12 @@ impl eframe::App for App {
         self.updater
             .poll(ctx, self.background.form.look_for_updates);
         self.background.start_hidden(ctx);
-        self.background.handle_close(ctx);
+        // Nobody who has not agreed wants it to go on beside the clock.
+        if !self.must_agree() {
+            self.background.handle_close(ctx);
+        }
         let hidden = self.background.hidden();
-        let greeting = self.welcome.is_some();
+        let greeting = self.welcome.is_some() || self.must_agree();
         let preview = !hidden && !greeting && self.page == Page::Fix;
         if hidden || greeting || self.page != Page::Gpu {
             let needed = greeting || self.help.needs_card() || self.background.playing();
@@ -979,12 +1006,17 @@ impl eframe::App for App {
             .fill(theme::BACKGROUND)
             .inner_margin(Margin::symmetric(20, 18));
         widgets::show_toasts(ui.ctx());
-        if self.welcome.is_some() {
+        if self.welcome.is_some() || self.must_agree() {
+            self.about.show(ui.ctx());
             egui::CentralPanel::no_frame()
                 .frame(content)
                 .show(ui, |ui| {
                     motion::page_opened(ui.ctx(), self.opened);
-                    self.show_welcome(ui);
+                    if self.must_agree() {
+                        self.show_notice(ui);
+                    } else {
+                        self.show_welcome(ui);
+                    }
                 });
             motion::clicks(ui.ctx());
             return;
@@ -1035,6 +1067,7 @@ impl eframe::App for App {
             looked_for_updates: self.updater.looked,
             version: VERSION.into(),
             habits: self.habits.clone(),
+            agreed_to: self.agreed_to,
         };
         eframe::set_value(storage, SETTINGS, &settings);
     }

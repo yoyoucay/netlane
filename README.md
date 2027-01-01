@@ -127,6 +127,12 @@ cargo build --release --no-default-features    # command line only
 
 Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) describes the process, [AGENTS.md](AGENTS.md) the rules for the code, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) how we work together.
 
+## Disclaimer
+
+Netlane is made to find the cause of lag, to lower the ping and to free up the PC while you play, and for nothing else. It is not a cheat and does not change games.
+
+It is free and open source, and comes without any guarantee. You use it at your own risk, and you are responsible for following the rules of your games. As far as the law allows, the author and the contributors are not liable for damage, lost data or blocked game accounts. Netlane shows this before the first use. Details are in the [terms of use](TERMS.txt).
+
 ## License
 
 Licensed under the [Apache License 2.0](LICENSE). You may use, change and distribute Netlane, including in commercial products. If you distribute it or a modified version:

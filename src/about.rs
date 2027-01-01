@@ -6,6 +6,8 @@ pub const SUPPORT: &str = "febrianaarif7@gmail.com";
 
 pub const HOME: &str = "https://github.com/yoyoucay/netlane";
 pub const TERMS: &str = include_str!("../TERMS.txt");
+/// Players have to agree again when it changes. `tools/installer.nsi` has the same number.
+pub const TERMS_VERSION: u32 = 3;
 
 const LIST: &str = include_str!("../CONTRIBUTORS.md");
 
@@ -48,6 +50,13 @@ fn without_links(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_version_of_the_terms_is_the_same_everywhere() {
+        assert!(TERMS.contains(&format!("\nVersion {TERMS_VERSION}, ")));
+        let setup = include_str!("../tools/installer.nsi");
+        assert!(setup.contains(&format!("!define TERMS_VERSION {TERMS_VERSION}\n")));
+    }
 
     #[test]
     fn names_are_read_without_links() {
