@@ -1,0 +1,11 @@
+name: Feedback
+description: Tell what you like, what you do not like, or how it went
+assignees: [yoyoucay]
+body:
+  - type: textarea
+    id: text
+    attributes:
+      label: What do you want to say?
+      description: In any language. Everybody can read it.
+    validations:
+      required: true

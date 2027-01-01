@@ -4,6 +4,7 @@ use eframe::egui;
 use netlane::{
     apps::App,
     habits::{Habits, in_words},
+    i18n::tr,
     sys::Program,
 };
 
@@ -60,10 +61,17 @@ impl Again {
         }
         let mut answer = None;
         widgets::card(ui, |ui| {
-            theme::heading(ui, "Close the same programs as last time?", theme::SECTION);
+            theme::heading(
+                ui,
+                tr("Close the same programs as last time?"),
+                theme::SECTION,
+            );
             theme::muted(
                 ui,
-                format!("{game} is open, and so are these. Switch off what you want to keep."),
+                tr!(
+                    "{game} is open, and so are these programs. Switch off the ones you want to keep.",
+                    game = game
+                ),
             );
             ui.horizontal_wrapped(|ui| {
                 for (app, ticked) in &mut self.offer {
@@ -76,16 +84,14 @@ impl Again {
                 let label = widgets::close_label(count);
                 if ui
                     .add_enabled(count > 0, theme::primary(&label))
-                    .on_hover_text(
-                        "Works like their own X button: with unsaved work, they ask first.",
-                    )
+                    .on_hover_text(tr("Programs with unsaved work ask you before they close."))
                     .clicked()
                 {
                     let (close, keep): (Vec<_>, Vec<_>) =
                         self.offer.drain(..).partition(|(_, ticked)| *ticked);
                     let apps = |list: Vec<(App, bool)>| list.into_iter().map(|(app, _)| app);
                     answer = Some(Answer::Close(apps(close).collect(), apps(keep).collect()));
-                } else if ui.button("Not now").clicked() {
+                } else if ui.button(tr("Keep programs open")).clicked() {
                     answer = Some(Answer::NotNow);
                 }
             });

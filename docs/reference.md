@@ -23,12 +23,12 @@ The verdict decides the next step:
 
 | Verdict | Fix |
 |---|---|
-| The lag starts in your home | Network cable, or better Wi-Fi. No setting helps |
+| The lag comes from your home network | Network cable, or better Wi-Fi. No setting helps |
 | The lag comes from your internet connection | Turn off other devices, restart the modem, then send the report to the provider |
-| The lag comes from the game server or the way to it | Another server in the game, or a VPN with a nearby exit |
-| Uploads make your game lag | `netlane tune --cap steam.exe=2 --apply` |
-| Downloads make your game lag | Pause downloads, or SQM on the router |
-| Your connection is fine | Not your internet. Check the FPS |
+| The lag comes from the game server or the route to it | Another server in the game, or a VPN with a nearby exit |
+| Uploads cause lag in your game | `netlane tune --cap steam.exe=2 --apply` |
+| Downloads cause lag in your game | Pause downloads, or SQM on the router |
+| Your connection looks good | Not your internet. Check the FPS |
 
 ## Other games
 
@@ -102,9 +102,11 @@ VPN programs that only redirect single games, and VPNs dialled through Windows u
 
 While your game is open and netlane is running, it notes how the game goes. After you close the game, a message tells you, and the page History keeps the last 300 games. Games shorter than two minutes are left out, and lag within ten seconds counts once.
 
+"Lag by time of day" puts the last 30 days together into one day: how often it lagged in one hour of play, for each hour. It needs 15 minutes of play in at least three different hours. Hours are marked red if it lags at least twice an hour there and 2.5 times as often as at other times. Games from before version 0.16.0 are not in it, because they were saved without hours.
+
 If the game never shows its server, the ping is that to the internet. The mouse over the ping says which one it is.
 
-The file is `%APPDATA%\netlane\sessions.jsonl` or `~/.config/netlane/sessions.jsonl`. It holds no IP addresses, and nothing is sent anywhere. "Delete history" removes it.
+The file is `%APPDATA%\netlane\sessions.jsonl` or `~/.config/netlane/sessions.jsonl`. It holds no IP addresses, and nothing is sent anywhere. "Delete game" takes one game out of it, and "Delete history" all. Both ask first.
 
 ## Server lists
 
@@ -163,8 +165,9 @@ The page PC and `netlane apps` show for each program:
 
 - Yellow means a lot: from 5% of the processor, 500 MB of memory or 10% of the graphics card.
 - "Close" asks a program to close its windows, like its own X button, so it can still ask to save. Programs that hide beside the clock keep running, and netlane says so. Closing needs Windows.
-- Games, parts of Windows and programs without a window cannot be ticked. "Choose what starts with Windows" opens the settings of Windows for those.
+- Games, parts of Windows and programs without a window cannot be selected. "Manage startup apps" opens the settings of Windows for those.
 - netlane remembers what you close, separately for each game. When that game starts while some of it is open, it asks once, above the page or with a message beside the clock. Switching a program off in the question makes netlane forget it. "Not now" changes nothing. Optimize has a switch that ends the question.
+- Chat windows, browsers and game stores never count as games, also if they were added by mistake. They are in `NO_GAMES` in `src/profile.rs`.
 - The memory that is free again is measured before and after. Other programs change it too, so it can differ from the estimate.
 
 ## Configuration

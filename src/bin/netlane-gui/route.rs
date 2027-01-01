@@ -1,6 +1,7 @@
 use eframe::egui::{self, Align2, Pos2, Sense, Stroke, vec2};
 use netlane::{
     analysis::{Analyzer, Segment, ms, times},
+    i18n::tr,
     path::NetPath,
 };
 
@@ -55,8 +56,8 @@ pub fn show(
             6.0,
         ));
         let state = match totals[index] {
-            0 => "no lag".to_owned(),
-            count => format!("lagged {}", times(count)),
+            0 => tr("no lag").to_owned(),
+            count => tr!("lagged {times}", times = times(count)),
         };
         painter.text(
             Pos2::new(middle.x, y + 20.0),
@@ -68,22 +69,26 @@ pub fn show(
         spoken.push(format!("{}: {state}", theme::name(segment)));
     }
 
-    place(&painter, stop(0), Icon::Computer, "This PC", "", "");
+    place(&painter, stop(0), Icon::Computer, tr("This PC"), "", "");
     for segment in Segment::ALL {
         let name = match segment {
-            Segment::Lan => "Router",
-            Segment::Isp if path.is_some_and(|p| p.vpn.is_some()) => "VPN",
-            Segment::Isp => "Internet provider",
-            Segment::Remote if path.is_some_and(|p| !p.reached) => "Last answer",
-            Segment::Remote if on_game => "Game server",
-            Segment::Remote => "The internet",
+            Segment::Lan => tr("Router"),
+            Segment::Isp if path.is_some_and(|p| p.vpn.is_some()) => tr("VPN"),
+            Segment::Isp => tr("Internet provider"),
+            Segment::Remote if path.is_some_and(|p| !p.reached) => tr("Last answer"),
+            Segment::Remote if on_game => tr("Game server"),
+            Segment::Remote => tr("Internet"),
         };
         let latency = match (path, analyzer.summary(segment)) {
             (Some(_), Some(s)) if s.loss_pct >= 0.1 && !analyzer.throttles_ping(segment) => {
-                format!("{}, {:.1}% lost", ms(s.median), s.loss_pct)
+                tr!(
+                    "{ping}, {lost}% lost",
+                    ping = ms(s.median),
+                    lost = format!("{:.1}", s.loss_pct)
+                )
             }
             (Some(_), Some(s)) => ms(s.median),
-            (Some(p), None) if p.boundary(segment).is_none() => "no answer".into(),
+            (Some(p), None) if p.boundary(segment).is_none() => tr("no answer").into(),
             _ => String::new(),
         };
         let address = path

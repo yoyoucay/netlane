@@ -83,12 +83,49 @@ impl Profile {
         self.processes.iter().try_for_each(|p| check_executable(p))
     }
 
+    /// False if it only consists of programs that are no games, such as the chat of a store.
+    pub fn is_game(&self) -> bool {
+        !self.processes.iter().all(|exe| is_no_game(exe))
+    }
+
     fn invalid(&self, reason: &str) -> Error {
         Error::ProfileInvalid {
             id: self.id.clone(),
             reason: reason.into(),
         }
     }
+}
+
+/// Programs that stay open beside games, and that a click can turn into a "game" by mistake. Game
+/// stores even keep some of them in the folders of their games.
+const NO_GAMES: [&str; 22] = [
+    "Battle.net.exe",
+    "Discord.exe",
+    "EADesktop.exe",
+    "EpicGamesLauncher.exe",
+    "EpicWebHelper.exe",
+    "GalaxyClient.exe",
+    "Riot Client.exe",
+    "RiotClientServices.exe",
+    "Spotify.exe",
+    "Telegram.exe",
+    "UbisoftConnect.exe",
+    "WhatsApp.exe",
+    "XboxPcApp.exe",
+    "brave.exe",
+    "chrome.exe",
+    "firefox.exe",
+    "msedge.exe",
+    "obs64.exe",
+    "opera.exe",
+    "steam.exe",
+    "steamwebhelper.exe",
+    "upc.exe",
+];
+
+/// Whether this program is known to be something else than a game.
+pub fn is_no_game(exe: &str) -> bool {
+    NO_GAMES.iter().any(|name| name.eq_ignore_ascii_case(exe))
 }
 
 /// These names end up in a PowerShell command, so anything beyond a plain file name is rejected.
@@ -112,8 +149,11 @@ pub fn load(user_file: Option<&Path>) -> Result<Vec<Profile>> {
         }
         None => Vec::new(),
     };
+    // Lists from before version 0.16.0 can hold the chat of a store, which always runs and so
+    // would stay chosen next to the real game.
     for other in saved()?
         .into_iter()
+        .filter(Profile::is_game)
         .chain(parse(BUILTIN, Path::new("builtin.toml"))?)
     {
         if !profiles.iter().any(|p| p.id == other.id) {
@@ -171,6 +211,9 @@ fn save_to(path: &Path, known: &[Profile], name: &str, process: &str) -> Result<
         "" => process,
         name => name,
     };
+    if is_no_game(process) {
+        return Err(Error::NotAGame(process.into()));
+    }
     let profile = Profile::simple(slug(name), name, vec![process.into()])?;
     if known.iter().any(|p| p.id == profile.id) {
         return Err(Error::GameExists(name.into()));
@@ -249,6 +292,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_chat_window_is_no_game() {
+        let of = |exe: &str| Profile::ad_hoc("X", vec![exe.into()]).unwrap().is_game();
+        assert!(!of("SteamWebHelper.exe") && !of("discord.exe"));
+        assert!(of("reverse1999.exe"));
+        assert!(load(None).unwrap().iter().all(Profile::is_game));
+    }
+
+    #[test]
     fn builtin_profiles_are_valid() {
         let profiles = load(None).unwrap();
         assert_eq!(select(profiles, "POE2").unwrap().name, "Path of Exile 2");
@@ -279,6 +330,10 @@ mod tests {
         save_to(&path, &games(), "", "dota2.exe").unwrap();
         assert!(save_to(&path, &games(), "Bad", "a'; rm").is_err());
         assert!(save_to(&path, &games(), "!!!", "x.exe").is_err());
+        assert!(matches!(
+            save_to(&path, &games(), "A chat", "steamwebhelper.exe"),
+            Err(Error::NotAGame(_))
+        ));
         assert_eq!(games().len(), 2);
         assert_eq!(games()[0].processes, ["cs2.exe"]);
 

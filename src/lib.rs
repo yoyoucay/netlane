@@ -1,17 +1,21 @@
 //! Engine shared by the `netlane` command line and the `netlane-gui` window.
 
+pub mod about;
 pub mod alerts;
 pub mod analysis;
 pub mod apps;
 pub mod boost;
 pub mod cli;
+pub mod daytime;
 pub mod diagnose;
 mod discover;
 pub mod error;
+pub mod feedback;
 pub mod follow;
 pub mod glance;
 pub mod gpu;
 pub mod habits;
+pub mod i18n;
 mod load;
 pub mod monitor;
 pub mod netmode;

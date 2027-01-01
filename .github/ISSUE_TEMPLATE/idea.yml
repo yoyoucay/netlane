@@ -1,6 +1,7 @@
 name: An idea
 description: Something that would make netlane better
 labels: [enhancement]
+assignees: [yoyoucay]
 body:
   - type: markdown
     attributes:

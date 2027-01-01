@@ -41,26 +41,26 @@ Code: `tests/cli.rs`.
 |---|---|---|---|
 | W1 | First start with a game open | Open a game from Steam, then netlane | The game is selected. Live shows the ping |
 | W2 | Start without a game | Open netlane | "Waiting for your game" and a hint where to pick one |
-| W3 | Keep a game | Pick a program from the list, "Add to my games", close and open netlane | It is under "Games netlane knows" and still selected |
-| W4 | Remove a game | "Remove from my games" | Gone from the list, still being measured |
-| W5 | Find the nearest server | Servers, "Find nearest", "Watch" | List sorted by ping. Live measures the chosen server |
+| W3 | Keep a game | Pick a program from the list, "Add game", close and open netlane | It is under "Your games" and still selected |
+| W4 | Remove a game | "Remove game" | Gone from the list, still being measured |
+| W5 | Find the nearest server | Servers, "Find nearest server", "Watch server" | List sorted by ping. Live measures the chosen server |
 | W6 | Game without server list | Pick such a game, open Servers | Says that there is none, and what to do instead |
-| W7 | Run a test twice | Test, "Run test", then "Run test again" | A verdict, then a comparison with the first run |
-| W8 | Cancel a test | "Run test", "Cancel" | Back to the start. Live measures again |
-| W9 | Game mode | Optimize, switch on "Keep Wi-Fi quiet while I play", open and close the game | "Ready", then "Active" on Wi-Fi or "Not needed" on cable, then "Ready" |
-| W10 | Find uploading programs | Optimize, "Find programs that upload" with OneDrive or Steam open | They are added with a limit of 2 Mbit/s |
-| W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Your game comes first" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
-| W12 | Refuse the administrator question | "Apply changes", then "No" | "Not applied. Your settings are as they were." |
-| W13 | Return from a watched server | After W5, "Back to automatic" | The address is gone. Live follows the game again |
+| W7 | Run a test twice | Test, "Start test", then "Start test again" | A verdict, then a comparison with the first run |
+| W8 | Cancel a test | "Start test", "Cancel test" | Back to the start. Live measures again |
+| W9 | Game mode | Optimize, switch on "Pause Wi-Fi searches while you play", open and close the game | "Ready", then "Active" on Wi-Fi or "Not needed" without Wi-Fi, then "Ready" |
+| W10 | Find uploading programs | Optimize, "Find uploading programs" with OneDrive or Steam open | They are added with a limit of 2 Mbit/s |
+| W11 | Apply and undo | Optimize, "Apply changes", allow it, restart Windows, "Undo changes" | "Your game has priority" with the list of changes, then the form again. `Get-NetQosPolicy` shows no `netlane-` entry afterwards |
+| W12 | Refuse the administrator question | "Apply changes", then "No" | It says that the changes weren't applied and that the settings are as before |
+| W13 | Return from a watched server | After W5, "Use automatic server" | The address is gone. Live follows the game again |
 | W14 | Temperature and power | PC, with a card of each brand | Name, temperature, power and fan, as far as the driver tells them, and the same temperature as in Task Manager |
-| W15 | Lower the power limit and undo it | GPU, choose a value, "Use less power", allow it, then "Back to normal power" | The limit is shown as active, power falls under load, then the slider returns and the limit is as before |
+| W15 | Lower the power limit and undo it | PC, choose a value, "Lower power", allow it, then "Restore normal power" | The limit is shown as active, power falls under load, then the slider returns and the limit is as before |
 | W16 | Card refuses the limit | W15 with automatic tuning on in AMD Software | Says to change that first. Nothing stays applied |
 | W17 | Programs that use the card | GPU, with a game and a browser playing a video open. "Close", then "Close all its windows" for the browser | Numbers close to those in Task Manager. No button for the game. Only the browser closes |
 | W18 | Start again after watching a server | W5, wait 30 s, close and open netlane, then enter the game world | Path of Exile 2: the address is gone, and Live shows the game's own server a few seconds after entering. Games that hide their server: the address is still set |
-| W19 | Close to the icon | Close the window with a game open. Click the icon, close again, start netlane a second time, then right-click the icon and pick "Quit" | The first time, a message says where netlane went. The icon and the second start open the same window. After "Quit" no netlane is left in Task Manager |
+| W19 | Close to the icon | Close the window with a game open. Click the icon, close again, start netlane a second time, then right-click the icon and choose "Quit Netlane" | The first time, a message says where netlane went. The icon and the second start open the same window. After that, no netlane is left in Task Manager |
 | W20 | Alert about lag | W19 with the window closed. Start a big upload or download that causes spikes | A message with the right cause, or only the sound in a full-screen game. Not again within five minutes |
 | W21 | Alert about heat | The same with the graphics card at 95 °C or more | A message after about 30 seconds |
-| W22 | Switch it off | Optimize, switch off "Keep running when I close the window", close | netlane is gone |
+| W22 | Switch it off | Optimize, switch off "Keep running when the window is closed", close | netlane is gone |
 | W23 | Look back at a game | Play for more than two minutes with the window closed, close the game, then open History | A message says how long, the ping, and how often it lagged and why. History shows the same with the time and the graphics card |
 | W24 | Quit netlane during a game | Play for more than two minutes, quit netlane, start it again | The game up to then is in History |
 | W25 | Start another game | With netlane beside the clock, start a game, then a second one, and close the first. Then pick a game by hand that is not open | netlane follows the first, stays with it while it is open, and moves on to the second. The game picked by hand stays |
@@ -68,12 +68,12 @@ Code: `tests/cli.rs`.
 | W27 | Install | Run the setup, sign out and in | netlane is in the Start menu and under "Installed apps". After signing in, only its icon appears |
 | W28 | Update | Run a newer setup while netlane is running | netlane closes by itself and is replaced. Games and history are still there |
 | W29 | Uninstall | With a power limit or priority active, uninstall under "Installed apps" | Windows asks for permission once, the changes are undone, and nothing starts with Windows any more. Games and history stay |
-| W30 | Welcome | Open netlane with and without a game open, and once after "Don't show this again on next startup" was switched on. Then switch "Show the welcome" on again under Optimize | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Not shown, the last page opens. Switched on again, it is back |
+| W30 | Welcome | Open netlane with and without a game open, and once after "Don't show this again on next startup" was switched on. Then switch "Show the welcome page" on again under Optimize | It looks for the game, the connection and the card one after the other, then says what to do next. Enter or the button goes on. Not shown, the last page opens. Switched on again, it is back |
 | W31 | Close what uses the card | PC, close one program without and one with unsaved work | Game on top, then open programs, background and Windows. The first is reported as closed, the second as still open because it asks something. Games have no Close |
-| W32 | Report a problem | Provoke an error, for example a damaged game list, then click "Something not working?" and "Copy" | The text names version, system, game, measurements, card, changes and the error. No address and no user name |
-| W33 | Update from the window | Switch off "Start with Windows", then click "Update to ..." in an older installed version, once with a damaged download | The damaged one is refused and nothing changes. The good one is installed, and netlane opens again by itself with the new version. "Start with Windows" is still off |
-| W34 | No release to see | Click "Look for updates" while GitHub shows no release | A message says that none was found, and where to look |
-| W35 | Free the PC | PC, with a game, a browser and others open. Tick two, one of them with unsaved work, and close them | The game is on top and cannot be ticked. One is closed, the other is reported as still open. A line says how much memory is free again. The figures match Task Manager roughly |
+| W32 | Feedback | Provoke an error, for example a damaged game list. Click "Feedback", write some words and send. Also send an idea and an opinion | The browser opens a new issue with title, words and, only for a problem, the report. It names version, system, game, measurements, card, changes and the error, and no address and no user name. An idea needs some words |
+| W33 | Update from the window | Switch off "Start with Windows", then click "Update to version ..." in an older installed version, once with a damaged download | The damaged one is refused and nothing changes. The good one is installed, and netlane opens again by itself with the new version. "Start with Windows" is still off |
+| W34 | No release to see | Click "Check for updates" while GitHub shows no release | A message says that none was found, and where to look |
+| W35 | Free the PC | PC, with a game, a browser and others open. Tick two, one of them with unsaved work, and close them | The game is on top and cannot be selected. One is closed, the other is reported as still open. A line says how much memory is free again. The figures match Task Manager roughly |
 | W36 | Lower the ping | Optimize, before and after a search under Servers, with a VPN and with OneDrive open | What needs attention is on top with a button to the right page, and becomes green once it is done |
 | W37 | netlane is modest | Close the window, play, and look at netlane in Task Manager | Close to 0% of the processor |
 | W38 | Close the same again | Close two programs for a game on the PC page. Quit the game, open the programs and the game again. Switch one off in the question and close the other. Repeat with only the icon | netlane asks once. The program that was switched off is not asked about again. With only the icon, a message beside the clock asks, and a click opens netlane. Also after a restart of netlane |
@@ -81,6 +81,13 @@ Code: `tests/cli.rs`.
 | W40 | Windows that is too old | Run the setup on Windows 8.1 or older | It says that Windows 10 is needed, and installs nothing |
 | W41 | Terms in the setup | Open the setup on a PC without netlane, and open it again afterwards | The first time it shows the terms and needs "I Agree". The second time it starts with the choices |
 | W42 | How it goes on the icon | Look at the icon and hold the mouse over it: without a game, in a game, after one lag, after several, and after the game is closed | No sign, green dot, yellow triangle, red square, no sign. The text says the same in words, with the place that causes the lag |
+| W43 | When it lags | Play on several days at different hours, then open History | A bar for each hour in which you played. The sentence above names the worst hours and what to do, or says that the time makes no difference |
+| W44 | Wide window | Open Optimize, PC and History in a maximised window, then make it narrow. Scroll down, restart netlane | Two columns on the wide window, one on the narrow one. After the restart, every page starts at its top |
+| W45 | A chat is no game | Open the chat window of Steam beside a game, try to add it to your games, and start with a list in which it was saved by an old version | It can't be added, and an old entry is not shown. It is listed under "Open programs" and can be selected. netlane does not switch to it, and it does not appear in the history |
+| W46 | About | Click "About" at the bottom | The creator, everybody in `CONTRIBUTORS.md`, and the terms. The button opens the page on GitHub |
+| W47 | Both languages | Start netlane on a PC in Bahasa Indonesia, or switch at the bottom. Open every page, Feedback, About and the menu of the icon. Restart netlane | Every text changes and fits, the line about the server within seconds. The choice stays after the restart |
+| W48 | Delete from the history | History, "Delete game" in a line, "Cancel", then again and confirm. Then "Delete history" | It asks each time and says that it can't be undone. Only the confirmed game is gone, then all |
+| W49 | A release without setup | Let GitHub show a newer version without `netlane-setup-x64.exe`, click "Check for updates" | It says which version is available, and that its setup isn't ready yet |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38 and W40 to W42 need Windows. W11 changes the machine until it is undone.
 
@@ -98,14 +105,14 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W8 | Passed | Not run | Not run |
 | W9 | Windows only | Passed for "Ready" and "Not needed". Wine has no Wi-Fi, so "Active" was not seen | Not run |
 | W10 | Windows only | Passed | Not run |
-| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Your game comes first" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
+| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Your game has priority" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
 | W12 | Windows only | Not possible, Wine has no administrator question | Not run |
 | G1 to G6, G9 | Windows only | Passed with version 0.5.0 | Not run, W14 to W17 instead |
 | G7 | Windows only | Passed with version 0.4.0 | Not run, W17 instead |
 | G8 | Windows only | Failed with 0.4.0, passed with 0.4.1 | Not run, W15 instead |
 | W13 | Passed with version 0.3.1 and local addresses | Not run | Not run |
 | W14 | Windows only | Passed with the stand-in | All values read on a Radeon RX 7600 XT with driver 32.0.31041.1004, through `netlane gpu`. Not compared with AMD Software. NVIDIA and Intel cards not run |
-| W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, but wrongly said that the card was back at another limit. The owner reports that undo works. 0.4.1 not run |
+| W15 | Windows only | Passed with the stand-in | 0.4.0 applied -6%, the lowest the card allows, and the owner reports that undo works. With 0.16.0, the limit of -6% is shown as active |
 | W16 | Windows only | Passed on the command line with the stand-in | Not run |
 | W17 | Windows only | Passed with stand-in counters and programs | Listed through `netlane gpu` with Path of Exile 2 open, at 52%. Not compared with Task Manager, closing not run |
 | W18 | Passed with version 0.4.2, local addresses and a log file written by hand | Not run | Passed with version 0.4.2 and Path of Exile 2: the watched address was gone, and Live followed the game's server at 3 ms |
@@ -114,22 +121,29 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W20 | Windows only | Passed with version 0.5.0 and made-up pings, window closed | Not run |
 | W30 | Passed with version 0.15.0 | Passed with version 0.10.0 | Not run |
 | W31 | Windows only | Passed with version 0.10.0 and made-up usage | Not run |
-| W32 | Passed with version 0.11.0 | Passed with version 0.11.0 | Not run |
+| W32 | Passed with version 0.16.0 up to the address that the browser gets. Sending on GitHub not run | Report passed with version 0.11.0 | Not run |
 | W33 | Windows only | Passed with version 0.11.0, with a local stand-in for GitHub | Not run |
 | W34 | Passed with version 0.11.0 | Not run | Not run |
-| W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | Not run |
+| W35 | List passed with version 0.12.0. Closing is Windows only | Passed with version 0.12.0 and made-up usage of the card. 1.8 GB became free | List seen with version 0.16.0 next to Path of Exile 2: game on top, figures plausible. Closing was not reported |
 | W36 | Passed with version 0.12.0, without a VPN and OneDrive | Passed with version 0.12.0, the same | Not run |
-| W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | Not run |
+| W37 | Windows only | Not conclusive: an empty window of the same toolkit needs as much under Wine | 2% of the processor and 74 MB with its window open, version 0.16.0. As an icon not reported |
 | W38 | Windows only | Passed with version 0.13.0. Wine does not pass on a click on the message | Not run |
 | W39 | Passed with version 0.13.0, see below | Linux only | Linux only |
 | W40 | Windows only | Passed with version 0.13.0, with Wine as Windows 7 and 8.1 | Not run |
 | W41 | Windows only | Passed with version 0.14.0 | Not run |
 | W42 | Windows only | Passed with version 0.15.0 and real lost pings | Not run |
+| W43 | Passed with version 0.16.0 and made-up games | Not run | Not run |
+| W44 | Passed with version 0.16.0 | Passed with version 0.16.0 | Passed for the two columns with version 0.16.0 at 1920 pixels. The restart was not reported |
+| W45 | Tests only | Passed with version 0.16.0, adding only in tests | Failed with a chat that was saved as a game before: it stayed selected next to Path of Exile 2. Fixed, and passed under Wine with the same list. Not run again |
+| W46 | Passed with version 0.16.0 | Not run | Not run |
+| W47 | Passed with version 0.16.0 | Window, setup and update passed with version 0.16.0. The menu of the icon not looked at | Not run |
+| W48 | Passed with version 0.16.0 for one game. The whole history not run | Not run | Not run |
+| W49 | Not run | Not run | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
-| W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | Not run |
+| W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | W23: three games were in the history of version 0.15.0, with time, ping, lag and temperature. The message after the game was not reported |
 | W21 | Windows only | Passed with version 0.5.0 and `FAKE_ADLX=hot`, window closed | Not run |
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.

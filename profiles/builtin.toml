@@ -18,7 +18,7 @@ id = "cs2"
 name = "Counter-Strike 2"
 processes = ["cs2.exe", "cs2"]
 servers = "valve"
-server_setting = "The game picks the server itself. A lower maximum matchmaking ping in its settings keeps you on near ones."
+server_setting = "The game chooses the server. Set a lower maximum matchmaking ping in its settings to stay on nearby servers."
 
 [[game]]
 id = "dota2"
@@ -32,7 +32,7 @@ id = "tf2"
 name = "Team Fortress 2"
 processes = ["tf_win64.exe", "tf.exe", "tf_linux64"]
 servers = "valve"
-server_setting = "The game picks the server itself. A lower ping limit in its matchmaking settings keeps you on near ones."
+server_setting = "The game chooses the server. Set a lower ping limit in its matchmaking settings to stay on nearby servers."
 
 [[game]]
 id = "deadlock"

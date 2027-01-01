@@ -99,7 +99,7 @@ fn newer(release: &str, downloads: &str, current: &str) -> Result<Option<Update>
         .assets
         .into_iter()
         .find(|asset| asset.name == SETUP)
-        .ok_or_else(|| failed(format!("version {version} has no {SETUP}")))?;
+        .ok_or_else(|| Error::NoSetup(version.into()))?;
     let sha256 = setup
         .digest
         .as_deref()

@@ -4,7 +4,7 @@ use eframe::egui::{
     self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Pos2, Shape,
     Stroke, TextStyle, Vec2, Visuals,
 };
-use netlane::{analysis::Segment, gpu::Heat, verdict::Quality};
+use netlane::{analysis::Segment, gpu::Heat, i18n::tr, verdict::Quality};
 
 pub const BACKGROUND: Color32 = Color32::from_rgb(0x12, 0x21, 0x2a);
 pub const SURFACE: Color32 = Color32::from_rgb(0x18, 0x2a, 0x33);
@@ -53,9 +53,9 @@ pub fn heat(heat: Heat) -> Color32 {
 
 pub fn name(segment: Segment) -> &'static str {
     match segment {
-        Segment::Lan => "Your home",
-        Segment::Isp => "Your internet",
-        Segment::Remote => "To the game",
+        Segment::Lan => tr("Your home"),
+        Segment::Isp => tr("Your internet"),
+        Segment::Remote => tr("To the game"),
     }
 }
 

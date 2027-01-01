@@ -13,6 +13,7 @@ use chrono::{DateTime, Local};
 use crate::{
     analysis::{Spike, Tick, ms},
     error::Error,
+    i18n::tr,
     path::NetPath,
     profile::Profile,
     target::Target,
@@ -29,7 +30,7 @@ pub enum Source {
 pub enum Event {
     Path(Target, NetPath),
     Tick(DateTime<Local>, Tick),
-    Notice(String),
+    Notice(Error),
     /// Probing cannot continue.
     Fatal(Error),
 }
@@ -89,9 +90,9 @@ fn follow_target(source: &Source, path: &SharedPath, events: &Sender<Event>, sto
                     Some(Event::Path(target, traced))
                 }
                 Err(error @ Error::IcmpUnavailable(_)) => Some(Event::Fatal(error)),
-                Err(error) => Some(Event::Notice(format!("{error}. Retrying"))),
+                Err(error) => Some(Event::Notice(error)),
             },
-            Err(error) => Some(Event::Notice(error.to_string())),
+            Err(error) => Some(Event::Notice(error)),
         };
         if event.is_some_and(|e| events.send(e).is_err()) {
             return;
@@ -120,8 +121,12 @@ fn probe_loop(path: &SharedPath, interval: Duration, events: &Sender<Event>, sto
 
 pub fn spike_size(spike: Spike) -> String {
     match (spike.rtt, spike.baseline) {
-        (Some(rtt), Some(base)) => format!("{} instead of {}", ms(rtt), ms(base)),
+        (Some(rtt), Some(base)) => tr!(
+            "{ping} instead of {usual}",
+            ping = ms(rtt),
+            usual = ms(base)
+        ),
         (Some(rtt), None) => ms(rtt),
-        (None, _) => "no answer".into(),
+        (None, _) => tr("no answer").into(),
     }
 }

@@ -13,6 +13,7 @@ use chrono::Local;
 use eframe::egui;
 use netlane::{
     error::{Error, Result},
+    i18n::tr,
     report,
     update::{self, Update},
 };
@@ -48,16 +49,6 @@ pub struct Updater {
 
 fn ended_early() -> Error {
     Error::Update("it stopped early".into())
-}
-
-/// Failures of the connection have technical names, which only help whoever reads the report.
-fn for_player(error: &Error) -> String {
-    match error {
-        Error::Update(_) => {
-            "The update did not work. Check your internet and try again a little later".into()
-        }
-        clear => clear.to_string(),
-    }
 }
 
 impl Updater {
@@ -112,14 +103,14 @@ impl Updater {
                     Ok(Some(update)) => State::Found(update),
                     Ok(None) => {
                         if asked {
-                            widgets::toast(ctx, "You have the newest version");
+                            widgets::toast(ctx, tr("You have the newest version"));
                         }
                         State::Idle
                     }
                     Err(error) => {
                         report::remember(&error);
                         if asked {
-                            widgets::toast(ctx, for_player(&error));
+                            widgets::toast(ctx, error.for_player());
                         }
                         State::Idle
                     }
@@ -135,7 +126,7 @@ impl Updater {
                     Ok(()) => State::Started,
                     Err(error) => {
                         report::remember(&error);
-                        widgets::toast(ctx, for_player(&error));
+                        widgets::toast(ctx, error.for_player());
                         State::Found(update.clone())
                     }
                 };
@@ -148,20 +139,20 @@ impl Updater {
     pub fn show(&mut self, ui: &mut egui::Ui) {
         match &self.state {
             State::Idle => {
-                let text = egui::RichText::new("Look for updates").small();
+                let text = egui::RichText::new(tr("Check for updates")).small();
                 let button = egui::Button::new(text).frame_when_inactive(false);
                 if ui.add(button).clicked() {
                     self.look(true);
                 }
             }
             State::Looking { .. } => {
-                theme::small(ui, "Looking for updates");
+                theme::small(ui, tr("Checking for updates..."));
             }
             State::Found(update) if cfg!(windows) => {
-                let label = format!("Update to {}", update.version);
+                let label = tr!("Update to version {version}", version = update.version);
                 let clicked = ui
                     .add(theme::primary(&label))
-                    .on_hover_text("netlane closes, updates itself and opens again. Your games, settings and history stay.")
+                    .on_hover_text(tr("Netlane closes, installs the update and opens again. Your games, settings and history are kept."))
                     .clicked();
                 if clicked {
                     let update = update.clone();
@@ -169,7 +160,10 @@ impl Updater {
                 }
             }
             State::Found(update) => {
-                theme::small(ui, &format!("Version {} is out", update.version));
+                theme::small(
+                    ui,
+                    &tr!("Version {version} is available", version = update.version),
+                );
             }
             State::Installing {
                 received, update, ..
@@ -177,10 +171,16 @@ impl Updater {
                 let part = received.load(Ordering::Relaxed) as f32 / update.size.max(1) as f32;
                 let size = egui::vec2(120.0, 6.0);
                 widgets::bar(ui, egui::Id::new("update"), size, part, theme::GOOD);
-                theme::small(ui, &format!("Downloading version {}", update.version));
+                theme::small(
+                    ui,
+                    &tr!("Downloading version {version}...", version = update.version),
+                );
             }
             State::Started => {
-                theme::small(ui, "Updating. netlane opens again in a moment");
+                theme::small(
+                    ui,
+                    tr("Installing the update. Netlane will open again in a moment."),
+                );
             }
         }
     }

@@ -1,4 +1,7 @@
-use crate::analysis::{Analyzer, Segment, Summary, ms, times};
+use crate::{
+    analysis::{Analyzer, Segment, Summary, ms, times},
+    i18n::tr,
+};
 
 const GOOD_PING_MS: f64 = 60.0;
 const HIGH_PING_MS: f64 = 120.0;
@@ -28,9 +31,9 @@ impl Quality {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Good => "Good",
-            Self::Slow => "Slow",
-            Self::Bad => "Bad",
+            Self::Good => tr("Good"),
+            Self::Slow => tr("Slow"),
+            Self::Bad => tr("Bad"),
         }
     }
 }
@@ -56,14 +59,14 @@ pub enum Kind {
 impl Kind {
     pub fn title(self) -> &'static str {
         match self {
-            Self::Lan => "The lag starts in your home",
-            Self::Isp => "The lag comes from your internet connection",
-            Self::Remote => "The lag comes from the game server or the way to it",
-            Self::UploadBloat => "Uploads make your game lag",
-            Self::DownloadBloat => "Downloads make your game lag",
-            Self::HighPing => "Your ping is high all the time",
-            Self::Clean => "Your connection is fine",
-            Self::PartlyClean => "Your connection is fine, as far as it can be checked",
+            Self::Lan => tr("The lag comes from your home network"),
+            Self::Isp => tr("The lag comes from your internet connection"),
+            Self::Remote => tr("The lag comes from the game server or the route to it"),
+            Self::UploadBloat => tr("Uploads cause lag in your game"),
+            Self::DownloadBloat => tr("Downloads cause lag in your game"),
+            Self::HighPing => tr("Your ping is always high"),
+            Self::Clean => tr("Your connection looks good"),
+            Self::PartlyClean => tr("Your connection looks good, as far as we can check"),
         }
     }
 
@@ -78,30 +81,30 @@ impl Kind {
 
     pub fn action(self) -> &'static str {
         match self {
-            Self::Lan => {
-                "Use a network cable instead of Wi-Fi if you can. If not, move closer to the router, and restart it. No setting on this PC can fix a weak Wi-Fi signal."
-            }
-            Self::Isp => {
-                "Turn off other devices and test again. If it still lags, restart your modem. If that does not help, send the report to your internet provider."
-            }
-            Self::Remote => {
-                "Your home and your internet are fine. Choose another server in the game and test again. If only one server lags, you can wait, or try a VPN."
-            }
-            Self::UploadBloat => {
-                "Something sends data while you play, such as cloud storage or a video upload. Limit it on the Optimize page or pause it, also on other devices."
-            }
-            Self::DownloadBloat => {
-                "Pause downloads while you play: Steam and other launchers, Windows Update, and videos on other devices."
-            }
-            Self::HighPing => {
-                "The server is probably far away. Choose the nearest one in the game. The Servers page helps you find it."
-            }
-            Self::PartlyClean => {
-                "The game server does not answer the test, which is normal for many games. So the last part of the way could not be checked."
-            }
-            Self::Clean => {
-                "If the game lagged during this test, it was not your internet. The game server may be busy, or the graphics settings too high for this PC: look at the FPS."
-            }
+            Self::Lan => tr(
+                "Use a network cable instead of Wi-Fi if you can. Otherwise, move closer to your router and restart it. No setting on this PC can fix a weak Wi-Fi signal.",
+            ),
+            Self::Isp => tr(
+                "Turn off other devices and test again. If the lag continues, restart your modem. If that doesn't help, send the report to your internet provider.",
+            ),
+            Self::Remote => tr(
+                "Your home network and your internet look good. Choose another server in the game and test again. If only one server lags, wait a while or try a VPN.",
+            ),
+            Self::UploadBloat => tr(
+                "A program or device is uploading while you play, such as cloud storage or a video upload. Limit it on the Optimize page, or pause it, including on other devices.",
+            ),
+            Self::DownloadBloat => tr(
+                "Pause downloads while you play, such as Steam and other launchers, Windows Update, and videos on other devices.",
+            ),
+            Self::HighPing => tr(
+                "The server is probably far away. Open Servers to find the nearest one, then choose it in the game.",
+            ),
+            Self::PartlyClean => tr(
+                "The game server doesn't answer the test, which is normal for many games. We couldn't check the last part of the route.",
+            ),
+            Self::Clean => tr(
+                "If your game lagged during this test, your internet wasn't the cause. The game server may be busy, or the graphics settings may be too high for this PC. Check your FPS.",
+            ),
         }
     }
 }
@@ -127,26 +130,27 @@ pub fn judge(idle: &Analyzer, context: &Context) -> Vec<Finding> {
         if spikes >= MIN_SPIKES && 100.0 * spikes as f64 / ticks >= SPIKE_PCT {
             findings.push(Finding {
                 kind,
-                evidence: format!("It lagged {} during the test.", times(spikes)),
+                evidence: tr!("Lag during the test: {times}.", times = times(spikes)),
             });
         }
     }
 
     if let Some(idle) = remote {
         for (kind, name, load) in [
-            (Kind::UploadBloat, "an upload", context.upload),
-            (Kind::DownloadBloat, "a download", context.download),
+            (Kind::UploadBloat, tr("an upload"), context.upload),
+            (Kind::DownloadBloat, tr("a download"), context.download),
         ] {
             let Some(load) = load else { continue };
             let added = load.median - idle.median;
             if added >= BLOAT_MS || load.loss_pct - idle.loss_pct >= LOADED_LOSS_PCT {
                 findings.push(Finding {
                     kind,
-                    evidence: format!(
-                        "During {name}, your ping went from {} to {}{}.",
-                        ms(idle.median),
-                        ms(load.median),
-                        lost(load.loss_pct)
+                    evidence: tr!(
+                        "During {name}, your ping went from {before} to {after}{lost}.",
+                        name = name,
+                        before = ms(idle.median),
+                        after = ms(load.median),
+                        lost = lost(load.loss_pct)
                     ),
                 });
             }
@@ -154,9 +158,10 @@ pub fn judge(idle: &Analyzer, context: &Context) -> Vec<Finding> {
         if idle.median >= HIGH_PING_MS {
             findings.push(Finding {
                 kind: Kind::HighPing,
-                evidence: format!(
-                    "Your ping is {}. Below {GOOD_PING_MS:.0} ms feels good in most games.",
-                    ms(idle.median)
+                evidence: tr!(
+                    "Your ping is {ping}. Below {good} ms feels good in most games.",
+                    ping = ms(idle.median),
+                    good = format!("{GOOD_PING_MS:.0}")
                 ),
             });
         }
@@ -171,10 +176,10 @@ pub fn judge(idle: &Analyzer, context: &Context) -> Vec<Finding> {
             } else {
                 Kind::PartlyClean
             },
-            evidence: format!(
-                "Your ping is {}{}.",
-                ms(remote.median),
-                lost(remote.loss_pct)
+            evidence: tr!(
+                "Your ping is {ping}{lost}.",
+                ping = ms(remote.median),
+                lost = lost(remote.loss_pct)
             ),
         });
     }
@@ -186,7 +191,10 @@ fn lost(percent: f64) -> String {
     if percent < 0.05 {
         String::new()
     } else {
-        format!(", and {percent:.1}% of the data got lost")
+        tr!(
+            ", and {percent}% of the data was lost",
+            percent = format!("{percent:.1}")
+        )
     }
 }
 

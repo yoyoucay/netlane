@@ -2,6 +2,8 @@
 
 use crate::{
     analysis::{Segment, ms, times},
+    habits::in_words,
+    i18n::tr,
     report::Connection,
 };
 
@@ -64,31 +66,39 @@ pub fn tips(known: &Known<'_>) -> Vec<Tip> {
 }
 
 fn home(connection: &Connection<'_>) -> Option<Tip> {
-    const CABLE: &str = "Use a network cable, or move closer to your router.";
     /// A cable needs less than one, good Wi-Fi two or three.
     const SLOW_MS: f64 = 6.0;
+    let cable = tr("Use a network cable, or move closer to your router.");
     let lagged = connection.lagged[Segment::Lan as usize];
     if lagged > 0 {
-        let text = format!("Your home network lagged {}. {CABLE}", times(lagged));
+        let text = tr!(
+            "Lag from your home network: {times}. {cable}",
+            times = times(lagged),
+            cable = cable
+        );
         return Some(Tip::todo(text, None));
     }
     let typical = connection.analyzer.summary(Segment::Lan)?.median;
     Some(if typical >= SLOW_MS {
-        let text = format!(
-            "Your home network adds {} to your ping. {CABLE}",
-            ms(typical)
+        let text = tr!(
+            "Your home network adds {ping} to your ping. {cable}",
+            ping = ms(typical),
+            cable = cable
         );
         Tip::todo(text, None)
     } else {
-        Tip::fine(format!("Your home network is fast: {}", ms(typical)))
+        Tip::fine(tr!("Your home network is fast: {ping}", ping = ms(typical)))
     })
 }
 
 fn vpn(connection: &Connection<'_>) -> Tip {
     match &connection.path.vpn {
-        None => Tip::fine("No VPN is in the way"),
+        None => Tip::fine(tr("No VPN is on")),
         Some(vpn) => Tip::todo(
-            format!("{vpn} is on. Test once with it and once without it, and keep what is better."),
+            tr!(
+                "{vpn} is on. Run the test once with it on and once with it off, and use the better option.",
+                vpn = vpn
+            ),
             Some(Step::Test),
         ),
     }
@@ -97,7 +107,7 @@ fn vpn(connection: &Connection<'_>) -> Tip {
 fn server(known: &Known<'_>) -> Tip {
     const NOTICEABLE_MS: f64 = 15.0;
     let Some((name, nearest)) = known.nearest else {
-        let text = "Find the server that is nearest to you, and pick it in the game.";
+        let text = tr("Find the server nearest to you, and choose it in the game.");
         return Tip::todo(text, Some(Step::FindServer));
     };
     let playing = known
@@ -108,33 +118,38 @@ fn server(known: &Known<'_>) -> Tip {
         .map(|s| s.median);
     match playing {
         Some(ping) if ping >= nearest + NOTICEABLE_MS => Tip::todo(
-            format!(
-                "Your server needs {}. {name} needs only {}. Change the server in the game.",
-                ms(ping),
-                ms(nearest)
+            tr!(
+                "Your server answers in {ping}, and {name} in {nearest}. Change the server in the game.",
+                ping = ms(ping),
+                name = name,
+                nearest = ms(nearest)
             ),
             Some(Step::FindServer),
         ),
-        Some(ping) => Tip::fine(format!("You play on a near server: {}", ms(ping))),
-        None => Tip::fine(format!(
-            "The nearest server is {name}, {}. Pick it in the game.",
-            ms(nearest)
+        Some(ping) => Tip::fine(tr!(
+            "You're playing on a nearby server: {ping}",
+            ping = ms(ping)
+        )),
+        None => Tip::fine(tr!(
+            "The nearest server is {name}, {ping}. Choose it in the game.",
+            name = name,
+            ping = ms(nearest)
         )),
     }
 }
 
 fn uploads(uploaders: &[&str]) -> Tip {
     if uploaders.is_empty() {
-        return Tip::fine("No program that is known to upload is open");
+        return Tip::fine(tr("No uploading programs found"));
     }
     let names: Vec<&str> = uploaders
         .iter()
         .map(|exe| exe.trim_end_matches(".exe"))
         .collect();
     Tip::todo(
-        format!(
-            "{} can upload while you play. Pause it, or slow it down below.",
-            names.join(", ")
+        tr!(
+            "{programs} may upload while you play. Pause the uploads, or limit them below.",
+            programs = in_words(&names)
         ),
         None,
     )
@@ -160,7 +175,7 @@ mod tests {
             vec!["steam.exe", "OneDrive.exe"],
         ));
         assert_eq!(tips.len(), 2);
-        assert!(!tips[0].fine && tips[0].text.starts_with("steam, OneDrive"));
+        assert!(!tips[0].fine && tips[0].text.starts_with("steam and OneDrive"));
         assert!(tips[1].fine && tips[1].text.contains("Singapore"));
     }
 

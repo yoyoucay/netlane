@@ -4,6 +4,7 @@ use chrono::{DateTime, Duration, Local};
 use eframe::egui::{self, Align2, Pos2, Rect, Sense, Shape, Stroke, vec2};
 use netlane::{
     analysis::{Probe, Segment, ms},
+    i18n::tr,
     verdict::Quality,
 };
 
@@ -93,7 +94,7 @@ pub fn show(ui: &mut egui::Ui, samples: &VecDeque<Sample>, span: Duration) {
         painter.text(
             plot.center(),
             Align2::CENTER_CENTER,
-            "The first results come in a few seconds",
+            tr("Waiting for the first results..."),
             theme::regular(theme::BODY),
             theme::MUTED,
         );
@@ -118,21 +119,24 @@ fn readout(ui: &mut egui::Ui, sample: Sample) {
     ui.label(egui::RichText::new(sample.at.format("%H:%M:%S").to_string()).color(theme::MUTED));
     egui::Grid::new("readout").num_columns(2).show(ui, |ui| {
         for (segment, name) in [
-            (Segment::Remote, "Game server"),
-            (Segment::Isp, "Internet provider"),
-            (Segment::Lan, "Router"),
+            (Segment::Remote, tr("Game server")),
+            (Segment::Isp, tr("Internet provider")),
+            (Segment::Lan, tr("Router")),
         ] {
             ui.label(match sample.tick.get(segment) {
                 Probe::Ms(value) => ms(value),
-                Probe::Lost => "lost".into(),
-                Probe::Absent => "no answer".into(),
+                Probe::Lost => tr("lost").into(),
+                Probe::Absent => tr("no answer").into(),
             });
             ui.label(egui::RichText::new(name).color(theme::MUTED));
             ui.end_row();
         }
     });
     if let Some(spike) = sample.spike {
-        ui.label(format!("It lagged here: {}", theme::name(spike.cause)));
+        ui.label(tr!(
+            "Lag at this moment: {place}",
+            place = theme::name(spike.cause)
+        ));
     }
 }
 
@@ -179,8 +183,8 @@ fn draw_axes(painter: &egui::Painter, scale: &Scale, step: f64) {
             _ => (plot.right(), Align2::RIGHT_CENTER),
         };
         let text = match left.num_minutes() {
-            0 => "now".to_owned(),
-            minutes => format!("{minutes} min ago"),
+            0 => tr("now").to_owned(),
+            minutes => tr!("{minutes} min ago", minutes = minutes),
         };
         painter.text(
             Pos2::new(x, plot.bottom() + AXIS_HEIGHT / 2.0),

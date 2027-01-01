@@ -20,13 +20,17 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/tips.rs` | What the player can do for a lower ping |
 | `src/update.rs` | Looks for a newer release on GitHub and installs it |
 | `src/vpn.rs` | Notices when the way to a server leads through a VPN |
+| `src/about.rs` | The creator, the contributors and the terms, for the window |
+| `src/feedback.rs` | Prepares an issue on GitHub from what the player wants to tell |
 | `src/follow.rs` | Decides when to move on to another game |
 | `src/alerts.rs` | Decides when to tell the player about lag or heat |
 | `src/session.rs` | Notes how a game goes, and keeps the last ones |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
 | `src/apps.rs` | What programs take: processor, memory, graphics card. Advice, and closing them |
 | `src/habits.rs` | Which programs the player closed for which game |
+| `src/daytime.rs` | At which hours of the day it lags |
 | `src/glance.rs` | What the icon beside the clock shows, and its pictures |
+| `src/i18n.rs` | The language of the texts for players, see `docs/ui-text.md` |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
 | `src/netmode.rs` | Reads and writes the network mode in a game's config file |
@@ -94,7 +98,8 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 
 ## Window
 
-- An error that a page shows also goes to `report::remember`, or it is missing in the text under "Something not working?". Private details are removed from the finished text, not from each part.
+- An error that a page shows also goes to `report::remember`, or it is missing in the report that goes with feedback. Private details are removed from the finished text, not from each part.
+- `sides` shows two columns on a wide window and puts them below each other on a narrow one.
 - `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
 - `apps::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The sentence above the list is `Usage::advice`.

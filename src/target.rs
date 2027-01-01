@@ -3,6 +3,7 @@ use std::{fmt, net::Ipv4Addr};
 use crate::{
     discover::{self, Session},
     error::Result,
+    i18n::tr,
     profile::Profile,
 };
 
@@ -49,17 +50,25 @@ impl Target {
         Ok(match session {
             Session::Server(server) => Self {
                 address: *server.ip(),
-                label: format!("{} server {server}", profile.name),
+                label: tr!(
+                    "{game} server {server}",
+                    game = profile.name,
+                    server = server
+                ),
                 kind: Kind::Server,
             },
             Session::NotRunning => Self::reference(
-                profile,
-                "is not open yet. Until then, this shows your internet connection",
+                tr!(
+                    "{game} isn't open yet. Until then, this shows your internet connection.",
+                    game = profile.name
+                ),
                 Kind::GameNotRunning,
             ),
             Session::NoServer => Self::reference(
-                profile,
-                "does not show its server yet. Until then, this shows your internet connection",
+                tr!(
+                    "{game} doesn't show its server yet. Until then, this shows your internet connection.",
+                    game = profile.name
+                ),
                 Kind::ServerUnknown,
             ),
         })
@@ -75,10 +84,10 @@ impl Target {
         self.kind == Kind::GameNotRunning
     }
 
-    fn reference(profile: &Profile, why: &str, kind: Kind) -> Self {
+    fn reference(label: String, kind: Kind) -> Self {
         Self {
             address: REFERENCE,
-            label: format!("{} {why}", profile.name),
+            label,
             kind,
         }
     }

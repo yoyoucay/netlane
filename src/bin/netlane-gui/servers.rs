@@ -7,6 +7,7 @@ use eframe::egui::{self, RichText};
 use netlane::{
     analysis::ms,
     error::Result,
+    i18n::tr,
     profile::Profile,
     servers::{self, Location},
 };
@@ -71,46 +72,48 @@ impl Servers {
             let profile = match profile {
                 Ok(profile) => profile,
                 Err(error) => {
-                    theme::heading(ui, "Pick a game first", theme::HEADLINE);
-                    ui.label(error.to_string());
+                    theme::heading(ui, tr("Choose a game first"), theme::HEADLINE);
+                    ui.label(error.for_player());
                     return;
                 }
             };
             if profile.servers.is_none() {
-                theme::heading(ui, "No server list for this game", theme::HEADLINE);
+                theme::heading(ui, tr("No server list for this game yet"), theme::HEADLINE);
                 theme::muted(
                     ui,
-                    format!(
-                        "The maker of {} does not say where its servers are. If the game shows you the IP address of the server, enter it at the top.",
-                        profile.name
+                    tr!(
+                        "We don't know where the servers of {game} are. If the game shows you the IP address of its server, enter it at the top.",
+                        game = profile.name
                     ),
                 );
                 return;
             }
             match &self.state {
                 State::Idle | State::Failed(_) => {
-                    let title = format!("Find the nearest {} server", profile.name);
+                    let title = tr!("Nearest {game} server", game = profile.name);
                     theme::heading(ui, &title, theme::HEADLINE);
                     theme::muted(
                         ui,
-                        "Checks how fast every server location answers this PC. Takes a few seconds.",
+                        tr(
+                            "Checks how fast each server location answers this PC. This takes a few seconds.",
+                        ),
                     );
                     if let State::Failed(error) = &self.state {
                         ui.label(error);
                     }
                     ui.add_space(8.0);
-                    if ui.add(theme::primary("Find nearest")).clicked() {
+                    if ui.add(theme::primary(tr("Find nearest server"))).clicked() {
                         self.start(profile);
                     }
                 }
                 State::Running(_) => {
-                    theme::heading(ui, "Asking the servers", theme::HEADLINE);
+                    theme::heading(ui, tr("Checking the servers..."), theme::HEADLINE);
                     ui.spinner();
                 }
                 State::Done(locations) => {
                     watch = show_result(ui, &profile, locations, &mut self.show_all);
                     ui.add_space(12.0);
-                    if ui.button("Search again").clicked() {
+                    if ui.button(tr("Search again")).clicked() {
                         self.start(profile);
                     }
                 }
@@ -128,21 +131,27 @@ fn show_result(
 ) -> Option<String> {
     const SHORT_LIST: usize = 5;
     let Some((best, fastest)) = locations.first().and_then(|l| Some((l, l.ms?))) else {
-        theme::heading(ui, "No server answered", theme::HEADLINE);
+        theme::heading(ui, tr("No server answered"), theme::HEADLINE);
         theme::muted(
             ui,
-            "You are offline, or a firewall blocks the check. The game itself can still work.",
+            tr(
+                "Check your internet connection and your firewall, then search again. Your game may still work.",
+            ),
         );
         return None;
     };
-    let title = format!("Nearest: {}, {}", best.name, ms(fastest));
+    let title = tr!(
+        "Nearest: {name}, {ping}",
+        name = best.name,
+        ping = ms(fastest)
+    );
     theme::heading(ui, &title, theme::HEADLINE);
     if let Some(setting) = &profile.server_setting {
-        ui.add(egui::Label::new(setting).wrap());
+        ui.add(egui::Label::new(tr(setting)).wrap());
     }
     theme::muted(
         ui,
-        "A lower number is better. In the game it can be a little different.",
+        tr("Lower is better. The ping in the game can differ a little."),
     );
     ui.add_space(8.0);
 
@@ -162,22 +171,26 @@ fn show_result(
                     Some(value) => {
                         ui.label(ms(value));
                         if ui
-                            .button("Watch")
-                            .on_hover_text("Check this server on the Live page")
+                            .button(tr("Watch server"))
+                            .on_hover_text(tr("Watch this server on the Live page"))
                             .clicked()
                         {
                             watch = Some(location.address.to_string());
                         }
                     }
                     None => {
-                        ui.label(RichText::new("no answer").color(theme::MUTED));
+                        ui.label(RichText::new(tr("no answer")).color(theme::MUTED));
                     }
                 }
                 ui.end_row();
             }
         });
     if locations.len() > SHORT_LIST {
-        widgets::switch(ui, show_all, &format!("Show all {}", locations.len()));
+        widgets::switch(
+            ui,
+            show_all,
+            &tr!("Show all {count} servers", count = locations.len()),
+        );
     }
     watch
 }

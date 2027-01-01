@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     error::{Error, Result},
     gpu::PowerLimit,
+    i18n::tr,
     profile::{Profile, check_executable},
     sys::{self, write_atomic},
 };
@@ -369,19 +370,27 @@ impl Change {
     pub fn describe(&self) -> String {
         match self {
             Self::Registry { name, .. } if name == "TcpAckFrequency" => {
-                "Answer the game server without delay. Needs a restart of Windows".into()
+                tr("Answer the game server without delay. Requires a Windows restart").into()
             }
             Self::Registry { .. } => {
-                "Let Windows give programs priority. Needs a restart of Windows".into()
+                tr("Allow Windows to give programs priority. Requires a Windows restart").into()
             }
             Self::GpuPower { card, percent, .. } => match percent {
-                0 => format!("{card} may use its normal power"),
-                _ => format!("{card} may use {}% less power", -percent),
+                0 => tr!("Use the normal power of {card}", card = card),
+                _ => tr!(
+                    "Limit the power of {card} to {percent}% below normal",
+                    card = card,
+                    percent = -percent
+                ),
             },
             Self::Policy { exe, action, .. } => match action {
-                PolicyAction::Dscp(_) => format!("Give {exe} priority on the network"),
+                PolicyAction::Dscp(_) => tr!("Give {exe} priority on the network", exe = exe),
                 PolicyAction::BitsPerSecond(bits) => {
-                    format!("Limit uploads of {exe} to {:.1} Mbit/s", *bits as f64 / 1e6)
+                    tr!(
+                        "Limit uploads of {exe} to {mbit} Mbit/s",
+                        exe = exe,
+                        mbit = format!("{:.1}", *bits as f64 / 1e6)
+                    )
                 }
             },
         }
@@ -508,7 +517,7 @@ impl Change {
 
     pub fn describe(&self) -> String {
         let Self::Shaper { mbit, .. } = self;
-        format!("Limit all uploads to {mbit} Mbit/s")
+        tr!("Limit all uploads to {mbit} Mbit/s", mbit = mbit)
     }
 
     /// The exact change, for those who want to check it.

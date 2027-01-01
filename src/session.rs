@@ -1,13 +1,15 @@
 //! What a stretch of play was like, kept so that good and bad evenings can be compared.
 
-use std::{fs, path::PathBuf};
+use std::{collections::BTreeMap, fs, path::PathBuf};
 
-use chrono::{DateTime, Local, TimeDelta, TimeZone};
+use chrono::{DateTime, Local, TimeDelta, TimeZone, Timelike};
 use serde::{Deserialize, Serialize};
 
 use crate::{
     analysis::{Probe, Segment, Tick, ms, times},
+    daytime::Played,
     error::{Error, Result},
+    i18n::tr,
     sys,
 };
 
@@ -32,6 +34,19 @@ pub struct Session {
     /// How often it lagged, by the place that caused it.
     pub lags: [usize; 3],
     pub hottest: Option<f64>,
+    /// Play and lag by hour of the day. Empty in games from before version 0.16.0.
+    #[serde(default)]
+    pub hours: BTreeMap<u8, Played>,
+}
+
+/// For example "1 h 12 min".
+pub fn length(seconds: i64) -> String {
+    let minutes = seconds / 60;
+    match (minutes / 60, minutes % 60) {
+        (0, minutes) => tr!("{minutes} min", minutes = minutes),
+        (hours, 0) => tr!("{hours} h", hours = hours),
+        (hours, minutes) => tr!("{hours} h {minutes} min", hours = hours, minutes = minutes),
+    }
 }
 
 impl Session {
@@ -39,13 +54,8 @@ impl Session {
         Local.timestamp_opt(self.start, 0).earliest()
     }
 
-    /// For example "1 h 12 min".
     pub fn length(&self) -> String {
-        let minutes = self.seconds / 60;
-        match minutes / 60 {
-            0 => format!("{minutes} min"),
-            hours => format!("{hours} h {} min", minutes % 60),
-        }
+        length(self.seconds)
     }
 
     pub fn lagged(&self) -> usize {
@@ -61,33 +71,35 @@ impl Session {
             .filter(|&s| self.lags[s as usize] > 0)
     }
 
-    /// The lag in words, for example "It lagged 3 times, mostly because of your internet."
+    /// The lag in words, for example "Your game lagged 3 times, mostly because of your internet."
     pub fn lag_in_words(&self) -> String {
         let Some(cause) = self.main_cause() else {
-            return "It never lagged.".into();
+            return tr("Your game didn't lag.").into();
         };
         let place = match cause {
-            Segment::Lan => "your home network",
-            Segment::Isp => "your internet",
-            Segment::Remote => "the game server or the way to it",
+            Segment::Lan => tr("your home network"),
+            Segment::Isp => tr("your internet"),
+            Segment::Remote => tr("the game server or the route to it"),
         };
         let mostly = if self.lags[cause as usize] < self.lagged() {
-            "mostly "
+            tr("mostly ")
         } else {
             ""
         };
-        format!(
-            "It lagged {}, {mostly}because of {place}.",
-            times(self.lagged())
+        tr!(
+            "Your game lagged {times}, {mostly}because of {place}.",
+            times = times(self.lagged()),
+            mostly = mostly,
+            place = place
         )
     }
 
     pub fn ping_in_words(&self) -> Option<String> {
         self.ping.map(|ping| {
             if self.to_server {
-                format!("Your ping was {}.", ms(ping))
+                tr!("Your ping was {ping}.", ping = ms(ping))
             } else {
-                format!("Your internet answered in {}.", ms(ping))
+                tr!("Your internet answered in {ping}.", ping = ms(ping))
             }
         })
     }
@@ -103,7 +115,11 @@ pub struct Recorder {
     server: Pings,
     lags: [usize; 3],
     last_lag: [Option<DateTime<Local>>; 3],
+    last_tick: Option<DateTime<Local>>,
     hottest: Option<f64>,
+    hours: BTreeMap<u8, Played>,
+    /// Play that is not a whole second yet.
+    rest: TimeDelta,
 }
 
 impl Recorder {
@@ -116,7 +132,10 @@ impl Recorder {
             server: Pings::default(),
             lags: [0; 3],
             last_lag: [None; 3],
+            last_tick: None,
             hottest: None,
+            hours: BTreeMap::new(),
+            rest: TimeDelta::zero(),
         }
     }
 
@@ -124,7 +143,8 @@ impl Recorder {
         self.at_server = yes;
     }
 
-    pub fn tick(&mut self, tick: Tick) {
+    pub fn tick(&mut self, at: DateTime<Local>, tick: Tick) {
+        self.count_time(at);
         let pings = if self.at_server {
             &mut self.server
         } else {
@@ -133,10 +153,30 @@ impl Recorder {
         pings.add(tick.get(Segment::Remote));
     }
 
+    fn count_time(&mut self, at: DateTime<Local>) {
+        /// A longer pause means that nothing was measured, for example while the PC slept.
+        const LONGEST_STEP: TimeDelta = TimeDelta::seconds(5);
+        let Some(last) = self.last_tick.replace(at) else {
+            return;
+        };
+        let step = at - last;
+        if step > TimeDelta::zero() && step <= LONGEST_STEP {
+            self.rest += step;
+            let seconds = self.rest.num_seconds();
+            self.rest -= TimeDelta::seconds(seconds);
+            self.hour(at).seconds += seconds as u32;
+        }
+    }
+
+    fn hour(&mut self, at: DateTime<Local>) -> &mut Played {
+        self.hours.entry(at.hour() as u8).or_default()
+    }
+
     pub fn spike(&mut self, at: DateTime<Local>, cause: Segment) {
         let last = self.last_lag[cause as usize].replace(at);
         if last.is_none_or(|last| at - last > ONE_LAG) {
             self.lags[cause as usize] += 1;
+            self.hour(at).lags[cause as usize] += 1;
         }
     }
 
@@ -162,6 +202,7 @@ impl Recorder {
             lost_percent: pings.lost_percent(),
             lags: self.lags,
             hottest: self.hottest,
+            hours: self.hours,
         })
     }
 }
@@ -242,10 +283,15 @@ fn parse(text: &str) -> Vec<Session> {
 }
 
 pub fn save(session: &Session) -> Result<()> {
-    let path = path()?;
     let mut sessions = load()?;
     sessions.insert(0, session.clone());
     sessions.truncate(KEEP);
+    write(&sessions)
+}
+
+/// `sessions` start with the newest, and the file ends with it.
+fn write(sessions: &[Session]) -> Result<()> {
+    let path = path()?;
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir).map_err(Error::file("create", dir))?;
     }
@@ -259,6 +305,15 @@ pub fn save(session: &Session) -> Result<()> {
         text.push('\n');
     }
     sys::write_atomic(&path, &text)
+}
+
+/// Removes one game from the history.
+pub fn delete(session: &Session) -> Result<()> {
+    let mut sessions = load()?;
+    if let Some(at) = sessions.iter().position(|known| known == session) {
+        sessions.remove(at);
+    }
+    write(&sessions)
 }
 
 pub fn delete_all() -> Result<()> {
@@ -285,12 +340,12 @@ mod tests {
     #[test]
     fn tells_what_the_evening_was_like() {
         let mut recorder = Recorder::new("Game", at(0), false);
-        recorder.tick(tick(Probe::Ms(300.0)));
+        recorder.tick(at(0), tick(Probe::Ms(300.0)));
         recorder.at_server(true);
         for ping in [20.0, 21.0, 20.4, 90.0] {
-            recorder.tick(tick(Probe::Ms(ping)));
+            recorder.tick(at(1), tick(Probe::Ms(ping)));
         }
-        recorder.tick(tick(Probe::Lost));
+        recorder.tick(at(1), tick(Probe::Lost));
         for second in [100, 101, 105, 114, 130] {
             recorder.spike(at(second), Segment::Isp);
         }
@@ -305,7 +360,7 @@ mod tests {
         assert_eq!(session.lags, [1, 2, 0], "lag within seconds counts once");
         assert_eq!(
             session.lag_in_words(),
-            "It lagged 3 times, mostly because of your internet."
+            "Your game lagged 3 times, mostly because of your internet."
         );
         assert_eq!(session.hottest, Some(83.0));
     }
@@ -313,13 +368,13 @@ mod tests {
     #[test]
     fn a_game_without_a_known_server_shows_the_internet() {
         let mut recorder = Recorder::new("Game", at(0), false);
-        recorder.tick(tick(Probe::Ms(19.0)));
+        recorder.tick(at(0), tick(Probe::Ms(19.0)));
         let session = recorder.finish(at(600)).unwrap();
         assert_eq!(
             session.ping_in_words().unwrap(),
             "Your internet answered in 19 ms."
         );
-        assert_eq!(session.lag_in_words(), "It never lagged.");
+        assert_eq!(session.lag_in_words(), tr("Your game didn't lag."));
         assert_eq!(session.length(), "10 min");
     }
 
@@ -328,6 +383,37 @@ mod tests {
         assert_eq!(Recorder::new("Game", at(0), true).finish(at(90)), None);
         let silent = Recorder::new("Game", at(0), true).finish(at(120)).unwrap();
         assert_eq!(silent.ping, None);
+    }
+
+    #[test]
+    fn play_and_lag_are_kept_by_hour_of_the_day() {
+        // Ten minutes, half of them before a full hour.
+        let full_hour = at(0).timestamp() / 3600 * 3600 + 3600 - 1_800_000_000;
+        let mut recorder = Recorder::new("Game", at(full_hour - 300), true);
+        for half_second in 0..1200 {
+            let time = at(full_hour - 300) + TimeDelta::milliseconds(half_second * 500);
+            recorder.tick(time, tick(Probe::Ms(20.0)));
+        }
+        recorder.spike(at(full_hour - 60), Segment::Isp);
+        recorder.spike(at(full_hour + 60), Segment::Isp);
+        recorder.spike(at(full_hour + 90), Segment::Lan);
+        // The PC slept for an hour.
+        recorder.tick(at(full_hour + 4000), tick(Probe::Ms(20.0)));
+        let session = recorder.finish(at(full_hour + 4000)).unwrap();
+        let hours: Vec<&Played> = session.hours.values().collect();
+        let seconds: u32 = hours.iter().map(|h| h.seconds).sum();
+        assert_eq!(hours.len(), 2);
+        assert!((598..=600).contains(&seconds), "{seconds}");
+        let hour = |second| session.hours[&(at(second).hour() as u8)];
+        assert_eq!(hour(full_hour - 1).lags, [0, 1, 0]);
+        assert_eq!(hour(full_hour).lags, [1, 1, 0]);
+    }
+
+    #[test]
+    fn games_from_older_versions_can_still_be_read() {
+        let old = r#"{"game":"G","start":1800000000,"seconds":600,"ping":20.0,"to_server":true,"lost_percent":0.0,"lags":[0,1,0],"hottest":null}"#;
+        let sessions = parse(old);
+        assert!(sessions.len() == 1 && sessions[0].hours.is_empty());
     }
 
     #[test]

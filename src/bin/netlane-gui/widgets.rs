@@ -1,5 +1,6 @@
 //! Building blocks that all pages share.
 
+use netlane::i18n::tr;
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
@@ -200,9 +201,9 @@ pub fn tick(painter: &egui::Painter, center: Pos2) {
 /// "Close 2 programs", for the button that does it.
 pub fn close_label(count: usize) -> String {
     match count {
-        0 => "Close".into(),
-        1 => "Close 1 program".into(),
-        count => format!("Close {count} programs"),
+        0 => tr("Close programs").into(),
+        1 => tr("Close 1 program").into(),
+        count => tr!("Close {count} programs", count = count),
     }
 }
 

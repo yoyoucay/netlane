@@ -5,9 +5,13 @@ use std::{io, path::PathBuf, process::ExitCode, sync::atomic::AtomicBool, time::
 
 use clap::{Args, Parser, Subcommand};
 
+use chrono::Local;
+
 use crate::{
     analysis::ms,
-    apps, diagnose,
+    apps,
+    daytime::Day,
+    diagnose,
     error::{Error, Result},
     gpu, monitor, netmode,
     profile::{self, Profile},
@@ -353,6 +357,10 @@ fn run(cli: Cli) -> Result<()> {
             let sessions = session::load()?;
             if sessions.is_empty() {
                 println!("Nothing here yet. The window records your games while it is running.");
+            }
+            let day = Day::of(&sessions, Local::now());
+            if day.is_known() {
+                println!("{}\n", day.in_words().0);
             }
             for session in sessions {
                 let when = session

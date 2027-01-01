@@ -1,6 +1,8 @@
 name: Something does not work
 description: netlane shows an error, something wrong, or nothing at all
 labels: [bug]
+# GitHub sends an e-mail to whom an issue is assigned.
+assignees: [yoyoucay]
 body:
   - type: textarea
     id: what
@@ -13,7 +15,7 @@ body:
     id: report
     attributes:
       label: The text from netlane
-      description: In netlane, click "Something not working?" at the bottom right, then "Copy". Read it before you paste it here, everybody can see it. Names of games and programs are in it.
+      description: In netlane, click "Feedback" at the bottom right, then "Send on GitHub", and it is filled in here. Read it before you send it, everybody can see it. Names of games and programs are in it.
       render: text
   - type: input
     id: game

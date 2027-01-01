@@ -2,6 +2,7 @@
 
 use crate::{
     analysis::{Segment, ms, times},
+    i18n::tr,
     verdict::Quality,
 };
 
@@ -38,7 +39,7 @@ const LAGS_A_LOT: usize = 3;
 pub fn glance(seen: Option<&Seen>) -> Glance {
     let of = |light, text| Glance { light, text };
     let Some(seen) = seen else {
-        return of(Light::Off, "netlane waits for your game".into());
+        return of(Light::Off, tr("Netlane is waiting for your game").into());
     };
     let game = &seen.game;
     let count: usize = seen.lagged.iter().sum();
@@ -54,27 +55,36 @@ pub fn glance(seen: Option<&Seen>) -> Glance {
             .rev()
             .max_by_key(|&segment| seen.lagged[segment as usize]);
         let place = match place {
-            Some(Segment::Lan) => "your home network",
-            Some(Segment::Isp) => "your internet",
-            Some(Segment::Remote) | None => "the game server or the way to it",
+            Some(Segment::Lan) => tr("your home network"),
+            Some(Segment::Isp) => tr("your internet"),
+            Some(Segment::Remote) | None => tr("the game server or the route to it"),
         };
-        let text = format!(
-            "{game}: lagged {} in the last minute, because of {place}",
-            times(count)
+        let text = tr!(
+            "{game}: lagged {times} in the last minute, because of {place}",
+            game = game,
+            times = times(count),
+            place = place
         );
         return of(light, text);
     }
     if let Some(degrees) = seen.hot {
-        let text = format!("{game}: your graphics card is hot, {degrees:.0} °C");
+        let text = tr!(
+            "{game}: your graphics card is hot, {degrees} °C",
+            game = game,
+            degrees = format!("{degrees:.0}")
+        );
         return of(Light::Slow, text);
     }
     let Some(ping) = seen.ping else {
-        return of(Light::Off, format!("{game}: checking your connection"));
+        return of(
+            Light::Off,
+            tr!("{game}: checking your connection...", game = game),
+        );
     };
     let (light, word) = match Quality::of(ping) {
-        Quality::Good => (Light::Good, "all good"),
-        Quality::Slow => (Light::Slow, "a bit slow"),
-        Quality::Bad => (Light::Bad, "very slow"),
+        Quality::Good => (Light::Good, tr("all good")),
+        Quality::Slow => (Light::Slow, tr("a bit slow")),
+        Quality::Bad => (Light::Bad, tr("very slow")),
     };
     of(light, format!("{game}: {}, {word}", ms(ping)))
 }
@@ -184,7 +194,7 @@ mod tests {
         assert_eq!(look(seen(Some(200.0), [0; 3], None)).0, Light::Bad);
         assert_eq!(look(seen(None, [0; 3], None)).0, Light::Off);
         let (light, text) = look(seen(Some(3.0), [0, 1, 0], Some(99.0)));
-        assert!(light == Light::Slow && text.contains("once") && text.contains("your internet"));
+        assert!(light == Light::Slow && text.contains("1 time") && text.contains("your internet"));
         let (light, text) = look(seen(Some(3.0), [2, 2, 0], None));
         assert!(light == Light::Bad && text.contains("your home"), "{text}");
         let (light, text) = look(seen(Some(3.0), [0; 3], Some(99.0)));

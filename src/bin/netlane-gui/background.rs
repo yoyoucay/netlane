@@ -15,6 +15,7 @@ use netlane::{
     analysis::{Spike, Tick},
     glance::{Glance, Seen, glance},
     gpu::{Heat, Reading, Snapshot},
+    i18n::tr,
     profile::Profile,
     session::{Recorder, Session},
     sys::{self, Tray, TrayEvent},
@@ -169,8 +170,8 @@ impl Background {
         if !self.form.explained {
             self.form.explained = true;
             tray.notify(
-                "netlane keeps running",
-                "Click its icon beside the clock to open it, or right-click it to quit.",
+                tr("Netlane is still running"),
+                tr("Click its icon beside the clock to open it. Right-click the icon to quit."),
                 false,
             );
         }
@@ -184,7 +185,7 @@ impl Background {
         let Some(recorder) = &mut self.recorder else {
             return;
         };
-        recorder.tick(tick);
+        recorder.tick(Local::now(), tick);
         if let Some(spike) = spike {
             recorder.spike(Local::now(), spike.cause);
             self.alerts.spike(Instant::now(), spike.cause);
@@ -222,7 +223,9 @@ impl Background {
     pub fn update(&mut self, profile: Option<&Profile>, card: Option<Snapshot>) -> Option<Session> {
         let now = Instant::now();
         if self.looked.is_none_or(|at| now - at >= LOOK_FOR_GAME) {
+            // What is no game gets no alerts, no icon and no place in the history.
             let open = profile
+                .filter(|p| p.is_game())
                 .filter(|p| sys::find_processes(&p.processes).is_ok_and(|found| !found.is_empty()));
             match open {
                 Some(game) if self.recorder.is_none() => {
@@ -287,8 +290,16 @@ impl Background {
             .ping_in_words()
             .map_or_else(String::new, |ping| format!("{ping} "));
         tray.notify(
-            &format!("{}: {} played", session.game, session.length()),
-            &format!("{ping}{} More under History.", session.lag_in_words()),
+            &tr!(
+                "{game}: played for {length}",
+                game = session.game,
+                length = session.length()
+            ),
+            &tr!(
+                "{ping}{lag} Open History for details.",
+                ping = ping,
+                lag = session.lag_in_words()
+            ),
             false,
         );
     }
@@ -298,8 +309,11 @@ impl Background {
         let seen = !self.hidden() && ctx.input(|i| i.focused);
         if let Some(tray) = self.tray.as_ref().filter(|_| !seen) {
             tray.notify(
-                &format!("{game} is open"),
-                &format!("Also open: {programs}. Click here to close them like last time."),
+                &tr!("{game} is open", game = game),
+                &tr!(
+                    "Also open: {programs}. Click here to choose which ones to close.",
+                    programs = programs
+                ),
                 false,
             );
         }
@@ -307,23 +321,25 @@ impl Background {
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
         let Some(tray) = &self.tray else { return };
-        theme::heading(ui, "While you play", theme::HEADLINE);
+        theme::heading(ui, tr("While you play"), theme::HEADLINE);
         widgets::switch(
             ui,
             &mut self.form.alerts,
-            "Tell me when it lags or my graphics card gets hot",
+            tr("Notify me about lag and a hot graphics card"),
         );
         theme::muted(
             ui,
-            "Only while the game is open, and at most once a minute. You also learn what to do about it.",
+            tr(
+                "Only while your game is open, and at most once a minute. Each message says what to do.",
+            ),
         );
         ui.add_enabled_ui(self.form.alerts, |ui| {
             ui.horizontal(|ui| {
-                widgets::switch(ui, &mut self.form.sound, "With a sound");
-                if ui.button("Try it").clicked() {
+                widgets::switch(ui, &mut self.form.sound, tr("Play a sound"));
+                if ui.button(tr("Send test message")).clicked() {
                     tray.notify(
-                        "This is how netlane talks to you",
-                        "When it lags, you read here why, and what to do.",
+                        tr("This is a test message"),
+                        tr("When your game lags, you'll see the reason and what to do here."),
                         self.form.sound,
                     );
                 }
@@ -331,57 +347,65 @@ impl Background {
         });
         theme::muted(
             ui,
-            "In full-screen games, Windows usually shows messages only after the game. You still hear the sound.",
+            tr(
+                "In full-screen games, Windows usually shows messages after the game. You still hear the sound.",
+            ),
         );
         ui.add_space(6.0);
         widgets::switch(
             ui,
             &mut self.form.summary,
-            "Tell me how it went when I close the game",
+            tr("Show a summary after each game"),
         );
         ui.add_space(6.0);
         widgets::switch(
             ui,
             &mut self.form.close_again,
-            "Ask me to close the same programs as last time",
+            tr("Ask to close the same programs as last time"),
         );
         theme::muted(
             ui,
-            "netlane remembers what you close on the PC page, separately for each game, and only asks. Nothing closes by itself.",
+            tr(
+                "Netlane remembers the programs you close on the PC page for each game. It always asks before closing them.",
+            ),
         );
         ui.add_space(6.0);
         widgets::switch(
             ui,
             &mut self.form.keep_running,
-            "Keep running when I close the window",
+            tr("Keep running when the window is closed"),
         );
         theme::muted(
             ui,
-            "netlane then waits as a small icon beside the clock. While you play, the icon shows a green dot when all is good, a yellow triangle when it is slow or lagged, and a red square when it lags a lot. Right-click it to quit.",
+            tr(
+                "Netlane stays as a small icon beside the clock. While you play, a green dot means all good, a yellow triangle means slow or some lag, and a red square means a lot of lag. Right-click the icon to quit.",
+            ),
         );
         ui.add_space(6.0);
-        if widgets::switch(ui, &mut self.autostart, "Start with Windows").changed() {
+        if widgets::switch(ui, &mut self.autostart, tr("Start with Windows")).changed() {
             let result = sys::start_with_system(self.autostart);
             self.autostart_problem = result.err().map(remembered);
             self.autostart = sys::starts_with_system();
         }
         theme::muted(
             ui,
-            "Only the small icon appears. netlane is then ready for every game.",
+            tr("Only the small icon appears, so Netlane is ready when you start a game."),
         );
         if let Some(problem) = &self.autostart_problem {
-            ui.label("Windows did not allow it.");
+            ui.label(tr("We couldn't change this setting. Try again."));
             theme::muted(ui, problem);
         }
         ui.add_space(6.0);
         widgets::switch(
             ui,
             &mut self.form.look_for_updates,
-            "Look for updates once a day",
+            tr("Check for updates once a day"),
         );
         theme::muted(
             ui,
-            "Asks GitHub for the newest version. netlane only installs it when you click Update at the bottom.",
+            tr(
+                "Checks GitHub for a new version. Nothing is installed until you select Update at the bottom.",
+            ),
         );
     }
 }

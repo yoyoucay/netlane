@@ -4,6 +4,11 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | Texts follow `docs/ui-text.md`, in English and Bahasa Indonesia | Rules of the owner. English is the key for the translation, so the code stays readable and a test finds what is missing | Owner |
+| 2027-01-02 | The terms of use stay in English only, also in the setup | A translation would be a second legal text that nobody has checked. The window and the setup say so | Agent |
+| 2027-01-02 | The command line and the report stay in English | Scripts read the one, and everybody who helps reads the other | Agent |
+| 2027-01-02 | The product is "Netlane" in texts, and files and commands stay `netlane` | The rules of the owner write it that way. Renaming files would break updates | Owner, agent |
+| 2027-01-02 | Feedback goes to the issues on GitHub through the player's browser | The owner wants it there, with an e-mail to the team. netlane could only send them by itself with a key inside the program, which anybody could take out and misuse. So the player reads the text and sends it with their own account | Owner, agent |
 | 2027-01-02 | The icon shows a shape and a colour, not the ping as a number | At 16 pixels a number is hard to read and changes all the time. Different shapes also work for people who cannot tell red from green. The number is in the text on hover | Agent |
 | 2027-01-02 | Branches are named after what they do, such as `feature/...` or `fix/...` | The owner's wish. Everybody sees what a branch is for, and not who or what made it | Owner |
 | 2027-01-02 | The repository is public | The owner switched it on 1 January 2027, and wants others to take part. This replaces "stay private" below | Owner |

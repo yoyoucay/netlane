@@ -9,6 +9,7 @@ use eframe::egui::{self, Align, Color32, Layout, RichText, Sense};
 use netlane::{
     apps::{self, App, HEAVY_CPU, HEAVY_GPU, HEAVY_MEMORY, Kind, Usage, size},
     gpu::Reading,
+    i18n::tr,
     report, sys,
 };
 
@@ -53,7 +54,7 @@ impl Apps {
 
     pub fn show(&mut self, ui: &mut egui::Ui, usage: &Usage) {
         self.visible = true;
-        theme::heading(ui, "What slows this PC down", theme::HEADLINE);
+        theme::heading(ui, tr("What slows this PC down"), theme::HEADLINE);
         let (advice, fine) = usage.advice();
         ui.horizontal(|ui| widgets::step(ui, "", &Step::Done(&advice, fine)));
         if let Some(result) = &self.result {
@@ -72,7 +73,7 @@ impl Apps {
         if !open.is_empty() {
             group(
                 ui,
-                "Open programs. Tick what you do not need while you play",
+                tr("Open programs. Select the ones you don't need while you play."),
             );
             for app in open {
                 self.open_row(ui, app);
@@ -81,12 +82,15 @@ impl Apps {
         }
         let (background, tiny) = usage.background();
         if !background.is_empty() || tiny > 0 {
-            group(ui, "In the background, without a window");
+            group(ui, tr("Running in the background"));
             for app in background {
                 row(ui, app, Mark::None);
             }
             if tiny > 0 {
-                theme::muted(ui, format!("{tiny} more that hardly take anything"));
+                theme::muted(
+                    ui,
+                    tr!("{tiny} more programs that use very little", tiny = tiny),
+                );
             }
             if cfg!(windows) {
                 self.startup_button(ui);
@@ -97,9 +101,9 @@ impl Apps {
             group(
                 ui,
                 if cfg!(windows) {
-                    "Windows itself"
+                    tr("Windows")
                 } else {
-                    "The system itself"
+                    tr("System")
                 },
             );
             row(ui, &together(&windows), Mark::None);
@@ -144,12 +148,9 @@ impl Apps {
                 self.close(ui.ctx(), &picked);
             }
             if picked.is_empty() {
-                theme::small(ui, "Tick a program first.");
+                theme::small(ui, tr("Select a program first."));
             } else {
-                let text = format!(
-                    "Frees about {}. Works like their own X button: with unsaved work, they ask first.",
-                    size(memory)
-                );
+                let text = tr!("Frees about {size} of memory. Programs with unsaved work ask you before they close.", size = size(memory));
                 ui.add(egui::Label::new(RichText::new(text).small().color(theme::MUTED)).wrap());
             }
         });
@@ -166,7 +167,14 @@ impl Apps {
                 }
                 Err(error) => {
                     report::remember(&error);
-                    widgets::toast(ctx, format!("{} could not be closed: {error}", app.name()));
+                    widgets::toast(
+                        ctx,
+                        tr!(
+                            "{name} is still open. {reason}",
+                            name = app.name(),
+                            reason = error.for_player()
+                        ),
+                    );
                 }
             }
         }
@@ -199,21 +207,31 @@ impl Apps {
         for (exe, name) in &asked.waiting {
             let has_window = open.iter().any(|p| p.exe.eq_ignore_ascii_case(exe));
             let text = if has_window {
-                format!("{name} is still open. Look at its window: it may ask you something.")
+                tr!(
+                    "{name} is still open. Check its window, it may be asking you something.",
+                    name = name
+                )
             } else {
-                format!("{name} closed its window, but keeps running beside the clock")
+                tr!(
+                    "{name} closed its window but keeps running beside the clock",
+                    name = name
+                )
             };
             widgets::toast(ctx, text);
         }
         if asked.closed > 0 {
             let programs = match asked.closed {
-                1 => "1 program is closed".to_owned(),
-                count => format!("{count} programs are closed"),
+                1 => tr("1 program closed").to_owned(),
+                count => tr!("{count} programs closed", count = count),
             };
             let freed = asked.memory_before.saturating_sub(memory_in_use());
             // Less than this is only the usual up and down.
             let result = if freed >= 50 << 20 {
-                format!("{programs}. {} of memory is free again.", size(freed))
+                tr!(
+                    "{programs}. {size} of memory is free again.",
+                    programs = programs,
+                    size = size(freed)
+                )
             } else {
                 format!("{programs}.")
             };
@@ -229,13 +247,18 @@ impl Apps {
     fn startup_button(&self, ui: &mut egui::Ui) {
         ui.add_space(4.0);
         if ui
-            .button("Choose what starts with Windows")
-            .on_hover_text("Opens the settings of Windows. What you switch off there no longer starts by itself.")
+            .button(tr("Manage startup apps"))
+            .on_hover_text(tr(
+                "Opens Windows settings. Apps you switch off there no longer start with Windows.",
+            ))
             .clicked()
             && let Err(error) = sys::open_startup_settings()
         {
             report::remember(&error);
-            widgets::toast(ui.ctx(), "Open Task Manager and look under Startup apps instead");
+            widgets::toast(
+                ui.ctx(),
+                tr("We couldn't open Windows settings. Open Task Manager and go to Startup apps."),
+            );
         }
     }
 }
@@ -250,7 +273,7 @@ pub fn show_pc(ui: &mut egui::Ui, usage: &Usage, card: Option<&Reading>) {
     ui.columns(3, |columns| {
         meter(
             &mut columns[0],
-            "Processor",
+            tr("Processor"),
             &format!("{:.0}%", usage.cpu),
             "",
             usage.cpu,
@@ -258,9 +281,13 @@ pub fn show_pc(ui: &mut egui::Ui, usage: &Usage, card: Option<&Reading>) {
         let memory = usage.memory;
         meter(
             &mut columns[1],
-            "Memory",
+            tr("Memory"),
             &format!("{:.0}%", memory.percent()),
-            &format!("{} of {}", size(memory.used), size(memory.total)),
+            &tr!(
+                "{used} of {total}",
+                used = size(memory.used),
+                total = size(memory.total)
+            ),
             memory.percent(),
         );
         let warmth = card
@@ -269,12 +296,18 @@ pub fn show_pc(ui: &mut egui::Ui, usage: &Usage, card: Option<&Reading>) {
         match usage.gpu {
             Some(percent) => meter(
                 &mut columns[2],
-                "Graphics card",
+                tr("Graphics card"),
                 &format!("{percent:.0}%"),
                 &warmth,
                 percent,
             ),
-            None => meter(&mut columns[2], "Graphics card", "unknown", &warmth, 0.0),
+            None => meter(
+                &mut columns[2],
+                tr("Graphics card"),
+                tr("Not available"),
+                &warmth,
+                0.0,
+            ),
         }
     });
 }
@@ -298,12 +331,12 @@ fn meter(ui: &mut egui::Ui, name: &str, value: &str, detail: &str, percent: f64)
 fn together(apps: &[&App]) -> App {
     let gpu: Vec<f64> = apps.iter().filter_map(|app| app.gpu).collect();
     App {
-        exe: "Needed to run your PC".into(),
+        exe: tr("Your PC needs these to run").into(),
         title: Some(
             if cfg!(windows) {
-                "Windows and its services"
+                tr("Windows and its services")
             } else {
-                "System and services"
+                tr("System and services")
             }
             .into(),
         ),
@@ -330,7 +363,7 @@ fn head_row(ui: &mut egui::Ui, with_card: bool) {
         let figures = if with_card { 3.0 } else { 2.0 };
         let width = ui.available_width() - SIDE - figures * FIGURE;
         ui.add_space(width.max(0.0));
-        for name in ["Processor", "Memory", "Graphics"]
+        for name in [tr("Processor"), tr("Memory"), tr("Graphics")]
             .into_iter()
             .take(figures as usize)
         {

@@ -4,8 +4,8 @@ Everybody is welcome: with code, a test on your PC, a better sentence, or a repo
 
 ## Without writing code
 
-- **Something does not work?** In netlane, click "Something not working?" and "Copy", then [open an issue](https://github.com/yoyoucay/netlane/issues/new/choose) and paste the text.
-- **An idea?** Look into [the list](docs/roadmap.md) first, then open an issue.
+- **Something does not work, or you have an idea?** In netlane, click "Feedback" at the bottom right. If netlane does not start, [open an issue](https://github.com/yoyoucay/netlane/issues/new/choose) by hand.
+- **Look into [the list of ideas](docs/roadmap.md).** Say which one you would use.
 - **Test on real hardware.** That helps most. `docs/testing.md` lists what nobody has tried yet: NVIDIA and Intel cards, Wi-Fi, other games, Linux desktops.
 
 ## With code
@@ -30,7 +30,7 @@ They are not open for discussion in a pull request, because breaking them can co
 - Only ever lower the power limit of a graphics card. Never touch fans, voltage or clock speeds.
 - No account, no advertising, no tracking.
 
-The complete list, with the rules for code and texts, is in [AGENTS.md](AGENTS.md). How netlane works inside is in [docs/architecture.md](docs/architecture.md).
+The complete list, with the rules for code and texts, is in [AGENTS.md](AGENTS.md). Texts for players have [rules of their own](docs/ui-text.md), and corrections of the translation in `locales/id.toml` are welcome. How netlane works inside is in [docs/architecture.md](docs/architecture.md).
 
 ## Branches
 
