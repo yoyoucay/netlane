@@ -11,7 +11,7 @@ Everybody is welcome: with code, a test on your PC, a better sentence, or a repo
 ## With code
 
 1. For anything bigger than a small fix, open an issue first, so that nobody works for nothing.
-2. Fork the repository and make a branch. If you are a collaborator, a branch here is enough.
+2. Fork the repository and make a branch, named as shown under "Branches" below. If you are a collaborator, a branch here is enough.
 3. Install [Rust](https://rustup.rs) 1.92 or newer. On Windows, also the MSVC C++ build tools and Git Bash.
 4. Look at it: `cargo run --bin netlane-gui`.
 5. Change one thing. Read the rules below first.
@@ -31,6 +31,22 @@ They are not open for discussion in a pull request, because breaking them can co
 - No account, no advertising, no tracking.
 
 The complete list, with the rules for code and texts, is in [AGENTS.md](AGENTS.md). How netlane works inside is in [docs/architecture.md](docs/architecture.md).
+
+## Branches
+
+Start from the newest `master`, and name the branch after what it does: the kind, a slash, and two to four words with hyphens.
+
+| Name | For |
+|---|---|
+| `feature/close-again` | Something new for the player |
+| `fix/linux-ping` | Something that was wrong |
+| `docs/terms-of-use` | Only texts and guides |
+| `refactor/split-monitor` | The same behaviour with better code |
+| `perf/faster-start` | The same behaviour, but faster |
+| `test/server-list` | Only tests |
+| `chore/github-checks` | Building, packaging and tools |
+
+One branch has one topic. A branch with several kinds takes the most important one, so a feature with its docs is `feature/`. Use no names of people or tools. After the merge, the branch can be deleted.
 
 ## Commits
 

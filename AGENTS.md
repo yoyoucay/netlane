@@ -15,6 +15,10 @@ netlane finds where game lag comes from and applies reversible network tuning. R
 
 A task is done when `./init.sh` passes, the changed behaviour was run once, and README or docs match it. Set `done` only for behaviour that was run, and name how in `evidence`.
 
+## Branches
+
+New work starts on its own branch from `origin/master`, named `feature|fix|docs|refactor|perf|test|chore/short-topic`, for example `feature/close-again`. No `claude/...` or other names of tools. Details: `CONTRIBUTING.md`.
+
 ## Commits
 
 - One purpose per commit: a feature, a fix, a refactor or docs. Tests and docs of a feature go with it.
