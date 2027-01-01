@@ -140,8 +140,8 @@
     {
       "id": "overlay",
       "title": "Overlay above the game with values the player chooses",
-      "status": "in_progress",
-      "evidence": "W50 under Wine, tests in src/overlay.rs. The preview of 0.17.0 was seen on real Windows. 0.17.1 above a real game not yet confirmed."
+      "status": "done",
+      "evidence": "W50 under Wine, tests in src/overlay.rs, and confirmed by the owner above Path of Exile 2 on Windows with version 0.18.0."
     },
     {
       "id": "overlay-look",
@@ -222,10 +222,10 @@
       "evidence": "W39 in containers of nine distributions, see docs/testing.md."
     },
     {
-      "id": "signing",
-      "title": "Sign the programs",
-      "status": "todo",
-      "evidence": ""
+      "id": "winget",
+      "title": "Install netlane with winget",
+      "status": "in_progress",
+      "evidence": "W53: winget installed version 0.18.0 on the PC of the owner from the files of tools/winget.py. The owner has handed it in to Microsoft, and the answer is not there yet."
     },
     {
       "id": "update-notice",

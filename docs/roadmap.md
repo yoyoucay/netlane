@@ -12,7 +12,7 @@ What to improve, most useful first. The status of each entry is in `feature_list
 
 | Id | What | Why | Done when | Size |
 |---|---|---|---|---|
-| `signing` | Sign the programs. Costs money | Windows warns at the first start | No warning on a fresh PC | M |
+| `winget` | `winget install` for netlane | A free way to install it, probably without the warning about an unknown publisher | It installs, updates and uninstalls on a fresh PC | S |
 
 ## 3. More games and hardware
 

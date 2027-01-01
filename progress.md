@@ -4,8 +4,8 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.18.0. New font, more movement, and an overlay with colors and transparency, on branch `feature/look-and-motion`, which builds on `fix/overlay-stays`. 0.17.0 and 0.17.1 were not released.
-- Version 0.16.0. History shows when it lags, wide windows are used, and there are About, Feedback and Bahasa Indonesia. All texts follow `docs/ui-text.md`. 0.15.0 is released and runs on the owner's PC. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Released so far: 0.12.0 and 0.15.0, with the setup only as a zip, so the update inside netlane does not find it. The owner creates releases, because cloud sessions of an agent may not.
+- Version 0.18.0 is released, with the setup under its exact name, so the update inside netlane can find it. It has a new font, more movement, and an overlay with colors and transparency. The owner confirmed the overlay above Path of Exile 2. 0.16.0 to 0.17.1 were not released.
+- Version 0.16.0. History shows when it lags, wide windows are used, and there are About, Feedback and Bahasa Indonesia. All texts follow `docs/ui-text.md`. 0.15.0 is released and runs on the owner's PC. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Before 0.18.0, releases had the setup only as a zip. The owner creates releases, because cloud sessions of an agent may not.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 
@@ -26,6 +26,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
+- The owner has handed version 0.18.0 in to winget. It waits for the checks and the review of Microsoft, and perhaps for the owner to accept the contributor agreement there. After it is accepted, name `winget install netlane` in the README and the release text.
 - A switch for the overlay in the menu of the icon.
 - The names of open programs are the titles of their windows, which can be long or private. The name of the program would be better.
 - On a first start without a game, Path of Exile 2 is selected. "Choose a game" would fit better to players of other games.
