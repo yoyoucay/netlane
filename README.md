@@ -13,7 +13,7 @@ Created by **Arif Febriana**.
 - **Finds out why it lags.** A test of 35 seconds tells you whether it is your home network, your internet or the game server, and what to do.
 - **Lowers your ping.** A short list says what you can improve: the nearest server, cable or Wi-Fi, VPN, and programs that upload while you play.
 - **Frees your PC.** See which programs take processor, memory and graphics card, tick what you do not need, and close it all with one click. netlane then tells you how much memory is free again. The next time you start the same game, it asks whether to close the same programs.
-- **Watches while you play.** It waits as a small icon beside the clock, and tells you when it lags and why, or when your graphics card gets hot.
+- **Watches while you play.** It waits as a small icon beside the clock. A green dot, a yellow triangle or a red square on it shows at a glance how your game goes, and netlane tells you when it lags and why, or when your graphics card gets hot.
 - **Works with any game.** It recognises games from Steam, Epic, Riot, GOG, Xbox, EA and Ubisoft by itself. Any other program can be added.
 
 It is safe for games with anti-cheat: netlane never reads or changes a game, its memory or its data. Everything it changes in Windows can be undone with one click.

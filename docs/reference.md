@@ -70,6 +70,17 @@ Then `netlane --game mygame`.
 
 Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. It moves on to a game that you start, unless the chosen one is still open. A game that you pick yourself stays. Click the icon to open it again, right-click it to quit. "Start with Windows", in the setup or on the Optimize page, brings up only this icon after you sign in.
 
+While a game is open, the icon shows how it goes. The mouse over it says it in words:
+
+| Sign | Meaning |
+|---|---|
+| None | No game is open, or netlane is still checking |
+| Green dot | All good |
+| Yellow triangle | It lagged once or twice in the last minute, the ping is between 60 and 120 ms, or the graphics card is hot |
+| Red square | It lagged three times or more in the last minute, or the ping is 120 ms or more |
+
+Windows may hide new icons behind the small arrow beside the clock. Drag the icon next to the clock to see it all the time.
+
 The setup closes a running netlane by itself. With the zip, quit netlane before you replace it with a newer version: a second start only opens the one that is running. Uninstalling undoes all changes for your games first. Games, settings and history stay unless you choose to delete them.
 
 While the game is open, a message tells you about:

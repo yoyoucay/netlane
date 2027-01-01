@@ -15,6 +15,7 @@ use super::{Process, ProcessUse, Program, Reply, TrayEvent, in_game_folder};
 use crate::{
     apps::Memory,
     error::{Error, Result},
+    glance::Glance,
     gpu::{Adapter, Reading},
     profile::NetMode,
     vpn::Connection,
@@ -462,6 +463,8 @@ impl Tray {
     }
 
     pub fn notify(&self, _: &str, _: &str, _: bool) {}
+
+    pub fn show(&mut self, _: &Glance) {}
 }
 
 pub fn open_running_window() -> bool {

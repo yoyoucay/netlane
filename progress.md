@@ -4,7 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.14.0. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Released so far: 0.12.0, as zip files only. The owner creates releases, because cloud sessions of an agent may not.
+- Version 0.15.0. The icon beside the clock shows how the game goes. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Released so far: 0.12.0, as zip files only. The owner creates releases, because cloud sessions of an agent may not.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
 - The window runs on real Windows, as an MSVC build and from the packaged zip. A test against Singapore from the Path of Exile list gave 4 ms.
 

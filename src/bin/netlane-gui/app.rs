@@ -866,6 +866,9 @@ impl eframe::App for App {
             self.history.add(&session);
         }
         self.remember_and_ask(ctx, profile.as_ref());
+        let (ping, lagged) = self.live.at_a_glance();
+        let game = profile.map(|p| p.name).unwrap_or_default();
+        self.background.show_on_icon(&game, ping, lagged);
         ctx.request_repaint_after(if hidden {
             REPAINT_HIDDEN_EVERY
         } else {
