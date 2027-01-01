@@ -137,7 +137,7 @@ For an update, `src/update.rs` starts the setup with `/S /OPEN`: it runs without
 
 ## How to extend
 
-- **A game:** add a `[[game]]` block to `profiles/builtin.toml`. Fields are in the README under "Other games". `net_mode` describes a setting in the game's own config file.
+- **A game:** add a `[[game]]` block to `profiles/builtin.toml`. Fields are in `docs/reference.md` under "Other games". `net_mode` describes a setting in the game's own config file.
 - **A server list:** add it to `tools/update-servers.py` with its source, run the script, and name the list as `servers` in the game's profile. Only use addresses the publisher stands behind.
 - **A system call:** add it to `src/sys/windows.rs` and `src/sys/linux.rs` with the same signature.
 - **A tuning option:** add a `Change` variant with `describe`, `apply`, `revert` and a rule in `is_ours`.
