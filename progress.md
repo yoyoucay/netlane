@@ -26,7 +26,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Next
 
-- The owner tries W53. If it works without a warning, hand netlane in to winget, and name the command in the README.
+- The owner hands version 0.18.0 in to winget, see `docs/maintaining.md`. After Microsoft has accepted it, name the command in the README.
 - A switch for the overlay in the menu of the icon.
 - The names of open programs are the titles of their windows, which can be long or private. The name of the program would be better.
 - On a first start without a game, Path of Exile 2 is selected. "Choose a game" would fit better to players of other games.
