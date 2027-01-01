@@ -4,8 +4,8 @@ Everybody is welcome: with code, a test on your PC, a better sentence, or a repo
 
 ## Without writing code
 
-- **Something does not work?** In netlane, click "Something not working?" and "Copy", then [open an issue](https://github.com/yoyoucay/netlane/issues/new/choose) and paste the text.
-- **An idea?** Look into [the list](docs/roadmap.md) first, then open an issue.
+- **Something does not work, or you have an idea?** In netlane, click "Feedback" at the bottom right. If netlane does not start, [open an issue](https://github.com/yoyoucay/netlane/issues/new/choose) by hand.
+- **Look into [the list of ideas](docs/roadmap.md).** Say which one you would use.
 - **Test on real hardware.** That helps most. `docs/testing.md` lists what nobody has tried yet: NVIDIA and Intel cards, Wi-Fi, other games, Linux desktops.
 
 ## With code

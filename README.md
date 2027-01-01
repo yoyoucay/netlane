@@ -87,9 +87,11 @@ On Linux, netlane finds the cause of lag, the nearest server and the programs th
 - netlane has no servers of its own, as paid services such as ExitLag do. It cannot make the way to a far server shorter.
 - Your data stays on your PC. To measure, netlane sends pings to the game server, or to 1.1.1.1. Downloads and uploads for the longer test go to Cloudflare. Once a day netlane asks GitHub for a newer version. A switch on the Optimize page ends that.
 
-**Something not working?** Click that line at the bottom right of the window, then "Copy", and send the text to the person who helps you. Your user name and network addresses are left out. Names of games and programs are in it.
+**Something not working? An idea? Or just something to say?** Click "Feedback" at the bottom right of the window and write it in your own language. Your browser opens with everything filled in, and you send it there. You need a free GitHub account, and everybody can read it. For a problem, netlane adds a report: names of games and programs are in it, your user name and network addresses are not.
 
 ## Help to make it better
+
+"About" at the bottom of the window names everybody who has helped.
 
 Everybody is welcome, also without writing code: report what does not work, try netlane with your game and your graphics card, or improve a sentence. [CONTRIBUTING.md](CONTRIBUTING.md) shows how to start, and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) how we treat each other. Found a security problem? See [SECURITY.md](SECURITY.md).
 

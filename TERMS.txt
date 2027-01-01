@@ -1,6 +1,6 @@
 TERMS OF USE OF NETLANE
 
-Version 1, 2 January 2027
+Version 2, 2 January 2027
 netlane was first created by Arif Febriana.
 https://github.com/yoyoucay/netlane
 
@@ -56,7 +56,9 @@ licence counts.
      test with downloads and uploads uses servers of Cloudflare. Looking
      for updates asks GitHub. Like every website you open, these see your
      internet address.
-   - The text under "Something not working?" is only sent if you send it.
+   - Your feedback, and the report about your PC that netlane adds to a
+     problem, are only sent if you send them. On GitHub, everybody can
+     read them.
 
 7. Work by others
 

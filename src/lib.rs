@@ -10,6 +10,7 @@ pub mod daytime;
 pub mod diagnose;
 mod discover;
 pub mod error;
+pub mod feedback;
 pub mod follow;
 pub mod glance;
 pub mod gpu;

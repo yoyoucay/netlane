@@ -4,6 +4,15 @@
 
 On GitHub: Settings, Collaborators, "Add people". A collaborator can push branches and merge, so invite people whose pull requests you already know. Everybody else uses a fork and needs no invitation.
 
+## Get an e-mail for all feedback
+
+Feedback from netlane becomes an issue: a problem, an idea or an opinion. GitHub sends an e-mail to the owner by itself, because the forms in `.github/ISSUE_TEMPLATE` assign every issue to them. Everybody else in the team switches it on once:
+
+1. On the page of the repository, click "Watch", "Custom", tick "Issues" (and "Pull requests" if you review), then "Apply".
+2. In your own GitHub Settings, "Notifications", choose "Email" for "Watching" and "Participating".
+
+To also assign somebody else, add the name to `assignees` in the forms. Only people with access to the repository can be assigned. Real teams, such as `@company/support`, exist only in a GitHub organisation.
+
 ## Protect `master`
 
 Once, in Settings, Branches, "Add branch ruleset" or "Add rule" for `master`:
