@@ -5,8 +5,11 @@ use netlane::{
     daytime::Day,
     gpu::Heat,
     i18n::tr,
+    provider,
     session::{self, Session},
+    sys,
     verdict::Quality,
+    week::Week,
 };
 
 use crate::{Side, motion, remembered, sides, theme, widgets};
@@ -58,8 +61,12 @@ impl History {
                 };
                 widgets::card(ui, |ui| show_last(ui, last));
                 ui.add_space(14.0);
+                widgets::card(ui, |ui| show_week(ui, &Week::of(sessions, Local::now())));
+                ui.add_space(14.0);
                 let day = Day::of(sessions, Local::now());
                 widgets::card(ui, |ui| show_daytime(ui, &day));
+                ui.add_space(14.0);
+                widgets::card(ui, |ui| show_provider(ui, sessions));
             }
             (Ok(sessions), Side::Right) if !sessions.is_empty() => {
                 widgets::card(ui, |ui| self.show_all(ui, sessions));
@@ -211,6 +218,38 @@ fn show_last(ui: &mut egui::Ui, last: &Session) {
         Some(netlane::analysis::Segment::Remote) => tr("Choose another server in the game."),
     };
     theme::muted(ui, advice);
+}
+
+fn show_week(ui: &mut egui::Ui, week: &Week) {
+    theme::heading(ui, tr("Last 7 days"), theme::SECTION);
+    ui.label(week.in_words());
+    if let Some((text, fine)) = week.compared() {
+        widgets::step(ui, "", &widgets::Step::Done(text, fine));
+    }
+}
+
+fn show_provider(ui: &mut egui::Ui, sessions: &[Session]) {
+    theme::heading(ui, tr("Report for your internet provider"), theme::SECTION);
+    theme::muted(
+        ui,
+        tr(
+            "A page with the lag of the last 30 days, to print or send. It doesn't name your games or your address. Nothing is sent by Netlane.",
+        ),
+    );
+    ui.add_space(4.0);
+    if ui.button(tr("Save report")).clicked() {
+        let message = match provider::save(sessions, Local::now()) {
+            Ok(path) => {
+                // The page is saved, so it can still be opened by hand.
+                if let Err(error) = sys::open_file(&path) {
+                    remembered(error);
+                }
+                tr!("Report saved as {path}", path = path.display())
+            }
+            Err(error) => remembered(error),
+        };
+        widgets::toast(ui.ctx(), message);
+    }
 }
 
 fn show_daytime(ui: &mut egui::Ui, day: &Day) {

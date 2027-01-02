@@ -86,7 +86,7 @@ impl Stretch {
     }
 
     /// "19:00 to 22:00"
-    fn in_words(self) -> String {
+    pub fn in_words(self) -> String {
         let end = (self.from + self.length) % 24;
         tr!(
             "{from}:00 to {to}:00",

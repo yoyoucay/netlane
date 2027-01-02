@@ -507,7 +507,16 @@ pub fn memory() -> Result<Memory> {
 
 /// The page of Windows where the player picks what starts with it.
 pub fn open_startup_settings() -> Result<()> {
-    let (verb, page) = (wide("open"), wide("ms-settings:startupapps"));
+    shell_open("ms-settings:startupapps", "opening the Windows settings")
+}
+
+/// Shows a file in the program that the player uses for it.
+pub fn open_file(path: &Path) -> Result<()> {
+    shell_open(&path.to_string_lossy(), "opening a file")
+}
+
+fn shell_open(what: &str, action: &'static str) -> Result<()> {
+    let (verb, page) = (wide("open"), wide(what));
     // SAFETY: the strings are NUL-terminated and outlive the call.
     let result = unsafe {
         ShellExecuteW(
@@ -523,10 +532,7 @@ pub fn open_startup_settings() -> Result<()> {
     if result as usize > 32 {
         Ok(())
     } else {
-        Err(Error::Os(
-            "opening the Windows settings",
-            io::Error::last_os_error(),
-        ))
+        Err(Error::Os(action, io::Error::last_os_error()))
     }
 }
 
@@ -710,18 +716,22 @@ pub fn owns_console() -> bool {
 }
 
 /// Asks the shell instead of using %USERPROFILE% because OneDrive often relocates Documents.
-pub fn net_mode_path(mode: &NetMode) -> Option<PathBuf> {
+pub fn documents_dir() -> Option<PathBuf> {
     let mut raw = null_mut();
     // SAFETY: `raw` receives a NUL-terminated string that must be freed even on failure.
-    let documents = unsafe {
+    unsafe {
         let status = SHGetKnownFolderPath(&FOLDERID_Documents, 0, null_mut(), &raw mut raw);
         let path = (status == 0).then(|| {
             let length = (0..).take_while(|&i| *raw.add(i) != 0).count();
             PathBuf::from(OsString::from_wide(std::slice::from_raw_parts(raw, length)))
         });
         CoTaskMemFree(raw.cast());
-        path?
-    };
+        path
+    }
+}
+
+pub fn net_mode_path(mode: &NetMode) -> Option<PathBuf> {
+    let documents = documents_dir()?;
     let path: PathBuf = documents.join(&mode.documents_path).components().collect();
     path.is_file().then_some(path)
 }

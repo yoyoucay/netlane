@@ -6,7 +6,7 @@ use std::{
     net::{IpAddr, Ipv4Addr, SocketAddrV4, UdpSocket},
     os::fd::{AsRawFd, FromRawFd, OwnedFd},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
     sync::atomic::{AtomicU16, Ordering},
     time::{Duration, Instant},
 };
@@ -454,6 +454,24 @@ pub fn memory() -> Result<Memory> {
         used: total.saturating_sub(bytes("MemAvailable:")),
         total,
     })
+}
+
+/// Shows a file in the program that the player uses for it.
+pub fn open_file(path: &Path) -> Result<()> {
+    Command::new("xdg-open")
+        .arg(path)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(drop)
+        .map_err(|error| Error::Os("opening a file", error))
+}
+
+/// The home folder on systems without a folder for documents.
+pub fn documents_dir() -> Option<PathBuf> {
+    let home = PathBuf::from(std::env::var_os("HOME").filter(|home| !home.is_empty())?);
+    let documents = home.join("Documents");
+    Some(if documents.is_dir() { documents } else { home })
 }
 
 pub fn open_startup_settings() -> Result<()> {

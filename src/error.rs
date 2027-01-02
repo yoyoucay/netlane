@@ -28,6 +28,8 @@ pub enum Error {
     ProfileInvalid { id: String, reason: String },
     #[error("cannot write the game list: {0}")]
     ProfileWrite(Box<toml::ser::Error>),
+    #[error("no games in the last 30 days, so there is nothing to report")]
+    NothingToReport,
     #[error("no user settings folder found to keep games in")]
     NoConfigDir,
     #[error("'{0}' is already in the game list. Choose another name")]
@@ -155,6 +157,9 @@ impl Error {
         match self {
             Self::File { .. } | Self::ProfileWrite(_) | Self::NoConfigDir => {
                 tr("We couldn't read or save a file. Check that your disk isn't full, restart Netlane and try again.").into()
+            }
+            Self::NothingToReport => {
+                tr("No games in the last 30 days. Play with Netlane running, then try again.").into()
             }
             Self::ProfileSyntax { path, .. } => tr!(
                 "We couldn't read the games you added. To start with an empty list, delete the file {path} and restart Netlane. The games you added are then gone.",
