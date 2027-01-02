@@ -3,12 +3,14 @@
 
 use eframe::{
     Storage,
-    egui::{Vec2, ViewportBuilder, vec2},
+    egui::{self, Vec2, ViewportBuilder, ViewportCommand, vec2},
 };
 use serde::Deserialize;
 
 pub const NORMAL: Vec2 = vec2(1040.0, 700.0);
 pub const SMALLEST: Vec2 = vec2(760.0, 520.0);
+/// The largest choice under "Text size".
+pub const LARGEST_TEXT: f32 = 1.3;
 /// Where the toolkit saves the window.
 const KEY: &str = "window";
 
@@ -19,8 +21,22 @@ struct Saved {
 }
 
 fn is_usable(size: Vec2) -> bool {
-    // Rounding on scaled screens can make the smallest window a little smaller.
-    size.x + 1.0 >= SMALLEST.x && size.y + 1.0 >= SMALLEST.y
+    // The size counts in units of the text. So the smallest window with large text has less of
+    // them, and one that is minimized has none.
+    size.x >= SMALLEST.x / 2.0 && size.y >= SMALLEST.y / 2.0
+}
+
+/// Makes room after the text has become larger.
+pub fn make_room(ctx: &egui::Context) {
+    // Players can also zoom with the keyboard, further than a screen has room for.
+    if ctx.zoom_factor() > LARGEST_TEXT + 0.01 {
+        return;
+    }
+    ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(SMALLEST));
+    let now = ctx.content_rect().size();
+    if now.x < SMALLEST.x || now.y < SMALLEST.y {
+        ctx.send_viewport_cmd(ViewportCommand::InnerSize(now.max(SMALLEST)));
+    }
 }
 
 /// Replaces a size from a version that still saved minimized windows.
@@ -109,6 +125,8 @@ mod tests {
         let repaired = repair(tiny);
         assert_eq!(repaired.inner_size, Some(NORMAL));
         assert_eq!(repaired.position, None);
+        // The smallest window after the text was made very large.
+        assert!(is_usable(SMALLEST / LARGEST_TEXT));
         let good = ViewportBuilder::default()
             .with_position([5.0, 5.0])
             .with_inner_size(SMALLEST);

@@ -238,6 +238,8 @@ pub struct App {
     looked: Instant,
     /// How often the program has looked after everything since the start.
     rounds: u8,
+    /// How large the text is.
+    zoom: f32,
 }
 
 impl App {
@@ -298,6 +300,7 @@ impl App {
             follower: Follower::default(),
             looked: Instant::now(),
             rounds: 0,
+            zoom: context.egui_ctx.zoom_factor(),
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
@@ -981,6 +984,10 @@ impl eframe::App for App {
         }
         let hidden = self.background.hidden();
         self.rounds = self.rounds.saturating_add(1);
+        if (self.zoom - ctx.zoom_factor()).abs() > 0.01 {
+            self.zoom = ctx.zoom_factor();
+            size::make_room(ctx);
+        }
         let greeting = self.welcome.is_some() || self.must_agree();
         let preview = !hidden && !greeting && self.page == Page::Fix;
         if hidden || greeting || self.page != Page::Gpu {
