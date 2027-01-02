@@ -4,7 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.22.0, not released yet: Screen Mirroring and Livestream as optional programs, and settings behind a gear. It waits for the trial of the owner, see `docs/qa.md`.
+- Version 0.22.0, not released yet: Screen Mirroring and Livestream as optional programs, and settings behind a gear. The owner has tried it on real Windows, and it is ready to release. Nobody has tried Screen Mirroring with a real Android phone yet, see `docs/qa.md`.
 - Version 0.21.0 is released: FPS and stutter, a check before a game, settings for each game, and a choice of fonts. The owner has tried it on real Windows.
 - Version 0.20.0 is released: the last seven days, a report for the internet provider, tests that are kept and compared, a message about full memory, larger text, a button for a damaged list of games, a tour, and a preview of the overlay only on request. The owner has tried it on real Windows, except the message about full memory and the button for the list.
 - Version 0.19.0 is released: a notice before the first use, programs with their own names instead of window titles, no preselected game, the overlay in the menu of the icon, and the fixes of the review in `docs/qa.md`. The owner has tried it on real Windows. The next changes are collected for 0.20.0, see "One pull request per version" in `AGENTS.md`.

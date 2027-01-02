@@ -206,8 +206,8 @@
     {
       "id": "livestream",
       "title": "Livestream of the game to YouTube, Twitch and others",
-      "status": "in_progress",
-      "evidence": "W77 under Wine with a made-up picture, tests/stream.rs against ffmpeg. On real Windows, the owner reports that the test without streaming works. Not yet streamed to a service."
+      "status": "done",
+      "evidence": "W77 under Wine with a made-up picture, tests/stream.rs against ffmpeg. On real Windows, the owner reports that the test and a private stream to YouTube work."
     },
     {
       "id": "settings",

@@ -2,9 +2,9 @@
 
 What a review before production found, what was fixed, and what is still open. Newest review first. How to repeat the scenarios (C, W) is in [testing.md](testing.md).
 
-## Version 0.22.0, in preparation
+## Version 0.22.0, 2 January 2027
 
-**Result:** not ready yet. The owner reports that recording a game works on real Windows with "Test without streaming". Which encoder it used is not known. An iPhone with picture and sound works too. A real stream and the settings are not reported yet.
+**Result:** ready to release. No known mistake blocks it. On real Windows, the owner has tried the setup with the optional programs, a private stream to YouTube, and an iPhone with picture and sound. All of it works.
 
 | Id | Weight | Problem | Now |
 |---|---|---|---|
@@ -12,12 +12,12 @@ What a review before production found, what was fixed, and what is still open. N
 | Q18 | Medium | The owner installed both programs and could not find them: netlane showed them only far down on the page Optimize | Fixed before release: a tab "Extras" opens them. It is only there if one is installed |
 | Q17 | Medium | Pictures that an encoder sends out of order had wrong times | Fixed before release: the time of decoding and the time of showing are sent apart |
 
-For the trial on real Windows:
+Not tried on real Windows:
 
-1. Select both programs in the setup (W75).
-2. "Test without streaming" with a game open, then an unlisted or private stream (W77).
-3. Screen Mirroring with the iPhone of the owner (W79). The owner has no Android phone, so W76 stays open, and the release has to say so.
-4. The settings behind the gear (W78), and "Allow FPS" there.
+- Screen Mirroring with a real Android phone (W76). The owner has none, so the release says so.
+- Livestream to Twitch or another service, and on a PC without help from the graphics card.
+- Whether the encoder ran on the graphics card of the owner. Livestream says so on its page if it did not, and nothing was reported.
+- The settings behind the gear (W78) were not reported on their own.
 
 ## Version 0.21.0, 2 January 2027
 
