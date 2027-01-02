@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     analysis::{ms, times},
+    fonts::Face,
     glance::LAGS_A_LOT,
     gpu::Heat,
     i18n::tr,
@@ -174,9 +175,6 @@ impl Direction {
 /// Red, green and blue.
 pub type Rgb = [u8; 3];
 
-/// The file in `assets` that the window of netlane uses too.
-pub const FONT: &[u8] = include_bytes!("../assets/PlusJakartaSans-SemiBold.ttf");
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Form {
@@ -186,6 +184,7 @@ pub struct Form {
     pub when: When,
     pub corner: Corner,
     pub size: Size,
+    pub font: Face,
     pub direction: Direction,
     pub background: Rgb,
     /// Of the background, in percent. The text always stays solid.
@@ -203,6 +202,7 @@ impl Default for Form {
             when: When::GameOpen,
             corner: Corner::TopLeft,
             size: Size::Medium,
+            font: Face::default(),
             direction: Direction::List,
             background: [0x12, 0x21, 0x2a],
             opacity: 85,
@@ -428,8 +428,8 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// Where the letters of a run stand. Capital letters of `FONT` are 0.745 of its size high, so
-    /// this puts them in the middle.
+    /// Where the letters of a run stand. Capital letters are 0.745 of `text_height` high with
+    /// every font, see `Face::scale`, so this puts them in the middle.
     pub fn baseline(&self, run: &Run) -> i32 {
         run.y + self.text_height * 87 / 100
     }

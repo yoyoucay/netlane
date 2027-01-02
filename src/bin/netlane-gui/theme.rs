@@ -1,10 +1,10 @@
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, Pos2, Shape,
-    Stroke, TextStyle, Vec2, Visuals,
+    self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, FontTweak, Pos2,
+    Shape, Stroke, TextStyle, Vec2, Visuals,
 };
-use netlane::{analysis::Segment, gpu::Heat, i18n::tr, verdict::Quality};
+use netlane::{analysis::Segment, fonts::Face, gpu::Heat, i18n::tr, verdict::Quality};
 
 use crate::motion;
 
@@ -104,38 +104,47 @@ pub fn regular(size: f32) -> FontId {
     FontId::proportional(size)
 }
 
-pub fn install(ctx: &egui::Context) {
+/// A font by itself, to show what it looks like.
+pub fn sample(face: Face) -> FontId {
+    FontId::new(BODY, FontFamily::Name(face.name().into()))
+}
+
+/// Writes everything in this font.
+pub fn set_face(ctx: &egui::Context, face: Face) {
     let mut fonts = FontDefinitions::default();
-    for (key, bytes) in [
-        (
-            "jakarta",
-            &include_bytes!("../../../assets/PlusJakartaSans-Regular.ttf")[..],
-        ),
-        ("jakarta-strong", netlane::overlay::FONT),
-    ] {
-        fonts
-            .font_data
-            .insert(key.into(), Arc::new(FontData::from_static(bytes)));
-    }
     let fallback = fonts
         .families
         .get(&FontFamily::Proportional)
         .cloned()
         .unwrap_or_default();
-    let with_fallback = |first: &str| {
-        let mut list = vec![first.to_owned()];
+    let mut add = |family: FontFamily, key: String, bytes, scale| {
+        let tweak = FontTweak {
+            scale,
+            ..FontTweak::default()
+        };
+        let data = FontData::from_static(bytes).tweak(tweak);
+        fonts.font_data.insert(key.clone(), Arc::new(data));
+        let mut list = vec![key];
         list.extend(fallback.iter().cloned());
-        list
+        fonts.families.insert(family, list);
     };
-    fonts
-        .families
-        .insert(FontFamily::Proportional, with_fallback("jakarta"));
-    fonts.families.insert(
-        FontFamily::Name(STRONG_FAMILY.into()),
-        with_fallback("jakarta-strong"),
+    for face in Face::ALL {
+        let family = FontFamily::Name(face.name().into());
+        add(family, face.name().into(), face.regular(), face.scale());
+    }
+    let strong = FontFamily::Name(STRONG_FAMILY.into());
+    add(
+        FontFamily::Proportional,
+        "regular".into(),
+        face.regular(),
+        face.scale(),
     );
+    add(strong, STRONG_FAMILY.into(), face.strong(), face.scale());
     ctx.set_fonts(fonts);
+}
 
+pub fn install(ctx: &egui::Context) {
+    set_face(ctx, Face::default());
     ctx.set_theme(egui::Theme::Dark);
     ctx.all_styles_mut(|style| {
         style.text_styles = [

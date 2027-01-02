@@ -9,6 +9,7 @@ use netlane::{
     about::TERMS_VERSION,
     error::{Error, Result},
     follow::Follower,
+    fonts::Face,
     gpu::Detail,
     habits::Habits,
     i18n::{Language, tr},
@@ -159,6 +160,8 @@ struct Settings {
     background: crate::background::Form,
     /// Shows the welcome after a start.
     greet: bool,
+    /// Of the window.
+    face: Face,
     /// When netlane looked for updates, in seconds since 1970.
     looked_for_updates: i64,
     /// The version that ran last, to tell about an update.
@@ -181,6 +184,7 @@ impl Default for Settings {
             fix: crate::fix::Form::default(),
             background: crate::background::Form::default(),
             greet: true,
+            face: Face::default(),
             looked_for_updates: 0,
             version: String::new(),
             habits: Habits::default(),
@@ -223,6 +227,7 @@ pub struct App {
     /// `Some` until the player goes on from the first screen.
     welcome: Option<Welcome>,
     greet: bool,
+    face: Face,
     agreed_to: u32,
     toured: bool,
     tour: Tour,
@@ -277,6 +282,9 @@ impl App {
             .unwrap_or_else(Language::of_system)
             .select();
         let profiles_file = std::env::var_os("NETLANE_PROFILES").map(PathBuf::from);
+        if settings.face != Face::default() {
+            theme::set_face(&context.egui_ctx, settings.face);
+        }
         let (profiles, problem) = profile::load_what_works(profiles_file.as_deref());
         let mut choice = settings.choice.resumed(&profiles);
         let mut programs = Programs::default();
@@ -294,6 +302,7 @@ impl App {
             // After a start with Windows nobody asked for the window.
             welcome: (settings.greet && !in_background).then(Welcome::new),
             greet: settings.greet,
+            face: settings.face,
             agreed_to: settings.agreed_to,
             toured: settings.toured,
             tour: Tour::default(),
@@ -696,6 +705,7 @@ impl App {
                     background: &mut self.background,
                     tips: &tips,
                     welcome: &mut self.greet,
+                    face: &mut self.face,
                     setup: &setup,
                     forget: &mut forget,
                 };
@@ -711,6 +721,8 @@ impl App {
     }
 
     fn game_picker(&mut self, ui: &mut egui::Ui) {
+        // Wide fonts and long words leave less room beside the tabs.
+        let width = (ui.available_width() - 16.0).clamp(110.0, 240.0);
         ui.add_enabled_ui(!self.test.running(), |ui| {
             let mut picked = None;
             let selected = self
@@ -723,7 +735,7 @@ impl App {
                 .unwrap_or(tr("Choose a game"))
                 .to_owned();
             let menu = egui::ComboBox::from_id_salt("game")
-                .width(240.0)
+                .width(width)
                 .height(420.0)
                 .truncate()
                 .selected_text(selected)
@@ -1224,6 +1236,7 @@ impl eframe::App for App {
             fix: self.fix.form.clone(),
             background: self.background.form.clone(),
             greet: self.greet,
+            face: self.face,
             looked_for_updates: self.updater.looked,
             version: VERSION.into(),
             habits: self.habits.clone(),

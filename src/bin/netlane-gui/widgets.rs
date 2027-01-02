@@ -1,14 +1,15 @@
 //! Building blocks that all pages share.
 
 use netlane::{
+    fonts::Face,
     i18n::tr,
     tips::{self, Tip},
 };
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
-    self, Align2, Color32, CornerRadius, Id, Margin, Pos2, Rect, Response, RichText, Sense, Shape,
-    Stroke, Ui, Vec2, WidgetInfo, WidgetType, emath::TSTransform, pos2, vec2,
+    self, Align2, Color32, CornerRadius, FontId, Id, Margin, Pos2, Rect, Response, RichText, Sense,
+    Shape, Stroke, Ui, Vec2, WidgetInfo, WidgetType, emath::TSTransform, pos2, vec2,
 };
 
 use crate::{
@@ -34,7 +35,23 @@ pub fn card<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 /// One of several choices beside each other.
 pub fn chip(ui: &mut Ui, on: bool, text: &str) -> Response {
-    let font = theme::regular(theme::BODY);
+    chip_in(ui, on, text, theme::regular(theme::BODY))
+}
+
+/// A choice of fonts, each written in itself. Returns true when another one was picked.
+pub fn faces(ui: &mut Ui, current: &mut Face) -> bool {
+    let before = *current;
+    ui.horizontal_wrapped(|ui| {
+        for face in Face::ALL {
+            if chip_in(ui, *current == face, face.name(), theme::sample(face)).clicked() {
+                *current = face;
+            }
+        }
+    });
+    *current != before
+}
+
+fn chip_in(ui: &mut Ui, on: bool, text: &str, font: FontId) -> Response {
     let galley = ui
         .painter()
         .layout_no_wrap(text.into(), font, Color32::PLACEHOLDER);
