@@ -1,4 +1,4 @@
-//! Decides when the player should be told about lag or heat during a game.
+//! Decides when the player should be told about lag, heat or full memory during a game.
 
 use std::{
     collections::VecDeque,
@@ -14,6 +14,16 @@ const WINDOW: Duration = Duration::from_secs(60);
 const HOT_FOR: Duration = Duration::from_secs(30);
 const BETWEEN_ANY: Duration = Duration::from_secs(60);
 const BETWEEN_SAME: Duration = Duration::from_secs(5 * 60);
+/// Loading a level fills the memory for a moment.
+const FULL_FOR: Duration = Duration::from_secs(30);
+/// Nobody closes programs in the middle of a match, so once in a while is enough.
+const BETWEEN_FULL: Duration = Duration::from_secs(45 * 60);
+/// Percent. Higher than on the PC page: a message in a game has to be worth it.
+const FULL: f64 = 93.0;
+
+/// Places in `Alerts::named` after those of the segments.
+const HEAT: usize = Segment::ALL.len();
+const MEMORY: usize = HEAT + 1;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Alert {
@@ -26,9 +36,11 @@ pub struct Alerts {
     spikes: VecDeque<(Instant, Segment)>,
     /// Since when the card has been hot, and how hot it is now.
     hot: Option<(Instant, f64)>,
+    /// Since when the memory has been almost full.
+    full: Option<Instant>,
     last: Option<Instant>,
-    /// When each cause was last named: the segments in order, then heat.
-    named: [Option<Instant>; 4],
+    /// When each cause was last named: the segments in order, then heat, then memory.
+    named: [Option<Instant>; 5],
 }
 
 impl Alerts {
@@ -44,6 +56,11 @@ impl Alerts {
     /// `hot` is the temperature if the card is too hot, else `None`.
     pub fn heat(&mut self, at: Instant, hot: Option<f64>) {
         self.hot = hot.map(|degrees| (self.hot.map_or(at, |(since, _)| since), degrees));
+    }
+
+    /// `percent` of the memory is in use.
+    pub fn memory(&mut self, at: Instant, percent: f64) {
+        self.full = (percent >= FULL).then(|| self.full.unwrap_or(at));
     }
 
     /// The message to show now, if any. Call it regularly.
@@ -67,11 +84,22 @@ impl Alerts {
         let heat = self
             .hot
             .filter(|&(since, _)| old(since, HOT_FOR))
-            .map(|(_, degrees)| (Segment::ALL.len(), heat_alert(degrees)));
-        let (cause, alert) = [lag, heat]
+            .map(|(_, degrees)| (HEAT, heat_alert(degrees)));
+        let memory = self
+            .full
+            .filter(|&since| old(since, FULL_FOR))
+            .map(|_| (MEMORY, memory_alert()));
+        let (cause, alert) = [lag, heat, memory]
             .into_iter()
             .flatten()
-            .find(|(cause, _)| self.named[*cause].is_none_or(|at| old(at, BETWEEN_SAME)))?;
+            .find(|(cause, _)| {
+                let pause = if *cause == MEMORY {
+                    BETWEEN_FULL
+                } else {
+                    BETWEEN_SAME
+                };
+                self.named[*cause].is_none_or(|at| old(at, pause))
+            })?;
         self.named[cause] = Some(now);
         self.last = Some(now);
         Some(alert)
@@ -108,6 +136,16 @@ fn heat_alert(degrees: f64) -> Alert {
             "It's at {degrees} °C. Set an FPS limit in the game to cool it down.",
             degrees = format!("{degrees:.0}")
         ),
+    }
+}
+
+fn memory_alert() -> Alert {
+    Alert {
+        title: tr("Your memory is almost full"),
+        text: tr(
+            "Your game can stutter. After this match, open PC and close programs you don't need.",
+        )
+        .into(),
     }
 }
 
@@ -168,6 +206,27 @@ mod tests {
         }
         let (lag, heat) = ("Lag from your home network", "Your graphics card is hot");
         assert_eq!(sent, [(2, lag), (62, heat), (302, lag), (362, heat)]);
+    }
+
+    #[test]
+    fn full_memory_is_named_rarely() {
+        let start = Instant::now();
+        let mut alerts = Alerts::default();
+        let mut sent = Vec::new();
+        for second in 0..3600 {
+            let now = after(start, second);
+            // A level loads in the first seconds, then there is room again for a while.
+            let percent = if (20..60).contains(&second) {
+                80.0
+            } else {
+                95.0
+            };
+            alerts.memory(now, percent);
+            if alerts.due(now).is_some() {
+                sent.push(second);
+            }
+        }
+        assert_eq!(sent, [90, 90 + 45 * 60]);
     }
 
     #[test]

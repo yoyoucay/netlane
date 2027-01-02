@@ -35,6 +35,7 @@ use crate::{
     size,
     test::Test,
     theme,
+    tour::{self, Place, Tour},
     update::Updater,
     welcome::{Facts, Next, Welcome},
     widgets,
@@ -52,7 +53,7 @@ const FIRST_ROUNDS: u8 = 4;
 const SETTINGS: &str = "settings";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Page {
     #[default]
     Live,
@@ -158,6 +159,8 @@ struct Settings {
     habits: Habits,
     /// The version of the terms that the player has agreed to.
     agreed_to: u32,
+    /// The player has taken the tour, or has gone on without it.
+    toured: bool,
 }
 
 impl Default for Settings {
@@ -173,6 +176,7 @@ impl Default for Settings {
             version: String::new(),
             habits: Habits::default(),
             agreed_to: 0,
+            toured: false,
         }
     }
 }
@@ -210,6 +214,8 @@ pub struct App {
     welcome: Option<Welcome>,
     greet: bool,
     agreed_to: u32,
+    toured: bool,
+    tour: Tour,
     choice: Choice,
     active: Choice,
     profiles: Vec<Profile>,
@@ -217,6 +223,8 @@ pub struct App {
     /// Ids of games the user added, which can be removed again.
     saved: Vec<String>,
     list_error: Option<String>,
+    /// The list of added games cannot be used.
+    list_damaged: bool,
     /// Shows the fields for program and name.
     editing: bool,
     programs: Programs,
@@ -238,6 +246,8 @@ pub struct App {
     looked: Instant,
     /// How often the program has looked after everything since the start.
     rounds: u8,
+    /// How large the text is.
+    zoom: f32,
 }
 
 impl App {
@@ -273,12 +283,15 @@ impl App {
             welcome: (settings.greet && !in_background).then(Welcome::new),
             greet: settings.greet,
             agreed_to: settings.agreed_to,
+            toured: settings.toured,
+            tour: Tour::default(),
             active: choice.clone(),
             choice,
             profiles,
             profiles_file,
             saved: saved_ids(),
             list_error: None,
+            list_damaged: false,
             editing: false,
             programs,
             monitor: None,
@@ -298,6 +311,7 @@ impl App {
             follower: Follower::default(),
             looked: Instant::now(),
             rounds: 0,
+            zoom: context.egui_ctx.zoom_factor(),
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
@@ -351,7 +365,38 @@ impl App {
 
     fn list_failed(&mut self, error: &Error) {
         report::remember(error);
+        self.list_damaged = profile::is_list_damaged();
         self.list_error = Some(error.for_player());
+    }
+
+    fn show_damaged_list(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("We couldn't read the games you added."));
+            let button = ui
+                .button(tr("Start new list"))
+                .on_hover_text(tr("The old list is kept as a file, in case you need it."));
+            if button.clicked() {
+                match profile::start_over() {
+                    Ok(aside) => {
+                        self.list_error = None;
+                        self.list_damaged = false;
+                        self.reload_games();
+                        let name = aside.file_name().unwrap_or_default().to_string_lossy();
+                        widgets::toast(
+                            ui.ctx(),
+                            tr!(
+                                "New list started. The old one is kept as {name}.",
+                                name = name
+                            ),
+                        );
+                    }
+                    Err(error) => {
+                        report::remember(&error);
+                        widgets::toast(ui.ctx(), error.for_player());
+                    }
+                }
+            }
+        });
     }
 
     fn save_game(&mut self) {
@@ -442,13 +487,20 @@ impl App {
             has_servers: game.as_ref().is_some_and(|p| p.servers.is_some()),
             game: game.map(|p| p.name).unwrap_or_default(),
             card: self.gpu.latest(),
+            is_new: !self.toured,
             ..self.live.facts()
         };
+        // With lag, the tour is not offered, so the next start can do it.
+        let offered = !facts.lags;
         match welcome.show(ui, &facts, &mut self.greet) {
             None => self.welcome = Some(welcome),
             Some(next) => {
+                self.toured |= offered;
+                if next == Next::Tour {
+                    self.tour.start();
+                }
                 self.page = match next {
-                    Next::Live => Page::Live,
+                    Next::Live | Next::Tour => Page::Live,
                     Next::Servers => Page::Servers,
                     Next::Test => Page::Test,
                 };
@@ -491,7 +543,9 @@ impl App {
                     tr("See how your last games went"),
                 ),
             ];
-            if let Some(page) = widgets::tabs(ui, self.page, &pages) {
+            let ctx = ui.ctx().clone();
+            let place = |page, area| tour::mark(&ctx, Place::Tab(page), area);
+            if let Some(page) = widgets::tabs_with_places(ui, self.page, &pages, place) {
                 self.open(page);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -507,7 +561,9 @@ impl App {
         if !nothing_chosen && (!has_log || !self.choice.server.is_empty()) {
             self.program_row(ui);
         }
-        if let Some(error) = &self.list_error {
+        if self.list_damaged {
+            self.show_damaged_list(ui);
+        } else if let Some(error) = &self.list_error {
             ui.label(error);
         }
     }
@@ -671,6 +727,7 @@ impl App {
                         self.editing = true;
                     }
                 });
+            tour::mark(ui.ctx(), Place::Game, menu.response.rect);
             if menu.response.clicked() {
                 self.programs.refresh();
             }
@@ -981,6 +1038,10 @@ impl eframe::App for App {
         }
         let hidden = self.background.hidden();
         self.rounds = self.rounds.saturating_add(1);
+        if (self.zoom - ctx.zoom_factor()).abs() > 0.01 {
+            self.zoom = ctx.zoom_factor();
+            size::make_room(ctx);
+        }
         let greeting = self.welcome.is_some() || self.must_agree();
         let preview = !hidden && !greeting && self.page == Page::Fix;
         if hidden || greeting || self.page != Page::Gpu {
@@ -1043,8 +1104,13 @@ impl eframe::App for App {
             .frame(bar.inner_margin(Margin::symmetric(20, 2)))
             .show_separator_line(false)
             .show(ui, |ui| {
-                self.help
-                    .show_line(ui, &mut self.updater, &mut self.about, &mut self.language);
+                self.help.show_line(
+                    ui,
+                    &mut self.updater,
+                    &mut self.about,
+                    &mut self.tour,
+                    &mut self.language,
+                );
             });
         self.show_help(ui.ctx());
         self.about.show(ui.ctx());
@@ -1058,6 +1124,9 @@ impl eframe::App for App {
                 // Each page keeps its own scroll position.
                 ui.push_id(self.page as u8, |ui| self.show_page(ui));
             });
+        if let Some(page) = self.tour.show(ui.ctx()) {
+            self.open(page);
+        }
         motion::clicks(ui.ctx());
     }
 
@@ -1079,6 +1148,7 @@ impl eframe::App for App {
             version: VERSION.into(),
             habits: self.habits.clone(),
             agreed_to: self.agreed_to,
+            toured: self.toured,
         };
         eframe::set_value(storage, SETTINGS, &settings);
         self.size.save(storage);

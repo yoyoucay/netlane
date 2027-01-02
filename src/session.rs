@@ -58,6 +58,13 @@ impl Session {
         length(self.seconds)
     }
 
+    pub fn played(&self) -> Played {
+        Played {
+            seconds: u32::try_from(self.seconds).unwrap_or(0),
+            lags: self.lags,
+        }
+    }
+
     pub fn lagged(&self) -> usize {
         self.lags.iter().sum()
     }

@@ -5,8 +5,11 @@ use netlane::{
     daytime::Day,
     gpu::Heat,
     i18n::tr,
+    provider,
     session::{self, Session},
+    sys,
     verdict::Quality,
+    week::Week,
 };
 
 use crate::{Side, motion, remembered, sides, theme, widgets};
@@ -58,8 +61,12 @@ impl History {
                 };
                 widgets::card(ui, |ui| show_last(ui, last));
                 ui.add_space(14.0);
+                widgets::card(ui, |ui| show_week(ui, &Week::of(sessions, Local::now())));
+                ui.add_space(14.0);
                 let day = Day::of(sessions, Local::now());
                 widgets::card(ui, |ui| show_daytime(ui, &day));
+                ui.add_space(14.0);
+                widgets::card(ui, |ui| show_provider(ui, sessions));
             }
             (Ok(sessions), Side::Right) if !sessions.is_empty() => {
                 widgets::card(ui, |ui| self.show_all(ui, sessions));
@@ -120,8 +127,7 @@ impl History {
                         }
                         None => ui.label(""),
                     };
-                    let remove = egui::Button::new(RichText::new(tr("Delete game")).small());
-                    if ui.add(remove.frame_when_inactive(false)).clicked() {
+                    if widgets::cross(ui, tr("Delete game")).clicked() {
                         removed = Some(session.clone());
                     }
                     ui.end_row();
@@ -162,20 +168,9 @@ impl History {
                 tr("Delete history"),
             ),
         };
-        let mut confirmed = false;
-        let mut close = false;
-        let frame = egui::Frame::popup(&ctx.global_style()).inner_margin(20);
-        let modal = egui::Modal::new(egui::Id::new("delete"));
-        let modal = modal.frame(frame).show(ctx, |ui| {
-            ui.set_width(420.0);
-            theme::heading(ui, title, theme::SECTION);
-            ui.label(text);
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                confirmed = ui.button(button).clicked();
-                close = ui.button(tr("Cancel")).clicked();
-            });
-        });
+        let Some(confirmed) = widgets::confirm(ctx, title, &text, button) else {
+            return;
+        };
         if confirmed {
             let (result, done) = match deleting {
                 Deleting::One(session) => (
@@ -194,9 +189,7 @@ impl History {
             widgets::toast(ctx, message);
             self.sessions = None;
         }
-        if confirmed || close || modal.should_close() {
-            self.deleting = None;
-        }
+        self.deleting = None;
     }
 }
 
@@ -225,6 +218,38 @@ fn show_last(ui: &mut egui::Ui, last: &Session) {
         Some(netlane::analysis::Segment::Remote) => tr("Choose another server in the game."),
     };
     theme::muted(ui, advice);
+}
+
+fn show_week(ui: &mut egui::Ui, week: &Week) {
+    theme::heading(ui, tr("Last 7 days"), theme::SECTION);
+    ui.label(week.in_words());
+    if let Some((text, fine)) = week.compared() {
+        widgets::step(ui, "", &widgets::Step::Done(text, fine));
+    }
+}
+
+fn show_provider(ui: &mut egui::Ui, sessions: &[Session]) {
+    theme::heading(ui, tr("Report for your internet provider"), theme::SECTION);
+    theme::muted(
+        ui,
+        tr(
+            "A page with the lag of the last 30 days, to print or send. It doesn't name your games or your address. Nothing is sent by Netlane.",
+        ),
+    );
+    ui.add_space(4.0);
+    if ui.button(tr("Save report")).clicked() {
+        let message = match provider::save(sessions, Local::now()) {
+            Ok(path) => {
+                // The page is saved, so it can still be opened by hand.
+                if let Err(error) = sys::open_file(&path) {
+                    remembered(error);
+                }
+                tr!("Report saved as {path}", path = path.display())
+            }
+            Err(error) => remembered(error),
+        };
+        widgets::toast(ui.ctx(), message);
+    }
 }
 
 fn show_daytime(ui: &mut egui::Ui, day: &Day) {

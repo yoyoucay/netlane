@@ -36,6 +36,8 @@ pub struct Facts {
     pub problem: Option<String>,
     pub card: Option<Snapshot>,
     pub has_servers: bool,
+    /// The player has not decided about the tour yet.
+    pub is_new: bool,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -43,6 +45,7 @@ pub enum Next {
     Live,
     Servers,
     Test,
+    Tour,
 }
 
 pub struct Welcome {
@@ -232,6 +235,13 @@ fn decide(ui: &mut egui::Ui, facts: &Facts, hot: bool) -> Option<Next> {
             Next::Live,
         )
     };
+    // Whoever has lag right now wants help with that first.
+    let offer_tour = facts.is_new && !facts.lags;
+    let headline = if offer_tour {
+        tr("New to Netlane? A short tour shows you what each page is for.").to_owned()
+    } else {
+        headline
+    };
     ui.label(RichText::new(headline).font(theme::strong(theme::SECTION)));
     if let Some(vpn) = &facts.vpn {
         theme::muted(
@@ -249,7 +259,14 @@ fn decide(ui: &mut egui::Ui, facts: &Facts, hot: bool) -> Option<Next> {
     let mut next = None;
     ui.horizontal(|ui| {
         let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
-        if ui.add(theme::primary(main)).clicked() || enter {
+        if offer_tour {
+            if ui.add(theme::primary(tr("Start tour"))).clicked() || enter {
+                next = Some(Next::Tour);
+            }
+            if ui.button(main).clicked() {
+                next = Some(target);
+            }
+        } else if ui.add(theme::primary(main)).clicked() || enter {
             next = Some(target);
         }
         if facts.has_servers && ui.button(tr("Find nearest server")).clicked() {

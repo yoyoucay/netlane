@@ -108,6 +108,18 @@ If the game never shows its server, the ping is that to the internet. The mouse 
 
 The file is `%APPDATA%\netlane\sessions.jsonl` or `~/.config/netlane/sessions.jsonl`. It holds no IP addresses, and nothing is sent anywhere. "Delete game" takes one game out of it, and "Delete history" all. Both ask first.
 
+"Last 7 days" compares with the seven days before, once each of them has an hour of play. A difference counts from one and a half times the lag per hour.
+
+"Save report" writes `netlane-report-DATE.html` into the folder for documents and opens it. It has the last 30 days, in the language of the window, without names of games and without addresses.
+
+## Tests
+
+The page Test keeps the last 50 results in `tests.jsonl`, next to the history. A new one is compared with the newest earlier test of the last 14 days that fits: the same target, or the same game with and without a VPN. "Delete tests" removes all.
+
+## Text size
+
+Under Optimize. Ctrl and plus or minus also work. netlane enlarges its window if it has become too small for the text.
+
 ## Server lists
 
 `profiles/servers.toml` is part of the program, so finding the nearest server needs no lookup, only pings. The nearest is the one with the lowest ping from your PC, not the shortest distance on a map.
@@ -141,6 +153,7 @@ Windows only, under Optimize, or "Show overlay" in the menu of the icon. It is o
 - "Internet" instead of "Ping" means that the game doesn't show its server, and the internet connection is measured.
 - It shows in a corner of the game's window as long as the chosen game is open, also while netlane is minimized or only an icon, and above other programs. While the game is minimized, it uses the corner of the screen. "Only while the game is in front" hides it in between. On the Optimize page, a preview shows in the corner of the screen.
 - A game in exclusive full screen leaves no room for other windows. netlane notices that, and says so in a message and on the Optimize page.
+- Without a game, it only appears as a preview on the page Optimize, after a change or with "Show preview".
 - Look: corner, list or one line, three text sizes, colors, and transparency of the background from 0% to 100%. The text stays solid, and gets a shadow as the background disappears. "Reset appearance" brings the first look back.
 - Values of the PC are read every two seconds, and only if one of them is shown.
 - It has no FPS. Counting them needs a part inside the game, which anti-cheat systems forbid, or administrator rights all the time.

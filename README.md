@@ -13,7 +13,8 @@ Netlane is a desktop application for Windows and Linux that finds the cause of l
 - **Resource overview.** Shows which programs use the processor, memory and graphics card, and closes the ones you select.
 - **In-game overlay.** Shows the values you choose, such as ping, lag, temperature and use of the graphics card, in a corner of the game. Position, layout, size, colors and transparency are adjustable.
 - **Monitoring.** Runs as an icon beside the clock, and sends a message when the game lags or the graphics card gets hot.
-- **History.** Records each game with its ping and lag, and shows at which hours your games lag most.
+- **History.** Records each game with its ping and lag, compares the last seven days with the week before, and shows at which hours your games lag most.
+- **Report for your provider.** Saves a page about the last 30 days that you can print or send. It names no games and no addresses.
 - **Reversible changes.** Every change to system settings is logged and can be undone.
 
 Netlane is available in English and Bahasa Indonesia.
@@ -39,7 +40,7 @@ Netlane measures the connection and the PC, not the game, so it works with any o
 
 1. Download `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases) and run it. It does not need administrator rights.
 2. The program is not signed yet, so Windows may show a warning. Choose "More info", then "Run anyway".
-3. Start your game, then Netlane. It finds most games by itself; otherwise, choose yours at the top right.
+3. Start your game, then Netlane. It finds most games by itself; otherwise, choose yours at the top right. A short tour shows what each page is for.
 
 Netlane checks for a new version once a day and installs it when you select "Update to version ..." at the bottom of the window. To uninstall, use "Installed apps" in the Windows settings. The uninstaller first undoes all changes that Netlane has made.
 
@@ -69,10 +70,10 @@ Closing programs, the overlay, the icon beside the clock, messages and the value
 |---|---|
 | Live | Ping, and the part of the route that causes the lag |
 | Servers | The nearest server, for games with a server list |
-| Test | The cause of the lag. Run it during a match |
+| Test | The cause of the lag, compared with your earlier tests. Run it during a match |
 | Optimize | Recommendations, network priority, overlay and messages |
 | PC | Resource use, closing programs, and cooling the graphics card |
-| History | Results of past games, and lag by time of day |
+| History | Results of past games, lag by time of day, and a report for your internet provider |
 
 ![The History page with lag by time of day](docs/images/history.png)
 

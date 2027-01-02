@@ -4,6 +4,13 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | The overlay is never shown without a game, except as a preview that the player asks for | The owner expects it only after switching it on. A change in its settings also counts as asking, because nobody can choose colors without seeing them | Owner, details by agent |
+| 2027-01-02 | The tour is offered once on the welcome page, and not started by itself. With lag, netlane offers help with that first | Nobody wants to be stopped before a game. It can be started again at the bottom of every page | Owner wants a tour, details by agent |
+| 2027-01-02 | The report for the provider is a page for the browser, and netlane does not send it | Every PC can open, print and save it as a PDF. Providers have different addresses, and nothing leaves the PC without the player | Agent |
+| 2027-01-02 | The report leaves out the names of games and all addresses | A provider does not need them, and the page may be passed on | Agent |
+| 2027-01-02 | The message about full memory comes from 93%, and at most every 45 minutes | The PC page warns from 85%. A message in a game has to be worth it, and nobody closes programs in the middle of a match | Agent |
+| 2027-01-02 | Text size enlarges the whole window, in three steps | It is simple, and nothing overlaps. Larger steps would not fit on a laptop with 768 lines | Agent |
+| 2027-01-02 | A damaged list of games is put aside and never deleted | The player may have edited it by hand | Agent |
 | 2027-01-02 | An agent collects its changes on one branch and opens one pull request per version. It tests by itself what it can. The owner tests once per version, and only what needs a real PC | One pull request and one test for each small change is repeated work for the owner | Owner, details by agent |
 | 2027-01-02 | The window shows once what netlane is for, that it is free and without guarantee, and that it is used at one's own risk. Without agreeing it does not go on | The owner wants players to know this, and that nobody is responsible for accidents. The setup alone does not reach everybody. The terms say "as far as the law allows", because many countries do not let anyone exclude all liability | Owner, text by agent |
 | 2027-01-02 | No key agrees to the notice, and closing it ends netlane | Nobody should agree by accident, or have it running without having agreed | Agent |

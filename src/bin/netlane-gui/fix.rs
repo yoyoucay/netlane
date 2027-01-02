@@ -15,7 +15,7 @@ use crate::{
     app::{Programs, program_picker},
     background::Background,
     elevated::Job,
-    remembered, sides, theme, widgets,
+    remembered, sides, size, theme, widgets,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -518,12 +518,32 @@ fn show_settings(ui: &mut egui::Ui, background: &mut Background, welcome: &mut b
         background.show_overlay_form(ui);
         ui.add_space(26.0);
     }
+    theme::heading(ui, tr("Text size"), theme::HEADLINE);
+    show_text_size(ui);
+    ui.add_space(26.0);
     theme::heading(ui, tr("When Netlane starts"), theme::HEADLINE);
     widgets::switch(ui, welcome, tr("Show the welcome page"));
     theme::muted(
         ui,
         tr("It looks for your game and checks your connection and graphics card."),
     );
+}
+
+/// The toolkit keeps the size for the next start.
+fn show_text_size(ui: &mut egui::Ui) {
+    let now = ui.ctx().zoom_factor();
+    ui.horizontal(|ui| {
+        for (text, factor) in [
+            (tr("Normal"), 1.0),
+            (tr("Large"), 1.15),
+            (tr("Very large"), size::LARGEST_TEXT),
+        ] {
+            if widgets::chip(ui, (now - factor).abs() < 0.05, text).clicked() {
+                ui.ctx().set_zoom_factor(factor);
+            }
+        }
+    });
+    theme::muted(ui, tr("Makes everything in this window larger."));
 }
 
 /// Returns the page that the player wants to go to.

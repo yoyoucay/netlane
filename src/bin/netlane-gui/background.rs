@@ -81,6 +81,8 @@ pub struct Background {
     /// `Some` while the game is open.
     recorder: Option<Recorder>,
     overlay: Overlay,
+    /// The player has changed the overlay or asked for the preview, since the page is open.
+    previewing: bool,
     /// Whether the game's own server is measured now.
     at_server: bool,
     looked: Option<Instant>,
@@ -123,6 +125,7 @@ impl Background {
             alerts: Alerts::default(),
             recorder: None,
             overlay: Overlay::default(),
+            previewing: false,
             at_server: false,
             looked: None,
             shown: None,
@@ -199,13 +202,15 @@ impl Background {
         self.recorder.is_some()
     }
 
-    /// `preview` while the player looks at the settings of the overlay.
-    pub fn overlay_needs_usage(&self, preview: bool) -> bool {
-        (preview || self.playing()) && self.form.overlay.needs_usage()
+    /// `looking` while the player looks at the settings of the overlay.
+    pub fn overlay_needs_usage(&self, looking: bool) -> bool {
+        (looking && self.previewing || self.playing()) && self.form.overlay.needs_usage()
     }
 
     /// `values` has what goes on outside. The rest is filled in here.
-    pub fn show_overlay(&mut self, programs: &[String], preview: bool, values: Values) {
+    pub fn show_overlay(&mut self, programs: &[String], looking: bool, values: Values) {
+        self.previewing &= looking;
+        let preview = self.previewing;
         if self.shared.overlay.swap(false, Ordering::Relaxed) {
             self.form.overlay.on = !self.form.overlay.on;
             // Otherwise it would look as if nothing had happened.
@@ -237,7 +242,14 @@ impl Background {
     }
 
     pub fn show_overlay_form(&mut self, ui: &mut egui::Ui) {
-        show_form(ui, &mut self.form.overlay, self.overlay.is_shut_out());
+        let before = self.form.overlay.clone();
+        show_form(
+            ui,
+            &mut self.form.overlay,
+            &mut self.previewing,
+            self.overlay.is_shut_out(),
+        );
+        self.previewing |= self.form.overlay != before;
     }
 
     pub fn tick(&mut self, tick: Tick, spike: Option<Spike>) {
@@ -301,6 +313,9 @@ impl Background {
                 _ => {}
             }
             self.looked = Some(now);
+            if let Ok(memory) = sys::memory() {
+                self.alerts.memory(now, memory.percent());
+            }
         }
         let recorder = self.recorder.as_mut()?;
         if let Some(Snapshot { card, .. }) = card {
@@ -384,7 +399,7 @@ impl Background {
         widgets::switch(
             ui,
             &mut self.form.alerts,
-            tr("Notify me about lag and a hot graphics card"),
+            tr("Notify me about lag, heat and full memory"),
         );
         theme::muted(
             ui,

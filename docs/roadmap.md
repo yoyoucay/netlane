@@ -30,7 +30,6 @@ What to improve, most useful first. The status of each entry is in `feature_list
 |---|---|---|---|---|
 | `windows-checks` | Automatic checks on real Windows | Mistakes only show on the owner's PC today | The owner has solved the billing problem of the GitHub account, and every push is checked, see `docs/maintaining.md` | S |
 | `replace-chrono` | Use `jiff` instead of `chrono` | `chrono` is no longer maintained | The same times in history, report and charts, and no `chrono` in `Cargo.lock` | M |
-| `repair-games` | A button that starts a new list of games and keeps the damaged one | Players have to delete a file by hand | W57 without touching a file | S |
 | `open-scenarios` | The scenarios that never ran on real Windows, see `docs/testing.md` | Game mode on Wi-Fi, refusing the administrator question, closing a program, tuning after a restart | All have a result | S |
 
 ## 5. Nice to have
@@ -39,17 +38,12 @@ Ideas that would make netlane better, but that nobody misses today. The most use
 
 | Idea | What the player gets | Size | What it needs |
 |---|---|---|---|
-| Report for the provider | One page with dates, lag and lost data, to print or send | M | Nothing any more |
-| Weekly summary | "You played 12 hours, it lagged 4 times, less than last week" | S | Only the history |
-| Small window on top | Ping and temperature in a corner while you play | M | A normal window above borderless games. Nothing is put into the game |
 | FPS and stutter | Tells whether it was the internet or the PC | L | Windows' own event tracing, as PresentMon uses it. Needs administrator rights |
 | Wi-Fi check | How strong the signal is, and whether 5 GHz would be better | M | Windows tells it. Useful only on Wi-Fi |
 | Game profiles | Its own power limit and list of programs for each game | M | Settings per game |
-| Warn about full memory | A message during the game when memory gets low, with what to close | S | The same messages as for lag |
 | What starts with Windows | The list inside netlane, with how much each one takes | M | Reading the startup lists of Windows. Switching off stays in Windows |
 | Disk check | Says when a download or a full disk makes the game stutter | M | Windows' counters for disks |
-| Compare providers and VPNs | Keeps test results side by side, also after a restart | S | Saved test results |
-| Other colours and bigger text | Easier to read from the sofa, or with weak eyes | S | A second set of colours, and a size switch |
+| Other colours | Easier to read in bright light, or with weak eyes | S | A second set of colours |
 | Setup from the Microsoft Store or winget | Installs and updates by itself, without the warning | M | Public releases, and for the Store an account |
 | Icon and closing programs on Linux | The same comfort as on Windows | L | Every Linux desktop does it differently |
 

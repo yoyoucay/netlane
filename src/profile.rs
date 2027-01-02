@@ -210,6 +210,28 @@ pub fn forget(id: &str) -> Result<Profile> {
     forget_in(&saved_path()?, id)
 }
 
+/// Puts a damaged list aside, so that games can be added again. Returns where it is now.
+pub fn start_over() -> Result<PathBuf> {
+    put_aside(&saved_path()?)
+}
+
+/// Whether the list of added games is there, but cannot be used.
+pub fn is_list_damaged() -> bool {
+    matches!(
+        saved(),
+        Err(Error::ProfileSyntax { .. } | Error::ProfileInvalid { .. })
+    )
+}
+
+fn put_aside(path: &Path) -> Result<PathBuf> {
+    let aside = (1..)
+        .map(|number| path.with_file_name(format!("games-damaged-{number}.toml")))
+        .find(|aside| !aside.exists())
+        .unwrap_or_else(|| path.with_extension("damaged"));
+    fs::rename(path, &aside).map_err(Error::file("rename", path))?;
+    Ok(aside)
+}
+
 fn read_saved(path: &Path) -> Result<String> {
     match fs::read(path) {
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(String::new()),
@@ -372,6 +394,22 @@ mod tests {
             assert!(parse(&read_saved(&path).unwrap(), &path).is_err());
         }
         fs::remove_file(&path).unwrap();
+    }
+
+    #[test]
+    fn a_damaged_list_is_put_aside_and_kept() {
+        let dir = std::env::temp_dir().join(format!("netlane-aside-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("games.toml");
+        for (number, text) in ["[[bad", "worse"].into_iter().enumerate() {
+            fs::write(&path, text).unwrap();
+            let aside = put_aside(&path).unwrap();
+            assert!(aside.ends_with(format!("games-damaged-{}.toml", number + 1)));
+            assert_eq!(fs::read_to_string(aside).unwrap(), text);
+            assert!(!path.exists());
+        }
+        save_to(&path, &[], "New", "new.exe").unwrap();
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

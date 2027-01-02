@@ -10,7 +10,13 @@ use netlane::{
     i18n::{Language, tr},
 };
 
-use crate::{about::About, motion, theme, update::Updater, widgets};
+use crate::{
+    about::About,
+    motion, theme,
+    tour::{self, Place, Tour},
+    update::Updater,
+    widgets,
+};
 
 /// The technical text that helps with a problem.
 #[derive(Default)]
@@ -42,19 +48,21 @@ impl Help {
         ui: &mut egui::Ui,
         updater: &mut Updater,
         about: &mut About,
+        tour: &mut Tour,
         language: &mut Option<Language>,
     ) {
         ui.horizontal(|ui| {
             theme::small(ui, concat!("Netlane ", env!("CARGO_PKG_VERSION")));
             about.show_button(ui);
+            tour.show_button(ui);
             updater.show(ui);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let text = RichText::new(tr("Feedback")).small();
-                if ui
+                let feedback = ui
                     .add(egui::Button::new(text).frame_when_inactive(false))
-                    .on_hover_text(tr("Report a problem or share your ideas with us"))
-                    .clicked()
-                {
+                    .on_hover_text(tr("Report a problem or share your ideas with us"));
+                tour::mark(ui.ctx(), Place::Feedback, feedback.rect);
+                if feedback.clicked() {
                     self.kind = Some(Kind::Problem);
                     self.report = Report::Collecting(Instant::now());
                 }
