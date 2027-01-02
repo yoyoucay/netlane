@@ -13,6 +13,7 @@ mod discover;
 pub mod error;
 pub mod feedback;
 pub mod follow;
+pub mod frames;
 pub mod glance;
 pub mod gpu;
 pub mod habits;

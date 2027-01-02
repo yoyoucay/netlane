@@ -99,6 +99,10 @@ pub enum Error {
         player: String,
         detail: String,
     },
+    #[error(
+        "Windows does not let this user see pictures of games. Run `netlane fps --allow --apply` as administrator, then sign in again"
+    )]
+    FramesDenied,
     #[error("no graphics card found. Install the newest driver from its maker")]
     NoGpu,
     #[error("the graphics driver failed at {action} (code {code})")]
@@ -231,6 +235,9 @@ impl Error {
                 tr("We couldn't finish this change. Try again.").into()
             }
             Self::Elevated { player, .. } => tr(player).into(),
+            Self::FramesDenied => {
+                tr("Windows doesn't let Netlane see the FPS yet. Allow it under Optimize, then sign in to Windows again.").into()
+            }
             Self::NoGpu => {
                 tr("No graphics card found. Install the newest driver from its maker, then restart Netlane.").into()
             }
@@ -286,7 +293,7 @@ impl Error {
             | Self::InvalidNetMode { .. }
             | Self::GpuLimit { .. }
             | Self::NothingToTune(_) => 2,
-            Self::NotElevated => 3,
+            Self::NotElevated | Self::FramesDenied => 3,
             _ => 1,
         }
     }

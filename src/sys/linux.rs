@@ -1,5 +1,5 @@
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, HashSet},
     ffi::CStr,
     fs, io,
     mem::{size_of, zeroed},
@@ -15,6 +15,7 @@ use super::{Process, ProcessUse, Program, Reply, TrayEvent, in_game_folder};
 use crate::{
     apps::Memory,
     error::{Error, Result},
+    frames::Picture,
     glance::Glance,
     gpu::{Adapter, Reading},
     overlay::Content,
@@ -669,6 +670,37 @@ fn parse_wireless(table: &str, name: &str) -> Option<u8> {
         .parse()
         .ok()?;
     Some((quality / HIGHEST * 100.0).clamp(0.0, 100.0) as u8)
+}
+
+/// Events by source and number.
+pub type Counts = BTreeMap<(&'static str, u16), u32>;
+
+/// Only asked for to see pictures of games.
+pub fn own_user() -> Result<String> {
+    Err(Error::NothingToTune("FPS can be read on Windows only"))
+}
+
+/// Linux has no place that tells about pictures of every game.
+pub struct FrameWatch;
+
+impl FrameWatch {
+    pub fn start() -> Result<Self> {
+        Err(Error::NothingToTune("FPS can be read on Windows only"))
+    }
+
+    pub fn diagnose() -> Result<Self> {
+        Self::start()
+    }
+
+    pub fn follow(&self, _: &[u32]) {}
+
+    pub fn take(&self) -> Vec<Picture> {
+        Vec::new()
+    }
+
+    pub fn counts(&self) -> Counts {
+        Counts::new()
+    }
 }
 
 /// Drivers come with the system here, which keeps them up to date.

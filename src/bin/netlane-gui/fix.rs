@@ -526,6 +526,8 @@ fn show_settings(ui: &mut egui::Ui, background: &mut Background, welcome: &mut b
     background.show(ui);
     if cfg!(windows) {
         ui.add_space(26.0);
+        background.show_fps_form(ui);
+        ui.add_space(26.0);
         background.show_overlay_form(ui);
         ui.add_space(26.0);
     }

@@ -16,6 +16,8 @@ use crate::{
 pub enum Stat {
     Ping,
     Lag,
+    Fps,
+    Stutter,
     CardTemperature,
     CardUse,
     Processor,
@@ -26,9 +28,11 @@ pub enum Stat {
 
 impl Stat {
     /// In the order in which they are shown.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::Ping,
         Self::Lag,
+        Self::Fps,
+        Self::Stutter,
         Self::CardTemperature,
         Self::CardUse,
         Self::Processor,
@@ -42,6 +46,8 @@ impl Stat {
         match self {
             Self::Ping => tr("Ping"),
             Self::Lag => tr("Lag in the last minute"),
+            Self::Fps => tr("FPS"),
+            Self::Stutter => tr("Stutters since the start"),
             Self::CardTemperature => tr("Graphics card temperature"),
             Self::CardUse => tr("Graphics card use"),
             Self::Processor => tr("Processor use"),
@@ -268,6 +274,8 @@ pub struct Values {
     pub card: Option<f64>,
     pub processor: Option<f64>,
     pub memory: Option<f64>,
+    pub fps: Option<f64>,
+    pub stutters: Option<usize>,
     pub since: Option<DateTime<Local>>,
 }
 
@@ -335,6 +343,21 @@ fn line(stat: Stat, values: &Values, now: DateTime<Local>) -> Line {
                 count if count < LAGS_A_LOT => Tone::Slow,
                 _ => Tone::Bad,
             },
+        },
+        // What is smooth depends on the game and the screen, so there is no color.
+        Stat::Fps => Line {
+            label: tr("FPS"),
+            value: values
+                .fps
+                .map_or_else(|| "-".into(), |fps| format!("{fps:.0}")),
+            tone: Tone::Plain,
+        },
+        Stat::Stutter => Line {
+            label: tr("Stutters"),
+            value: values
+                .stutters
+                .map_or_else(|| "-".into(), |count| count.to_string()),
+            tone: Tone::Plain,
         },
         Stat::CardTemperature => Line {
             label: tr("Temperature"),
@@ -615,6 +638,7 @@ mod tests {
             ping: Some(f64::NAN),
             since: Some(at(20, 0)),
             memory: Some(93.0),
+            fps: Some(91.6),
             ..Values::default()
         };
         let form = Form {
@@ -627,12 +651,13 @@ mod tests {
             ("Internet", "lost")
         );
         assert_eq!(shown[0].tone, Tone::Bad);
-        assert_eq!(shown[2].value, "-");
+        assert_eq!((shown[2].label, shown[2].value.as_str()), ("FPS", "92"));
+        assert_eq!(shown[3].value, "-");
         assert_eq!(
-            (shown[5].value.as_str(), shown[5].tone),
+            (shown[7].value.as_str(), shown[7].tone),
             ("93%", Tone::Slow)
         );
-        assert_eq!(shown[6].value, "1 h 12 min");
+        assert_eq!(shown[8].value, "1 h 12 min");
     }
 
     #[test]

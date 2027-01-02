@@ -8,6 +8,7 @@ mod background;
 mod chart;
 mod elevated;
 mod fix;
+mod fps;
 mod gpu;
 mod help;
 mod history;

@@ -12,6 +12,8 @@ use crate::error::{Error, Result};
 #[cfg(windows)]
 mod adapters;
 #[cfg(windows)]
+mod frames;
+#[cfg(windows)]
 mod gpu_load;
 #[cfg(target_os = "linux")]
 mod linux;
@@ -28,6 +30,10 @@ mod windows;
 
 #[cfg(windows)]
 pub use adapters::graphics_adapters;
+#[cfg(windows)]
+pub use frames::{
+    Counts, FrameWatch, is_frames_member, may_watch_frames, own_user, set_frames_member,
+};
 #[cfg(windows)]
 pub use gpu_load::GpuLoad;
 #[cfg(target_os = "linux")]

@@ -100,6 +100,9 @@ pub enum Change {
         percent: i32,
         previous: i32,
     },
+    /// Membership in the group that may see pictures of games.
+    #[cfg(windows)]
+    FramesMember { user: String },
     #[cfg(target_os = "linux")]
     Shaper { interface: String, mbit: f64 },
 }
@@ -109,15 +112,17 @@ pub enum Change {
 pub enum Area {
     Network,
     Gpu,
+    Frames,
 }
 
 impl Area {
-    pub const ALL: [Self; 2] = [Self::Network, Self::Gpu];
+    pub const ALL: [Self; 3] = [Self::Network, Self::Gpu, Self::Frames];
 
     fn journal(self) -> Journal {
         let file = match self {
             Self::Network => "applied.json",
             Self::Gpu => "gpu.json",
+            Self::Frames => "frames.json",
         };
         Journal {
             path: sys::state_dir().join(file),
@@ -318,6 +323,38 @@ pub fn plan_gpu(_: i32) -> Result<Vec<Change>> {
     Err(Error::NoGpu)
 }
 
+/// Lets a user see pictures of games. Without a name, it is the user of this program.
+#[cfg(windows)]
+pub fn plan_frames(user: Option<String>) -> Result<Vec<Change>> {
+    let user = user.map_or_else(sys::own_user, Ok)?;
+    if !is_user_id(&user) {
+        return Err(Error::NothingToTune("this is no id of a user"));
+    }
+    // Undoing would take away what somebody else has set.
+    if sys::is_frames_member(&user)? {
+        return Err(Error::NothingToTune(
+            "this user may see FPS already. Sign in to Windows again",
+        ));
+    }
+    Ok(vec![Change::FramesMember { user }])
+}
+
+#[cfg(target_os = "linux")]
+pub fn plan_frames(_: Option<String>) -> Result<Vec<Change>> {
+    Err(Error::NothingToTune("FPS can be read on Windows only"))
+}
+
+/// A person on this PC, in a domain or with a work account, but no group and no service.
+#[cfg(windows)]
+fn is_user_id(text: &str) -> bool {
+    ["S-1-5-21-", "S-1-12-1-"].iter().any(|start| {
+        text.strip_prefix(start).is_some_and(|rest| {
+            let parts: Vec<&str> = rest.split('-').collect();
+            parts.len() == 4 && parts.iter().all(|part| part.parse::<u32>().is_ok())
+        })
+    })
+}
+
 /// The power limit among these changes, in percent.
 #[cfg(windows)]
 pub fn gpu_limit(changes: &[Change]) -> Option<i32> {
@@ -384,6 +421,7 @@ impl Change {
             } => [percent, previous]
                 .into_iter()
                 .all(|p| (-100..=100).contains(p)),
+            Self::FramesMember { user } => is_user_id(user),
         }
     }
 
@@ -395,6 +433,7 @@ impl Change {
             Self::Registry { .. } => {
                 tr("Allow Windows to give programs priority. Requires a Windows restart").into()
             }
+            Self::FramesMember { .. } => tr("Let your Windows user see the FPS of games").into(),
             Self::GpuPower { card, percent, .. } => match percent {
                 0 => tr!("Use the normal power of {card}", card = card),
                 _ => tr!(
@@ -431,6 +470,8 @@ impl Change {
             Self::GpuPower {
                 percent, previous, ..
             } => format!("Power limit: {previous}% -> {percent}%"),
+            // The id of the user stays out, because this text is part of reports.
+            Self::FramesMember { .. } => "Group S-1-5-32-559: this user -> member".into(),
             Self::Policy { name, action, .. } => match action {
                 PolicyAction::Dscp(dscp) => format!("QoS policy {name}: DSCP {dscp}"),
                 PolicyAction::BitsPerSecond(bits) => {
@@ -445,6 +486,7 @@ impl Change {
             Self::Registry {
                 key, name, value, ..
             } => sys::registry_write(key, name, Some(*value)),
+            Self::FramesMember { user } => sys::set_frames_member(user, true),
             Self::GpuPower { id, percent, .. } => {
                 match sys::Gpu::open()?.map(|gpu| gpu.set_power_limit(id, *percent)) {
                     Some(Ok(true)) => Ok(()),
@@ -474,6 +516,7 @@ impl Change {
                 previous,
                 ..
             } => sys::registry_write(key, name, *previous),
+            Self::FramesMember { user } => sys::set_frames_member(user, false),
             // Without the card or its driver the limit is gone too.
             Self::GpuPower { id, previous, .. } => sys::Gpu::open()?
                 .map_or(Ok(false), |gpu| gpu.set_power_limit(id, *previous))
@@ -646,6 +689,16 @@ mod windows_tests {
             percent: -6,
             previous,
         };
+        let member = |user: &str| Change::FramesMember { user: user.into() };
+        assert!(member("S-1-5-21-1-22-333-1001").is_ours());
+        for bad in [
+            "S-1-5-32-544",
+            "S-1-1-0",
+            "S-1-5-21-1-2-3",
+            "S-1-5-21-1-2-3-x",
+        ] {
+            assert!(!member(bad).is_ours(), "{bad}");
+        }
         assert!(power(0).is_ours());
         assert!(!power(400).is_ours());
     }

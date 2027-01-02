@@ -26,6 +26,7 @@ use netlane::{
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    fps::Fps,
     overlay::{Overlay, show_form, shut_out},
     remembered, theme, widgets,
 };
@@ -45,6 +46,8 @@ pub struct Form {
     /// Looks for a newer version once a day.
     /// The name changed when the releases became public: before, it was off for everybody.
     pub look_for_updates: bool,
+    /// Reads the FPS while the game is open, where Windows allows it.
+    fps: bool,
     pub overlay: overlay::Form,
     /// Overlays of single games. They replace the usual one.
     own_overlays: BTreeMap<String, overlay::Form>,
@@ -61,6 +64,7 @@ impl Default for Form {
             summary: true,
             close_again: true,
             look_for_updates: true,
+            fps: true,
             overlay: overlay::Form::default(),
             own_overlays: BTreeMap::new(),
             explained: false,
@@ -84,6 +88,7 @@ pub struct Background {
     alerts: Alerts,
     /// `Some` while the game is open.
     recorder: Option<Recorder>,
+    fps: Fps,
     overlay: Overlay,
     /// The key and the name of the game that is chosen.
     game: Option<(String, String)>,
@@ -130,6 +135,7 @@ impl Background {
             shared,
             alerts: Alerts::default(),
             recorder: None,
+            fps: Fps::new(),
             overlay: Overlay::default(),
             game: None,
             previewing: false,
@@ -155,6 +161,7 @@ impl Background {
             ("Ask to close programs again", self.form.close_again),
             ("Keep running", self.form.keep_running),
             ("Look for updates", self.form.look_for_updates),
+            ("FPS", self.form.fps && self.fps.is_allowed()),
             ("Overlay", self.overlay_form().on),
             ("Start with Windows", self.autostart),
         ]
@@ -238,6 +245,8 @@ impl Background {
         }
         let values = (preview || self.playing()).then(|| Values {
             since: self.recorder.as_ref().map(Recorder::start),
+            fps: self.fps.per_second(),
+            stutters: self.fps.stutters(),
             ..values
         });
         let form = self.overlay_form().clone();
@@ -247,6 +256,10 @@ impl Background {
         {
             tray.notify(tr("The overlay is hidden"), shut_out(), false);
         }
+    }
+
+    pub fn show_fps_form(&mut self, ui: &mut egui::Ui) {
+        self.fps.show(ui, &mut self.form.fps);
     }
 
     pub fn show_overlay_form(&mut self, ui: &mut egui::Ui) {
@@ -347,6 +360,7 @@ impl Background {
         self.alerts = Alerts::default();
         self.looked = None;
         self.hot = None;
+        self.fps.stop();
         self.recorder.take()?.finish(Local::now())
     }
 
@@ -358,9 +372,16 @@ impl Background {
             // What is no game gets no alerts, no icon and no place in the history.
             let open = profile
                 .filter(|p| p.is_game())
-                .filter(|p| sys::find_processes(&p.processes).is_ok_and(|found| !found.is_empty()));
+                .and_then(|p| Some((p, sys::find_processes(&p.processes).ok()?)))
+                .filter(|(_, found)| !found.is_empty());
+            if let Some((_, found)) = open.as_ref().filter(|_| self.form.fps) {
+                let programs: Vec<u32> = found.iter().map(|process| process.pid).collect();
+                self.fps.follow(&programs);
+            } else {
+                self.fps.stop();
+            }
             match open {
-                Some(game) if self.recorder.is_none() => {
+                Some((game, _)) if self.recorder.is_none() => {
                     self.recorder = Some(Recorder::new(&game.name, Local::now(), self.at_server));
                 }
                 None if self.recorder.is_some() => {
@@ -379,6 +400,8 @@ impl Background {
             }
         }
         let recorder = self.recorder.as_mut()?;
+        self.fps.read();
+        recorder.pictures(self.fps.smoothness());
         if let Some(Snapshot { card, .. }) = card {
             let reading = card.ok().flatten();
             let hottest = reading.as_ref().and_then(Reading::hottest);

@@ -924,6 +924,8 @@ impl App {
             card: usage.as_ref().and_then(|usage| usage.gpu),
             processor: usage.as_ref().map(|usage| usage.cpu),
             memory: usage.as_ref().map(|usage| usage.memory.percent()),
+            fps: None,
+            stutters: None,
             since: None,
         }
     }

@@ -90,7 +90,7 @@ const IP_STATUS_BASE: u32 = 11000;
 const IP_TTL_EXPIRED_TRANSIT: u32 = 11013;
 const IP_GENERAL_FAILURE: u32 = 11050;
 
-struct Owned(HANDLE);
+pub(super) struct Owned(pub(super) HANDLE);
 
 impl Drop for Owned {
     fn drop(&mut self) {

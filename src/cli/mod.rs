@@ -1,7 +1,7 @@
 mod live;
 mod tui;
 
-use std::{io, path::PathBuf, process::ExitCode, sync::atomic::AtomicBool, time::Duration};
+use std::{io, path::PathBuf, process::ExitCode, sync::atomic::AtomicBool, thread, time::Duration};
 
 use clap::{Args, Parser, Subcommand};
 
@@ -13,6 +13,7 @@ use crate::{
     daytime::Day,
     diagnose,
     error::{Error, Result},
+    frames::Frames,
     gpu, monitor, netmode,
     profile::{self, Profile},
     ready, report, servers, session, sys,
@@ -96,6 +97,21 @@ enum Action {
         #[arg(long, requires = "limit")]
         apply: bool,
     },
+    /// Show the FPS of the open game for a few seconds
+    Fps {
+        /// Let this Windows user see the FPS without administrator rights
+        #[arg(long)]
+        allow: bool,
+        /// Another user, by security id
+        #[arg(long, requires = "allow")]
+        user: Option<String>,
+        /// Make the change. Needs administrator rights
+        #[arg(long, requires = "allow")]
+        apply: bool,
+        /// Count all events about pictures, to find out what a game uses
+        #[arg(long, conflicts_with = "allow")]
+        details: bool,
+    },
     /// Show what the open programs take: processor, memory and graphics card
     Apps,
     /// Show how your last games went
@@ -162,6 +178,43 @@ impl Default for MonitorArgs {
             plain: false,
         }
     }
+}
+
+fn show_fps(game: &Profile, details: bool) -> Result<()> {
+    const SECONDS: u32 = 8;
+    let programs: Vec<u32> = sys::find_processes(&game.processes)?
+        .iter()
+        .map(|process| process.pid)
+        .collect();
+    if programs.is_empty() {
+        println!(
+            "{} is not open. Start it first, or choose another with --game.",
+            game.name
+        );
+        return Ok(());
+    }
+    let watch = if details {
+        sys::FrameWatch::diagnose()?
+    } else {
+        sys::FrameWatch::start()?
+    };
+    watch.follow(&programs);
+    let mut frames = Frames::default();
+    for _ in 0..SECONDS {
+        thread::sleep(Duration::from_secs(1));
+        watch
+            .take()
+            .into_iter()
+            .for_each(|picture| frames.push(picture));
+        match frames.per_second() {
+            Some(fps) => println!("{fps:>6.1} FPS, {} stutters", frames.stutters()),
+            None => println!("no picture yet"),
+        }
+    }
+    for ((source, event), count) in watch.counts() {
+        println!("{source:<8} event {event:>5}  {count}");
+    }
+    Ok(())
 }
 
 fn parse_uplink(text: &str) -> std::result::Result<f64, String> {
@@ -339,6 +392,27 @@ fn run(cli: Cli) -> Result<()> {
             println!("\nApplied. Undo with `netlane restore --only gpu`.");
             Ok(())
         }
+        Action::Fps {
+            allow: true,
+            user,
+            apply,
+            ..
+        } => {
+            let plan = tune::plan_frames(user)?;
+            for change in &plan {
+                println!("{}\n  {}", change.describe(), change.technical());
+            }
+            if !apply {
+                println!("\nNothing changed yet. Repeat with --apply to use it.");
+                return Ok(());
+            }
+            tune::apply(Area::Frames, &plan)?;
+            println!(
+                "\nApplied. Sign in to Windows again. Undo with `netlane restore --only frames`."
+            );
+            Ok(())
+        }
+        Action::Fps { details, .. } => show_fps(&cli.game.profile()?, details),
         Action::Check => {
             let card = gpu::read().ok().flatten();
             for tip in ready::check(&ready::Pc::read(), None, card.as_ref(), ready::today()) {
