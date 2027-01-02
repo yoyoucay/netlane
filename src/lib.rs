@@ -35,6 +35,8 @@ pub mod target;
 pub mod tips;
 pub mod trials;
 pub mod tune;
+#[cfg(feature = "gui")]
+pub mod ui;
 pub mod update;
 pub mod verdict;
 pub mod vpn;

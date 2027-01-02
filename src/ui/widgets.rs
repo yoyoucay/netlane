@@ -1,6 +1,6 @@
 //! Building blocks that all pages share.
 
-use netlane::{
+use crate::{
     fonts::Face,
     i18n::tr,
     tips::{self, Tip},
@@ -12,7 +12,7 @@ use eframe::egui::{
     Shape, Stroke, Ui, Vec2, WidgetInfo, WidgetType, emath::TSTransform, pos2, vec2,
 };
 
-use crate::{
+use super::{
     motion::{self, FRAME, QUICK, in_use},
     theme,
 };

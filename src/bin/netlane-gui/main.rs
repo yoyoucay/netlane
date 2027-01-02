@@ -14,7 +14,6 @@ mod help;
 mod history;
 mod icons;
 mod live;
-mod motion;
 mod notice;
 mod overlay;
 mod ready;
@@ -23,16 +22,18 @@ mod servers;
 mod setup;
 mod size;
 mod test;
-mod theme;
 mod tour;
 mod update;
 mod welcome;
-mod widgets;
 
 use std::process::ExitCode;
 
 use eframe::egui::{self, ViewportBuilder};
-use netlane::{i18n::tr, sys};
+use netlane::{
+    i18n::tr,
+    sys,
+    ui::{motion, theme, widgets},
+};
 
 const TITLE: &str = "Netlane";
 /// Names the folder with the settings, so it must not change.
