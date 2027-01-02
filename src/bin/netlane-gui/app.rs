@@ -35,6 +35,7 @@ use crate::{
     size,
     test::Test,
     theme,
+    tour::{self, Place, Tour},
     update::Updater,
     welcome::{Facts, Next, Welcome},
     widgets,
@@ -52,7 +53,7 @@ const FIRST_ROUNDS: u8 = 4;
 const SETTINGS: &str = "settings";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-#[derive(Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum Page {
     #[default]
     Live,
@@ -158,6 +159,8 @@ struct Settings {
     habits: Habits,
     /// The version of the terms that the player has agreed to.
     agreed_to: u32,
+    /// The player has taken the tour, or has gone on without it.
+    toured: bool,
 }
 
 impl Default for Settings {
@@ -173,6 +176,7 @@ impl Default for Settings {
             version: String::new(),
             habits: Habits::default(),
             agreed_to: 0,
+            toured: false,
         }
     }
 }
@@ -210,6 +214,8 @@ pub struct App {
     welcome: Option<Welcome>,
     greet: bool,
     agreed_to: u32,
+    toured: bool,
+    tour: Tour,
     choice: Choice,
     active: Choice,
     profiles: Vec<Profile>,
@@ -277,6 +283,8 @@ impl App {
             welcome: (settings.greet && !in_background).then(Welcome::new),
             greet: settings.greet,
             agreed_to: settings.agreed_to,
+            toured: settings.toured,
+            tour: Tour::default(),
             active: choice.clone(),
             choice,
             profiles,
@@ -479,13 +487,20 @@ impl App {
             has_servers: game.as_ref().is_some_and(|p| p.servers.is_some()),
             game: game.map(|p| p.name).unwrap_or_default(),
             card: self.gpu.latest(),
+            is_new: !self.toured,
             ..self.live.facts()
         };
+        // With lag, the tour is not offered, so the next start can do it.
+        let offered = !facts.lags;
         match welcome.show(ui, &facts, &mut self.greet) {
             None => self.welcome = Some(welcome),
             Some(next) => {
+                self.toured |= offered;
+                if next == Next::Tour {
+                    self.tour.start();
+                }
                 self.page = match next {
-                    Next::Live => Page::Live,
+                    Next::Live | Next::Tour => Page::Live,
                     Next::Servers => Page::Servers,
                     Next::Test => Page::Test,
                 };
@@ -528,7 +543,9 @@ impl App {
                     tr("See how your last games went"),
                 ),
             ];
-            if let Some(page) = widgets::tabs(ui, self.page, &pages) {
+            let ctx = ui.ctx().clone();
+            let place = |page, area| tour::mark(&ctx, Place::Tab(page), area);
+            if let Some(page) = widgets::tabs_with_places(ui, self.page, &pages, place) {
                 self.open(page);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
@@ -710,6 +727,7 @@ impl App {
                         self.editing = true;
                     }
                 });
+            tour::mark(ui.ctx(), Place::Game, menu.response.rect);
             if menu.response.clicked() {
                 self.programs.refresh();
             }
@@ -1086,8 +1104,13 @@ impl eframe::App for App {
             .frame(bar.inner_margin(Margin::symmetric(20, 2)))
             .show_separator_line(false)
             .show(ui, |ui| {
-                self.help
-                    .show_line(ui, &mut self.updater, &mut self.about, &mut self.language);
+                self.help.show_line(
+                    ui,
+                    &mut self.updater,
+                    &mut self.about,
+                    &mut self.tour,
+                    &mut self.language,
+                );
             });
         self.show_help(ui.ctx());
         self.about.show(ui.ctx());
@@ -1101,6 +1124,9 @@ impl eframe::App for App {
                 // Each page keeps its own scroll position.
                 ui.push_id(self.page as u8, |ui| self.show_page(ui));
             });
+        if let Some(page) = self.tour.show(ui.ctx()) {
+            self.open(page);
+        }
         motion::clicks(ui.ctx());
     }
 
@@ -1122,6 +1148,7 @@ impl eframe::App for App {
             version: VERSION.into(),
             habits: self.habits.clone(),
             agreed_to: self.agreed_to,
+            toured: self.toured,
         };
         eframe::set_value(storage, SETTINGS, &settings);
         self.size.save(storage);

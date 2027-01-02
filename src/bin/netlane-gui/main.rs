@@ -21,6 +21,7 @@ mod servers;
 mod size;
 mod test;
 mod theme;
+mod tour;
 mod update;
 mod welcome;
 mod widgets;

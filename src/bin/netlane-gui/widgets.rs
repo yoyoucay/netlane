@@ -354,6 +354,16 @@ pub fn show_toasts(ctx: &egui::Context) {
 
 /// The page menu. A marker glides to the page that is picked.
 pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, current: T, pages: &[(T, &str, &str)]) -> Option<T> {
+    tabs_with_places(ui, current, pages, |_, _| {})
+}
+
+/// The same, and tells where each tab is.
+pub fn tabs_with_places<T: Copy + PartialEq>(
+    ui: &mut Ui,
+    current: T,
+    pages: &[(T, &str, &str)],
+    mut place: impl FnMut(T, Rect),
+) -> Option<T> {
     let mut picked = None;
     let mut marked = None;
     for &(page, name, hint) in pages {
@@ -363,6 +373,7 @@ pub fn tabs<T: Copy + PartialEq>(ui: &mut Ui, current: T, pages: &[(T, &str, &st
             .layout_no_wrap(name.into(), font, Color32::PLACEHOLDER);
         let size = galley.size() + vec2(20.0, 16.0);
         let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+        place(page, rect);
         let response = response.on_hover_text(hint);
         response.widget_info(|| {
             WidgetInfo::selected(WidgetType::SelectableLabel, true, page == current, name)
