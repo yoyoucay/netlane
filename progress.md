@@ -4,7 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
-- Version 0.21.0, not released yet: FPS and stutter, a check before a game, and settings for each game. It waits for the trial of the owner. Reading FPS works on real Windows with the command line, and the overlay still has to be compared with a game.
+- Version 0.21.0, not released yet: FPS and stutter, a check before a game, settings for each game, and a choice of fonts. It waits for the trial of the owner. Reading FPS works on real Windows with the command line, and the overlay still has to be compared with a game.
 - Version 0.20.0 is released: the last seven days, a report for the internet provider, tests that are kept and compared, a message about full memory, larger text, a button for a damaged list of games, a tour, and a preview of the overlay only on request. The owner has tried it on real Windows, except the message about full memory and the button for the list.
 - Version 0.19.0 is released: a notice before the first use, programs with their own names instead of window titles, no preselected game, the overlay in the menu of the icon, and the fixes of the review in `docs/qa.md`. The owner has tried it on real Windows. The next changes are collected for 0.20.0, see "One pull request per version" in `AGENTS.md`.
 - Version 0.18.0 is released, with the setup under its exact name, so the update inside netlane can find it. It has a new font, more movement, and an overlay with colors and transparency. The owner confirmed the overlay above Path of Exile 2. 0.16.0 to 0.17.1 were not released.

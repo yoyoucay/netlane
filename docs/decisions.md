@@ -4,6 +4,7 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | Players choose between six fonts, and not any font of their PC | The owner wants a choice. These are free to pass on, have all letters for both languages, and look the same on every PC. They are two sober ones, one for easy reading, two that suit games, and one with digits of equal width | Owner, selection by agent |
 | 2027-01-02 | FPS comes from Event Tracing for Windows, as in PresentMon | It is the only way without a hook in the game, which anti-cheat systems forbid. It replaces the decision that the overlay shows no FPS | Owner wants FPS, way chosen by agent |
 | 2027-01-02 | The user joins Performance Log Users once, instead of a question for administrator rights at every start | A question in front of a starting game is annoying, and a program with administrator rights that runs all evening is a risk. The group may see performance data of this PC, which the page says | Agent |
 | 2027-01-02 | Settings for a game are remembered from what the player does, and not filled in on a form | It works like closing programs, which players know already. The power limit is offered and not set by itself, because Windows asks for permission | Agent |

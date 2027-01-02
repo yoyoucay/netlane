@@ -112,6 +112,7 @@ Code: `tests/cli.rs`.
 | W71 | Permission for FPS | Optimize, "Allow FPS", allow it, sign in again. Later "Remove permission" | "Almost done" before the sign-in, a switch after it. `net localgroup "Performance Log Users"` shows the user, and no longer after removing |
 | W72 | FPS | Choose FPS and stutters for the overlay, play for a few minutes, close the game | The overlay shows about the same as the counter of the game. History has the average, the slowest moments and stutters |
 | W73 | FPS with Vulkan | Run `netlane fps --details` while a game with Vulkan is open | FPS like the counter of the game. If not, the list of events tells what to count |
+| W74 | Fonts | Optimize, choose each font in the smallest window, then restart. Choose another one for the overlay and look at it above a game | Every name is written in its own font, nothing overlaps, and the choice stays |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50, W51, W55, W64, W68 and W71 to W73 need Windows. W11 changes the machine until it is undone.
 
@@ -188,6 +189,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W71 | Windows only | The page passed with version 0.21.0. Wine cannot change groups | Allowing works with version 0.21.0: `netlane fps` read pictures in a PowerShell of the user. Removing not run |
 | W72 | Windows only | Passed with version 0.21.0 and made-up pictures. Wine does not report real ones | Read by the command line with version 0.21.0: 29 FPS without stutter, while the game was behind PowerShell. Then the overlay stayed at 29, see Q15 in `qa.md`. The fix not run |
 | W73 | Windows only | Not possible | `--details` with version 0.21.0: event 42 of DXGI and event 184 of the graphics kernel came 219 times each, so both count pictures. That game used DXGI. One that does not was not tried |
+| W74 | Passed with version 0.21.0 | The overlay passed with version 0.21.0 and all fonts | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

@@ -151,9 +151,9 @@ Many games draw fewer pictures while another window is in front, so read the FPS
 - "In the slowest moments" is the FPS of the slowest hundredth of the pictures.
 - History blames the PC from 12 stutters an hour, and the connection from 3 lags an hour.
 
-## Text size
+## Text size and font
 
-Under Optimize. Ctrl and plus or minus also work. netlane enlarges its window if it has become too small for the text.
+Under Optimize. The overlay has a font of its own among its settings. Ctrl and plus or minus also work. netlane enlarges its window if it has become too small for the text.
 
 ## Server lists
 

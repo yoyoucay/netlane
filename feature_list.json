@@ -192,6 +192,12 @@
       "evidence": "W71 and W72 in part under Wine with made-up pictures, tests in src/frames.rs, src/session.rs and src/tune.rs. Not yet run on real Windows."
     },
     {
+      "id": "fonts",
+      "title": "Choice of fonts for the window and the overlay",
+      "status": "in_progress",
+      "evidence": "W74 on Linux and under Wine, tests in src/fonts.rs. Not yet run on real Windows."
+    },
+    {
       "id": "tour",
       "title": "Tour through the window",
       "status": "done",

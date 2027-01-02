@@ -146,7 +146,7 @@ Licensed under the [Apache License 2.0](LICENSE). You may use, change and distri
 - state which files you changed
 - use a different name for a modified version
 
-[TERMS.txt](TERMS.txt) summarizes the terms of use. The typeface is [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) by Tokotype, under the SIL Open Font License 1.1, see `assets/OFL.txt`. Licenses of the libraries are in `THIRD-PARTY.txt` in each release. The agent skill in `.claude/skills/harness-creator` is by WalkingLabs, under the MIT license.
+[TERMS.txt](TERMS.txt) summarizes the terms of use. The typefaces are [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), [Inter](https://github.com/rsms/inter), Atkinson Hyperlegible, [Exo 2](https://github.com/googlefonts/Exo-2.0), Rajdhani and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), under the SIL Open Font License 1.1, see `assets/OFL.txt`. Licenses of the libraries are in `THIRD-PARTY.txt` in each release. The agent skill in `.claude/skills/harness-creator` is by WalkingLabs, under the MIT license.
 
 ## Author
 

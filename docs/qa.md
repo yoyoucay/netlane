@@ -9,7 +9,8 @@ To try on real Windows before the release:
 1. Optimize, "Allow FPS", then sign in to Windows again (W71).
 2. Overlay with FPS and stutters, a few minutes of play, then History (W72).
 3. Test, "Check my PC" (W69).
-4. The power limit and "Only for ..." for one game, then start it again (W70).
+4. Fonts for the window and the overlay (W74).
+5. The power limit and "Only for ..." for one game, then start it again (W70).
 
 | Id | Weight | Problem | Now |
 |---|---|---|---|
