@@ -21,6 +21,11 @@ name = "netlane-gui"
 path = "src/bin/netlane-gui/main.rs"
 required-features = ["gui"]
 
+[[bin]]
+name = "netlane-mirror"
+path = "src/bin/netlane-mirror/main.rs"
+required-features = ["gui"]
+
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
 clap = { version = "4", features = ["derive", "env"] }

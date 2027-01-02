@@ -19,6 +19,8 @@ InstallDir "$LOCALAPPDATA\Programs\netlane"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
+; The programs have much in common, and with this it is stored once.
+SetCompressorDictSize 64
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Netlane"
 VIAddVersionKey "FileDescription" "Netlane setup"
@@ -68,6 +70,8 @@ LangString AUTOSTART_NAME ${LANG_ENGLISH} "Start with Windows"
 LangString AUTOSTART_NAME ${LANG_INDONESIAN} "Mulai bersama Windows"
 LangString DESKTOP_NAME ${LANG_ENGLISH} "Icon on the desktop"
 LangString DESKTOP_NAME ${LANG_INDONESIAN} "Ikon di desktop"
+LangString MIRROR_NAME ${LANG_ENGLISH} "Screen Mirroring: show your Android phone on this PC"
+LangString MIRROR_NAME ${LANG_INDONESIAN} "Screen Mirroring: tampilkan ponsel Android di PC ini"
 LangString DELETE_NAME ${LANG_ENGLISH} "Delete my games, settings and history"
 LangString DELETE_NAME ${LANG_INDONESIAN} "Hapus game, setelan, dan riwayat saya"
 LangString TOO_OLD ${LANG_ENGLISH} "Netlane needs Windows 10 or newer. Nothing was installed."
@@ -84,10 +88,34 @@ Function SkipKnownTerms
   ${EndIf}
 FunctionEnd
 
+; Waits up to five seconds for the window, and leaves $0 at 0 when it is gone.
+!macro CloseExtra TITLE
+  FindWindow $0 "" "${TITLE}"
+  ${If} $0 <> 0
+    SendMessage $0 ${WM_CLOSE} 0 0 /TIMEOUT=2000
+    StrCpy $1 0
+    ${DoWhile} $1 < 20
+      Sleep 250
+      FindWindow $0 "" "${TITLE}"
+      ${If} $0 = 0
+        Sleep 500
+        StrCpy $1 20
+      ${EndIf}
+      IntOp $1 $1 + 1
+    ${Loop}
+    ${If} $0 <> 0
+      MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "$(STILL_RUNNING)" /SD IDCANCEL IDRETRY again
+      Abort "$(STILL_RUNNING)"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 ; A running program cannot be replaced or deleted.
 !macro CloseNetlane un
 Function ${un}CloseNetlane
   again:
+  ; The extras, see src/extras.rs.
+  !insertmacro CloseExtra "Netlane Screen Mirroring"
   FindWindow $0 "${TRAY_CLASS}"
   ${If} $0 = 0
     Return
@@ -151,6 +179,24 @@ Section /o "$(DESKTOP_NAME)" DESKTOP_ICON
   CreateShortcut "$DESKTOP\Netlane.lnk" "$INSTDIR\netlane-gui.exe"
 SectionEnd
 
+; Programs of their own, which are only there if the player wants them. See src/extras.rs.
+Section /o "$(MIRROR_NAME)" MIRROR
+  File "${FILES}\netlane-mirror.exe"
+  CreateShortcut "$SMPROGRAMS\Netlane Screen Mirroring.lnk" "$INSTDIR\netlane-mirror.exe"
+SectionEnd
+
+!macro DeleteMirror
+  Delete "$INSTDIR\netlane-mirror.exe"
+  Delete "$SMPROGRAMS\Netlane Screen Mirroring.lnk"
+!macroend
+
+; Takes away what the player no longer wants.
+Section "-Unwanted"
+  ${IfNot} ${SectionIsSelected} ${MIRROR}
+    !insertmacro DeleteMirror
+  ${EndIf}
+SectionEnd
+
 ; An update keeps what the player has chosen before, also in the window of netlane.
 Function .onInit
   ${IfNot} ${AtLeastWin10}
@@ -167,6 +213,9 @@ Function .onInit
   ${EndIf}
   ${If} ${FileExists} "$DESKTOP\Netlane.lnk"
     !insertmacro SelectSection ${DESKTOP_ICON}
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\netlane-mirror.exe"
+    !insertmacro SelectSection ${MIRROR}
   ${EndIf}
 FunctionEnd
 
@@ -206,6 +255,7 @@ Section "un.Netlane"
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(IN_USE)" /SD IDCANCEL IDRETRY remove
     Abort "$(IN_USE)"
   ${EndIf}
+  !insertmacro DeleteMirror
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\OFL.txt"
   Delete "$INSTDIR\LICENSE"

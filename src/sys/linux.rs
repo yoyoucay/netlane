@@ -518,6 +518,16 @@ impl Overlay {
     pub fn show(&self, _: Content) {}
 }
 
+/// Only the terminal is there for it.
+pub fn message_box(title: &str, text: &str) {
+    eprintln!("{title}: {text}");
+}
+
+/// Without one way for all desktops, a second window opens.
+pub fn show_window(_: &str) -> bool {
+    false
+}
+
 pub fn open_running_window() -> bool {
     false
 }
@@ -553,6 +563,10 @@ impl QuietWifi {
 
 pub fn state_dir() -> PathBuf {
     "/var/lib/netlane".into()
+}
+
+pub fn packages_dir() -> Option<PathBuf> {
+    None
 }
 
 pub fn config_dir() -> Option<PathBuf> {

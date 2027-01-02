@@ -25,11 +25,11 @@ use windows_sys::{
                 AllowSetForegroundWindow, AppendMenuW, CreateIcon, CreatePopupMenu,
                 CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyMenu, DispatchMessageW,
                 FindWindowW, GetCursorPos, GetMessageW, GetSystemMetrics, GetWindowThreadProcessId,
-                HICON, IDI_APPLICATION, LoadIconW, MB_ICONWARNING, MF_CHECKED, MF_STRING,
+                HICON, IDI_APPLICATION, IsIconic, LoadIconW, MB_ICONWARNING, MF_CHECKED, MF_STRING,
                 MF_UNCHECKED, MSG, PostMessageW, PostQuitMessage, RegisterClassW,
-                RegisterWindowMessageW, SM_CXSMICON, SetForegroundWindow, TPM_NONOTIFY,
-                TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage, WM_APP, WM_CLOSE,
-                WM_DESTROY, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW,
+                RegisterWindowMessageW, SM_CXSMICON, SW_RESTORE, SetForegroundWindow, ShowWindow,
+                TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, TranslateMessage,
+                WM_APP, WM_CLOSE, WM_DESTROY, WM_LBUTTONUP, WM_RBUTTONUP, WNDCLASSW,
             },
         },
     },
@@ -174,6 +174,22 @@ impl Drop for Tray {
 pub fn is_running() -> bool {
     // SAFETY: plain call with a constant name.
     unsafe { !FindWindowW(CLASS, null()).is_null() }
+}
+
+/// Brings a window of ours with this title to the front. False if there is none.
+pub fn show_window(title: &str) -> bool {
+    let title = super::windows::wide(title);
+    // SAFETY: the title ends with a zero, and a window that is gone only makes the calls fail.
+    unsafe {
+        let window = FindWindowW(null(), title.as_ptr());
+        if window.is_null() {
+            return false;
+        }
+        if IsIconic(window) != 0 {
+            ShowWindow(window, SW_RESTORE);
+        }
+        SetForegroundWindow(window) != 0
+    }
 }
 
 /// Opens the window of a netlane that is running already. False if there is none.

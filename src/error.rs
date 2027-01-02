@@ -103,6 +103,10 @@ pub enum Error {
         "Windows does not let this user see pictures of games. Run `netlane fps --allow --apply` as administrator, then sign in again"
     )]
     FramesDenied,
+    #[error("this program is not installed. Run the setup of netlane again and select it")]
+    ExtraMissing,
+    #[error("scrcpy is not installed. Get it from github.com/Genymobile/scrcpy")]
+    PhoneToolMissing,
     #[error("no graphics card found. Install the newest driver from its maker")]
     NoGpu,
     #[error("the graphics driver failed at {action} (code {code})")]
@@ -235,6 +239,12 @@ impl Error {
                 tr("We couldn't finish this change. Try again.").into()
             }
             Self::Elevated { player, .. } => tr(player).into(),
+            Self::ExtraMissing => {
+                tr("This program isn't installed. Run the Netlane setup again and select it.").into()
+            }
+            Self::PhoneToolMissing => {
+                tr("We couldn't install scrcpy, the tool that shows your phone. Open its page, install it yourself, then try again.").into()
+            }
             Self::FramesDenied => {
                 tr("Windows doesn't let Netlane see the FPS yet. Allow it under Optimize, then sign in to Windows again.").into()
             }

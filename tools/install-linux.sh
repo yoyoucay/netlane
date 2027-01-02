@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installs or updates netlane for the present user, without root rights.
 # Usage: ./install.sh            install or update
+#        ./install.sh --mirror   also install Screen Mirroring, for an Android phone
 #        ./install.sh --remove   remove it. Games, settings and history stay
 set -eu
 cd "$(dirname "$0")"
@@ -8,6 +9,7 @@ cd "$(dirname "$0")"
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 programs="$HOME/.local/bin"
 entry="$data/applications/netlane.desktop"
+mirror="$data/applications/netlane-mirror.desktop"
 icon="$data/icons/hicolor/256x256/apps/netlane.png"
 
 if [ "${1:-}" = "--remove" ]; then
@@ -15,7 +17,7 @@ if [ "${1:-}" = "--remove" ]; then
         echo "netlane still limits your uploads. Undo that first: sudo $programs/netlane restore" >&2
         exit 1
     fi
-    rm -f "$programs/netlane" "$programs/netlane-gui" "$entry" "$icon"
+    rm -f "$programs/netlane" "$programs/netlane-gui" "$programs/netlane-mirror" "$entry" "$mirror" "$icon"
     echo "netlane is removed. Your games, settings and history are still there."
     exit 0
 fi
@@ -26,7 +28,22 @@ if [ "$(uname -m)" != x86_64 ]; then
 fi
 
 mkdir -p "$programs" "$data/applications" "$(dirname "$icon")"
-for program in netlane netlane-gui; do
+wanted="netlane netlane-gui"
+# An update keeps it.
+if [ "${1:-}" = "--mirror" ] || [ -e "$programs/netlane-mirror" ]; then
+    wanted="$wanted netlane-mirror"
+    cat > "$mirror" <<END
+[Desktop Entry]
+Type=Application
+Name=Netlane Screen Mirroring
+Comment=Show your Android phone on this PC
+Exec="$programs/netlane-mirror"
+Icon=$icon
+Categories=Game;Utility;
+Terminal=false
+END
+fi
+for program in $wanted; do
     # A running program cannot be overwritten, but it can be replaced.
     cp "$program" "$programs/$program.new"
     chmod 755 "$programs/$program.new"

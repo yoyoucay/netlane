@@ -13,6 +13,7 @@ use netlane::{
     gpu::Detail,
     habits::Habits,
     i18n::{Language, tr},
+    look::Look,
     monitor::{Event, Monitor, Source},
     overlay::Values,
     profile::{self, Profile, is_no_game},
@@ -1229,6 +1230,13 @@ impl eframe::App for App {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        let look = Look {
+            language: self.language,
+            face: self.face,
+        };
+        if let Err(error) = look.save() {
+            netlane::report::remember(&error);
+        }
         let settings = Settings {
             language: self.language,
             page: self.page,
