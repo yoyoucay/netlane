@@ -174,22 +174,34 @@
       "evidence": "W55 under Wine. The owner reports that it works on real Windows."
     },
     {
+      "id": "tour",
+      "title": "Tour through the window",
+      "status": "in_progress",
+      "evidence": "W67 on Linux, test in src/bin/netlane-gui/tour.rs. Not yet run on real Windows."
+    },
+    {
+      "id": "overlay-preview",
+      "title": "Preview of the overlay only on request",
+      "status": "in_progress",
+      "evidence": "W68 under Wine. Not yet run on real Windows."
+    },
+    {
       "id": "last-week",
       "title": "Last seven days compared with the week before",
-      "status": "in_progress",
-      "evidence": "W61 on Linux and under Wine, tests in src/week.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W61 on Linux and under Wine, tests in src/week.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "provider-report",
       "title": "Report for the internet provider",
-      "status": "in_progress",
-      "evidence": "W62 on Linux and under Wine, tests in src/provider.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W62 on Linux and under Wine, tests in src/provider.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "kept-tests",
       "title": "Results of tests are kept and compared",
-      "status": "in_progress",
-      "evidence": "W63 on Linux, tests in src/trials.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W63 on Linux, tests in src/trials.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "memory-alert",
@@ -200,8 +212,8 @@
     {
       "id": "text-size",
       "title": "Larger text in the window",
-      "status": "in_progress",
-      "evidence": "W65 on Linux and under Wine, test in src/bin/netlane-gui/size.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W65 on Linux and under Wine, test in src/bin/netlane-gui/size.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "repair-games",

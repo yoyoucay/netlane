@@ -4,12 +4,14 @@ What a review before production found, what was fixed, and what is still open. N
 
 ## Version 0.20.0, in preparation
 
-To try on real Windows before the release, about ten minutes:
+The owner has tried the setup over 0.19.0, the report and the last seven days, tests across a restart, and larger text on real Windows. All of it works.
 
-1. Install the setup over 0.19.0. Games, history and settings are still there, and the notice does not come back.
-2. History, "Save report": the page opens in the browser (W62). "Last 7 days" fits what you played (W61).
-3. Test twice, the second time after a restart of netlane or with a VPN. The result says what changed (W63).
-4. Optimize, "Very large", then quit and open netlane. Set it back to "Normal" (W65).
+| Id | Weight | Problem | Now |
+|---|---|---|---|
+| Q13 | Medium | The overlay appeared by itself after the setup. It was still switched on, and the page Optimize, which netlane opened again, showed a preview at once. Found by the owner | A preview only appears after a change or with "Show preview" (W68) |
+| Q14 | Low | "Delete game" was cut off at the right edge on some window widths | A small cross |
+
+Left to try on real Windows: Q13 and the tour (W67, W68).
 
 ## Version 0.19.0, 2 January 2027
 

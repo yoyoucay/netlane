@@ -105,8 +105,10 @@ Code: `tests/cli.rs`.
 | W64 | Almost full memory | Play while more than 93% of the memory is in use for half a minute | One message, and the next one after 45 minutes at the earliest |
 | W65 | Text size | Optimize, "Very large", in a small window. Restart netlane | Everything is larger, the window grows if needed, and both stay after the restart |
 | W66 | New list of games | Damage `games.toml`, start the window, "Start new list", add a game | The old list is kept beside it as `games-damaged-1.toml`, and the game can be added |
+| W67 | Tour | Start with new settings, "Start tour". Go through it with the buttons, then with Enter and the arrow keys. End it in the middle. Start it again at the bottom | Each step points at its place and opens its page. Nothing behind it can be clicked. The offer does not come back, and is not made while it lags |
+| W68 | Preview of the overlay | Switch the overlay on, leave the window on Optimize, quit and start netlane. Then "Show preview", change a color, open another page, start a game | No overlay after the start. It appears after the click or the change, goes away with the page, and comes back with the game |
 
-W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50, W51, W55 and W64 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50, W51, W55, W64 and W68 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -168,12 +170,14 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W58 | Not run | Passed with version 0.19.0 | Not run |
 | W59 | Not run | Passed with version 0.19.0, 32 of 32. Without the fix 11 of 16 | Not run |
 | W60 | Not run | Passed with the fix. Without it, the size zero was saved, and a start with that size gave a window of 72 x 98 | A tiny window in the first build of version 0.19.0. With the fix, the owner reports the normal size, also after minimizing |
-| W61 | Passed with version 0.20.0 and made-up games | Passed with version 0.20.0 and made-up games | Not run |
-| W62 | Passed with version 0.20.0, page looked at in Chromium. Not printed | Saving passed with version 0.20.0. There is no browser there | Not run |
-| W63 | Passed with version 0.20.0 against an address of this PC, with a restart between the tests. With a VPN only tested in src/trials.rs | Not run | Not run |
+| W61 | Passed with version 0.20.0 and made-up games | Passed with version 0.20.0 and made-up games | The owner reports that it works, with version 0.20.0 |
+| W62 | Passed with version 0.20.0, page looked at in Chromium. Not printed | Saving passed with version 0.20.0. There is no browser there | The owner reports that it works, with version 0.20.0 |
+| W63 | Passed with version 0.20.0 against an address of this PC, with a restart between the tests. With a VPN only tested in src/trials.rs | Not run | The owner reports that it works, with version 0.20.0. Whether with a VPN was not reported |
 | W64 | Windows only | Passed with version 0.20.0 and a test build with a lower limit. The times are tested in src/alerts.rs | Not run |
-| W65 | Passed with version 0.20.0 | Passed with version 0.20.0 | Not run |
+| W65 | Passed with version 0.20.0 | Passed with version 0.20.0 | The owner reports that it works, with version 0.20.0 |
 | W66 | Passed with version 0.20.0, adding a game is tested in src/profile.rs | Not run | Not run |
+| W67 | Passed with version 0.20.0 in both languages | Not run | Not run |
+| W68 | Windows only | Passed with version 0.20.0. Changing a color not run | In the first build of 0.20.0, the overlay appeared by itself after the setup. The fix not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
