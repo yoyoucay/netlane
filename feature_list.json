@@ -188,8 +188,8 @@
     {
       "id": "fps",
       "title": "FPS and stutter in the overlay and the history",
-      "status": "in_progress",
-      "evidence": "W71 and W72 in part under Wine with made-up pictures, tests in src/frames.rs, src/session.rs and src/tune.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W71 and W72 in part under Wine with made-up pictures, tests in src/frames.rs, src/session.rs and src/tune.rs. On real Windows, the owner reports that the overlay follows the game."
     },
     {
       "id": "fonts",

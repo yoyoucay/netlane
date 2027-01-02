@@ -16,6 +16,8 @@ To try on real Windows before the release:
 |---|---|---|---|
 | Q15 | High | `netlane fps` ended the session of the window, whose overlay then kept the last FPS until the next game. Found while reading the output of the owner | Each has a session of its own, an ended one is started again, and old values disappear after three seconds |
 
+The owner reports that the FPS in the overlay follows the game on real Windows, with the fix of Q15. Fonts, the check before a game, and the settings for each game are not reported yet.
+
 Open: a game that does not use DXGI (W73). The numbers of the events come from what other open tools use, because Microsoft does not document them. They are right on the PC of the owner.
 
 ## Version 0.20.0, 2 January 2027

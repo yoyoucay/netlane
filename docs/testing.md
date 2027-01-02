@@ -187,7 +187,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W69 | Passed with version 0.21.0, without a download | Passed with version 0.21.0, without a download | Not run |
 | W70 | Not run | Offers and setting the limit passed with version 0.21.0 and the stand-in for a card. The overlay of its own appeared while the usual one was off. Changing to another game not run | Not run |
 | W71 | Windows only | The page passed with version 0.21.0. Wine cannot change groups | Allowing works with version 0.21.0: `netlane fps` read pictures in a PowerShell of the user. Removing not run |
-| W72 | Windows only | Passed with version 0.21.0 and made-up pictures. Wine does not report real ones | Read by the command line with version 0.21.0: 29 FPS without stutter, while the game was behind PowerShell. Then the overlay stayed at 29, see Q15 in `qa.md`. The fix not run |
+| W72 | Windows only | Passed with version 0.21.0 and made-up pictures. Wine does not report real ones | Read by the command line with version 0.21.0: 29 FPS without stutter, while the game was behind PowerShell. Then the overlay stayed at 29, see Q15 in `qa.md`. With the fix, the owner reports that it follows the game. History not reported |
 | W73 | Windows only | Not possible | `--details` with version 0.21.0: event 42 of DXGI and event 184 of the graphics kernel came 219 times each, so both count pictures. That game used DXGI. One that does not was not tried |
 | W74 | Passed with version 0.21.0 | The overlay passed with version 0.21.0 and all fonts | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
