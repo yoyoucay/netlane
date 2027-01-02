@@ -165,7 +165,8 @@ fn connection(facts: &Facts, late: bool) -> Option<(String, bool)> {
         };
         let quality = Quality::of(ping);
         let word = match quality {
-            _ if facts.lags => tr("Your game is lagging right now"),
+            _ if facts.lags && facts.game_is_open => tr("Your game is lagging right now"),
+            _ if facts.lags => tr("Your connection is lagging right now"),
             Quality::Good => tr("Your connection is good"),
             Quality::Slow => tr("Your connection is a bit slow"),
             Quality::Bad => tr("Your connection is very slow"),
@@ -210,7 +211,11 @@ fn card(facts: &Facts, late: bool) -> Option<(String, bool)> {
 fn decide(ui: &mut egui::Ui, facts: &Facts, hot: bool) -> Option<Next> {
     let (headline, main, target) = if facts.lags {
         (
-            tr("Run a test to find out why your game lags.").to_owned(),
+            if facts.game_is_open {
+                tr("Run a test to find out why your game lags.").to_owned()
+            } else {
+                tr("Run a test to find the cause of the lag.").to_owned()
+            },
             tr("Find the cause"),
             Next::Test,
         )
