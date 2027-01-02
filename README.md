@@ -42,7 +42,7 @@ Netlane measures the connection and the PC, not the game, so it works with any o
 
 ### Windows
 
-1. Download `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases) and run it. It does not need administrator rights. Select "Screen Mirroring" or "Livestream" there if you want them, and run the setup again to add or remove them later.
+1. Download `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases) and run it. It does not need administrator rights. Select "Screen Mirroring" or "Livestream" there if you want them, and run the setup again to add or remove them later. They are then in the Start menu and on the page "Extras".
 2. The program is not signed yet, so Windows may show a warning. Choose "More info", then "Run anyway".
 3. Start your game, then Netlane. It finds most games by itself; otherwise, choose yours at the top right. A short tour shows what each page is for.
 

@@ -132,7 +132,7 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 
 ## Optional programs
 
-Each is a program of its own, so that it is only installed if the player selects it, and cannot take netlane down with it. The setup decides by the files: what is installed stays selected during an update, and what is no longer selected is deleted.
+Each is a program of its own, so that it is only installed if the player selects it, and cannot take netlane down with it. The setup decides by the files: what is installed stays selected during an update, and what is no longer selected is deleted. The tab "Extras" in the window of netlane opens them, and is only there if one is installed.
 
 A livestream goes through these steps:
 

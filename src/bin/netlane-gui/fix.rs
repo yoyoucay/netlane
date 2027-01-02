@@ -2,7 +2,6 @@ use eframe::egui;
 use netlane::{
     boost::{GameMode, Status},
     error::{Error, Result},
-    extras::Extra,
     fonts::Face,
     i18n::tr,
     netmode::{self, Setting},
@@ -540,7 +539,6 @@ fn show_settings(
         background.show_overlay_form(ui);
         ui.add_space(26.0);
     }
-    show_extras(ui);
     theme::heading(ui, tr("Text size"), theme::HEADLINE);
     show_text_look(ui, face);
     ui.add_space(26.0);
@@ -550,39 +548,6 @@ fn show_settings(
         ui,
         tr("It looks for your game and checks your connection and graphics card."),
     );
-}
-
-/// Only those that the player has picked in the setup.
-fn show_extras(ui: &mut egui::Ui) {
-    let id = ui.id().with("extras");
-    // Looking at the disk once per start is enough.
-    let there = ui.data_mut(|data| {
-        data.get_temp_mut_or_insert_with(id, || Extra::ALL.map(Extra::is_installed))
-            .to_owned()
-    });
-    if !there.contains(&true) {
-        return;
-    }
-    theme::heading(ui, tr("More programs"), theme::HEADLINE);
-    ui.horizontal_wrapped(|ui| {
-        for (extra, there) in Extra::ALL.into_iter().zip(there) {
-            let text = match extra {
-                Extra::Mirror => tr("Open Screen Mirroring"),
-                Extra::Livestream => tr("Open Livestream"),
-            };
-            if there
-                && ui.button(text).clicked()
-                && let Err(error) = extra.open()
-            {
-                widgets::toast(ui.ctx(), remembered(error));
-            }
-        }
-    });
-    theme::muted(
-        ui,
-        tr("They run on their own. To add or remove them, run the setup again."),
-    );
-    ui.add_space(26.0);
 }
 
 /// The toolkit keeps the size for the next start.

@@ -113,7 +113,7 @@ Code: `tests/cli.rs`.
 | W72 | FPS | Choose FPS and stutters for the overlay, play for a few minutes, close the game | The overlay shows about the same as the counter of the game. History has the average, the slowest moments and stutters |
 | W73 | FPS with Vulkan | Run `netlane fps --details` while a game with Vulkan is open | FPS like the counter of the game. If not, the list of events tells what to count |
 | W74 | Fonts | Optimize, choose each font in the smallest window, then restart. Choose another one for the overlay and look at it above a game | Every name is written in its own font, nothing overlaps, and the choice stays |
-| W75 | Optional programs in the setup | Install with both selected, update, run the setup again without one of them, then uninstall. Have one open during an update | Only selected programs and their entries are there, an update keeps them, and an open one is closed first |
+| W75 | Optional programs in the setup | Install with both selected, update, run the setup again without one of them, then uninstall. Have one open during an update | Only selected programs and their entries are there, an update keeps them, and an open one is closed first. Netlane has a tab "Extras" that opens them, and no such tab without them |
 | W76 | Screen Mirroring | Open it without a phone, then with one by cable and over Wi-Fi | It says what is missing, shows the phone in a window, and has the language and font of Netlane |
 | W77 | Livestream | Open a game, select "Test without streaming", then stream to an unlisted stream, close the window during it | The test succeeds, the stream shows the game with its sound and nothing else, and closing asks first |
 

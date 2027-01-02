@@ -9,6 +9,7 @@ What a review before production found, what was fixed, and what is still open. N
 | Id | Weight | Problem | Now |
 |---|---|---|---|
 | Q16 | High | With a direct link to Media Foundation, netlane would not start on editions of Windows without media features | Fixed before release: it is loaded when a stream begins |
+| Q18 | Medium | The owner installed both programs and could not find them: netlane showed them only far down on the page Optimize | Fixed before release: a tab "Extras" opens them. It is only there if one is installed |
 | Q17 | Medium | Pictures that an encoder sends out of order had wrong times | Fixed before release: the time of decoding and the time of showing are sent apart |
 
 For the trial on real Windows:

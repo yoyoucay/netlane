@@ -7,6 +7,7 @@ mod apps;
 mod background;
 mod chart;
 mod elevated;
+mod extras;
 mod fix;
 mod fps;
 mod gpu;

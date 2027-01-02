@@ -28,6 +28,7 @@ use crate::{
     about::About,
     again::{Again, Answer},
     background::Background,
+    extras::Extras,
     fix::{Fix, Shared},
     gpu::Gpu,
     help::Help,
@@ -67,6 +68,8 @@ pub enum Page {
     Fix,
     Gpu,
     History,
+    /// Only there if the player has picked one in the setup.
+    Extras,
 }
 
 /// What the user picked in the top bar.
@@ -258,6 +261,7 @@ pub struct App {
     about: About,
     habits: Habits,
     powers: BTreeMap<String, i32>,
+    extras: Extras,
     size: size::Memory,
     again: Again,
     follower: Follower,
@@ -286,6 +290,7 @@ impl App {
         if settings.face != Face::default() {
             theme::set_face(&context.egui_ctx, settings.face);
         }
+        let extras = Extras::new();
         let (profiles, problem) = profile::load_what_works(profiles_file.as_deref());
         let mut choice = settings.choice.resumed(&profiles);
         let mut programs = Programs::default();
@@ -298,7 +303,12 @@ impl App {
         }
         let mut app = Self {
             language: settings.language,
-            page: settings.page,
+            // The programs of this page can be gone since the last time.
+            page: if settings.page == Page::Extras && !extras.any() {
+                Page::default()
+            } else {
+                settings.page
+            },
             opened: Instant::now(),
             // After a start with Windows nobody asked for the window.
             welcome: (settings.greet && !in_background).then(Welcome::new),
@@ -330,6 +340,7 @@ impl App {
             about: About::default(),
             habits: settings.habits,
             powers: settings.powers,
+            extras,
             size: size::Memory::new(context.storage),
             again: Again::default(),
             follower: Follower::default(),
@@ -567,7 +578,7 @@ impl App {
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            let pages = [
+            let mut pages = vec![
                 (
                     Page::Live,
                     tr("Live"),
@@ -599,6 +610,13 @@ impl App {
                     tr("See how your last games went"),
                 ),
             ];
+            if self.extras.any() {
+                pages.push((
+                    Page::Extras,
+                    tr("Extras"),
+                    tr("Open Screen Mirroring or Livestream"),
+                ));
+            }
             let ctx = ui.ctx().clone();
             let place = |page, area| tour::mark(&ctx, Place::Tab(page), area);
             if let Some(page) = widgets::tabs_with_places(ui, self.page, &pages, place) {
@@ -690,6 +708,7 @@ impl App {
                 let games = self.game_programs();
                 self.gpu.show(ui, games);
             }
+            Page::Extras => self.extras.show(ui),
             Page::Fix => {
                 let (profile, args) = (self.profile(), self.choice_args());
                 let tips = tips::tips(&tips::Known {
@@ -723,7 +742,7 @@ impl App {
 
     fn game_picker(&mut self, ui: &mut egui::Ui) {
         // Wide fonts and long words leave less room beside the tabs.
-        let width = (ui.available_width() - 16.0).clamp(110.0, 240.0);
+        let width = (ui.available_width() - 16.0).clamp(80.0, 240.0);
         ui.add_enabled_ui(!self.test.running(), |ui| {
             let mut picked = None;
             let selected = self
