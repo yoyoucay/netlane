@@ -58,7 +58,7 @@ Microsoft Artifact Signing is only for individuals in the USA and Canada.
 
 ## Publish a version
 
-1. Raise the version in `Cargo.toml` and merge.
+1. Raise the version in `Cargo.toml`, let the owner try the setup, and merge.
 2. On Linux, run `tools/package-windows.sh` and `tools/package-linux.sh`.
 3. Create a release with the tag `vX.Y.Z`. Upload `netlane-setup-x64.exe`, `netlane-windows-x64.zip` and `netlane-linux-x64.tar.gz`. Installed copies look for exactly the first name, so do not upload it only as a zip.
 4. Changed `TERMS.txt`? Then raise its version, and `TERMS_VERSION` in `src/about.rs` and `tools/installer.nsi`, or people who update do not see it. A test compares the three.

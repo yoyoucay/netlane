@@ -4,6 +4,7 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | An agent collects its changes on one branch and opens one pull request per version. It tests by itself what it can. The owner tests once per version, and only what needs a real PC | One pull request and one test for each small change is repeated work for the owner | Owner, details by agent |
 | 2027-01-02 | The window shows once what netlane is for, that it is free and without guarantee, and that it is used at one's own risk. Without agreeing it does not go on | The owner wants players to know this, and that nobody is responsible for accidents. The setup alone does not reach everybody. The terms say "as far as the law allows", because many countries do not let anyone exclude all liability | Owner, text by agent |
 | 2027-01-02 | No key agrees to the notice, and closing it ends netlane | Nobody should agree by accident, or have it running without having agreed | Agent |
 | 2027-01-02 | A damaged list of games is ignored by the window and not repaired | The player may have edited it by hand and wants it back. The command line still stops, because scripts need to know | Agent |
