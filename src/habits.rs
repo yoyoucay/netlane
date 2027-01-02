@@ -32,6 +32,11 @@ impl Habits {
         }
     }
 
+    /// What was closed for this game, by file name.
+    pub fn programs(&self, game: &str) -> &[String] {
+        self.0.get(game).map_or(&[], Vec::as_slice)
+    }
+
     /// Programs that were closed for this game before and are open again. `games` are the program
     /// names of games netlane knows, which are never offered for closing.
     pub fn open_again(&self, game: &str, open: &[Program], games: &[String]) -> Vec<App> {

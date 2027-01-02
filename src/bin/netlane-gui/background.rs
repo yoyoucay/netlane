@@ -1,6 +1,7 @@
 //! What goes on while the window is closed: the icon beside the clock, and alerts during a game.
 
 use std::{
+    collections::BTreeMap,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -45,6 +46,8 @@ pub struct Form {
     /// The name changed when the releases became public: before, it was off for everybody.
     pub look_for_updates: bool,
     pub overlay: overlay::Form,
+    /// Overlays of single games. They replace the usual one.
+    own_overlays: BTreeMap<String, overlay::Form>,
     /// The player has been told once where the window went.
     explained: bool,
 }
@@ -59,6 +62,7 @@ impl Default for Form {
             close_again: true,
             look_for_updates: true,
             overlay: overlay::Form::default(),
+            own_overlays: BTreeMap::new(),
             explained: false,
         }
     }
@@ -81,6 +85,8 @@ pub struct Background {
     /// `Some` while the game is open.
     recorder: Option<Recorder>,
     overlay: Overlay,
+    /// The key and the name of the game that is chosen.
+    game: Option<(String, String)>,
     /// The player has changed the overlay or asked for the preview, since the page is open.
     previewing: bool,
     /// Whether the game's own server is measured now.
@@ -125,6 +131,7 @@ impl Background {
             alerts: Alerts::default(),
             recorder: None,
             overlay: Overlay::default(),
+            game: None,
             previewing: false,
             at_server: false,
             looked: None,
@@ -148,7 +155,7 @@ impl Background {
             ("Ask to close programs again", self.form.close_again),
             ("Keep running", self.form.keep_running),
             ("Look for updates", self.form.look_for_updates),
-            ("Overlay", self.form.overlay.on),
+            ("Overlay", self.overlay_form().on),
             ("Start with Windows", self.autostart),
         ]
         .map(|(name, on)| (name, if on { "on" } else { "off" }.to_owned()))
@@ -204,7 +211,7 @@ impl Background {
 
     /// `looking` while the player looks at the settings of the overlay.
     pub fn overlay_needs_usage(&self, looking: bool) -> bool {
-        (looking && self.previewing || self.playing()) && self.form.overlay.needs_usage()
+        (looking && self.previewing || self.playing()) && self.overlay_form().needs_usage()
     }
 
     /// `values` has what goes on outside. The rest is filled in here.
@@ -212,9 +219,10 @@ impl Background {
         self.previewing &= looking;
         let preview = self.previewing;
         if self.shared.overlay.swap(false, Ordering::Relaxed) {
-            self.form.overlay.on = !self.form.overlay.on;
+            let form = self.overlay_form_mut();
+            form.on = !form.on;
             // Otherwise it would look as if nothing had happened.
-            if self.form.overlay.on
+            if self.overlay_form().on
                 && !self.playing()
                 && let Some(tray) = &self.tray
             {
@@ -226,14 +234,14 @@ impl Background {
             }
         }
         if let Some(tray) = &self.tray {
-            tray.mark_overlay(self.form.overlay.on);
+            tray.mark_overlay(self.overlay_form().on);
         }
         let values = (preview || self.playing()).then(|| Values {
             since: self.recorder.as_ref().map(Recorder::start),
             ..values
         });
-        self.overlay
-            .update(&self.form.overlay, programs, preview, values);
+        let form = self.overlay_form().clone();
+        self.overlay.update(&form, programs, preview, values);
         if let Some(tray) = &self.tray
             && self.overlay.has_to_tell()
         {
@@ -242,14 +250,67 @@ impl Background {
     }
 
     pub fn show_overlay_form(&mut self, ui: &mut egui::Ui) {
-        let before = self.form.overlay.clone();
+        let mut form = self.overlay_form().clone();
         show_form(
             ui,
-            &mut self.form.overlay,
+            &mut form,
             &mut self.previewing,
             self.overlay.is_shut_out(),
         );
-        self.previewing |= self.form.overlay != before;
+        if form != *self.overlay_form() {
+            self.previewing = true;
+            *self.overlay_form_mut() = form;
+        }
+        let Some((key, name)) = self.game.clone() else {
+            return;
+        };
+        let mut own = self.has_own_overlay();
+        ui.add_space(4.0);
+        let text = tr!("Only for {game}", game = name);
+        if widgets::switch(ui, &mut own, &text).changed() {
+            if own {
+                let form = self.form.overlay.clone();
+                self.form.own_overlays.insert(key, form);
+            } else {
+                self.forget_own_overlay();
+            }
+        }
+        theme::muted(
+            ui,
+            tr("Keeps the overlay settings of this game apart from those of other games."),
+        );
+    }
+
+    /// Call it with the key and the name of the game whenever another one is chosen.
+    pub fn choose(&mut self, game: Option<(String, String)>) {
+        self.game = game;
+    }
+
+    pub fn has_own_overlay(&self) -> bool {
+        self.game
+            .as_ref()
+            .is_some_and(|(key, _)| self.form.own_overlays.contains_key(key))
+    }
+
+    pub fn forget_own_overlay(&mut self) {
+        if let Some((key, _)) = &self.game {
+            self.form.own_overlays.remove(key);
+        }
+    }
+
+    fn overlay_form(&self) -> &overlay::Form {
+        self.game
+            .as_ref()
+            .and_then(|(key, _)| self.form.own_overlays.get(key))
+            .unwrap_or(&self.form.overlay)
+    }
+
+    fn overlay_form_mut(&mut self) -> &mut overlay::Form {
+        let own = self
+            .game
+            .as_ref()
+            .and_then(|(key, _)| self.form.own_overlays.get_mut(key));
+        own.unwrap_or(&mut self.form.overlay)
     }
 
     pub fn tick(&mut self, tick: Tick, spike: Option<Spike>) {

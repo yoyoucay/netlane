@@ -318,6 +318,20 @@ pub fn plan_gpu(_: i32) -> Result<Vec<Change>> {
     Err(Error::NoGpu)
 }
 
+/// The power limit among these changes, in percent.
+#[cfg(windows)]
+pub fn gpu_limit(changes: &[Change]) -> Option<i32> {
+    changes.iter().find_map(|change| match change {
+        Change::GpuPower { percent, .. } => Some(*percent),
+        _ => None,
+    })
+}
+
+#[cfg(target_os = "linux")]
+pub fn gpu_limit(_: &[Change]) -> Option<i32> {
+    None
+}
+
 /// False when the card no longer has the limit that was applied.
 #[cfg(windows)]
 pub fn gpu_limit_holds(changes: &[Change], now: Option<PowerLimit>) -> bool {

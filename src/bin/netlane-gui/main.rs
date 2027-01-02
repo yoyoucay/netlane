@@ -19,6 +19,7 @@ mod overlay;
 mod ready;
 mod route;
 mod servers;
+mod setup;
 mod size;
 mod test;
 mod theme;

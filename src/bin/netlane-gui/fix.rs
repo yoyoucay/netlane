@@ -15,7 +15,9 @@ use crate::{
     app::{Programs, program_picker},
     background::Background,
     elevated::Job,
-    remembered, sides, size, theme, widgets,
+    remembered,
+    setup::{self, Forget, Setup},
+    sides, size, theme, widgets,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -95,6 +97,9 @@ pub struct Shared<'a> {
     pub tips: &'a [Tip],
     /// Whether the welcome is shown after a start.
     pub welcome: &'a mut bool,
+    pub setup: &'a Setup,
+    /// What the player removes from it.
+    pub forget: &'a mut Option<Forget>,
 }
 
 pub struct Fix {
@@ -191,6 +196,8 @@ impl Fix {
             background,
             tips,
             welcome,
+            setup,
+            forget,
         } = shared;
         let mut step = None;
         sides(ui, |ui, side| {
@@ -203,6 +210,10 @@ impl Fix {
                         theme::heading(ui, tr("Give your game priority"), theme::HEADLINE);
                         ui.label(error.for_player());
                     }
+                }
+                if !setup.game.is_empty() {
+                    ui.add_space(26.0);
+                    *forget = setup::show(ui, setup);
                 }
                 return;
             }

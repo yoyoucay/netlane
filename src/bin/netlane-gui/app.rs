@@ -1,4 +1,5 @@
 use std::{
+    collections::BTreeMap,
     path::PathBuf,
     time::{Duration, Instant},
 };
@@ -33,6 +34,7 @@ use crate::{
     motion, notice,
     ready::Ready,
     servers::Servers,
+    setup::{Forget, Setup},
     size,
     test::Test,
     theme,
@@ -81,6 +83,10 @@ impl Choice {
     /// Tells games apart without the details that can be edited.
     fn game_key(&self) -> (&str, &str) {
         (&self.game, &self.process)
+    }
+
+    fn is_chosen(&self) -> bool {
+        !self.game.is_empty() || !self.process.trim().is_empty()
     }
 
     /// One text that tells games apart.
@@ -158,6 +164,8 @@ struct Settings {
     /// The version that ran last, to tell about an update.
     version: String,
     habits: Habits,
+    /// Power limits by game, in percent below normal.
+    powers: BTreeMap<String, i32>,
     /// The version of the terms that the player has agreed to.
     agreed_to: u32,
     /// The player has taken the tour, or has gone on without it.
@@ -176,6 +184,7 @@ impl Default for Settings {
             looked_for_updates: 0,
             version: String::new(),
             habits: Habits::default(),
+            powers: BTreeMap::new(),
             agreed_to: 0,
             toured: false,
         }
@@ -242,6 +251,7 @@ pub struct App {
     updater: Updater,
     about: About,
     habits: Habits,
+    powers: BTreeMap<String, i32>,
     size: size::Memory,
     again: Again,
     follower: Follower,
@@ -309,6 +319,7 @@ impl App {
             updater: Updater::new(settings.looked_for_updates),
             about: About::default(),
             habits: settings.habits,
+            powers: settings.powers,
             size: size::Memory::new(context.storage),
             again: Again::default(),
             follower: Follower::default(),
@@ -370,6 +381,30 @@ impl App {
         report::remember(error);
         self.list_damaged = profile::is_list_damaged();
         self.list_error = Some(error.for_player());
+    }
+
+    fn setup(&self) -> Setup {
+        if !self.active.is_chosen() {
+            return Setup::default();
+        }
+        let game = self.active.name();
+        Setup {
+            programs: self.habits.programs(&game).to_vec(),
+            power: self.powers.get(&game).copied(),
+            own_overlay: self.background.has_own_overlay(),
+            game: self.profile().map(|p| p.name).unwrap_or_default(),
+        }
+    }
+
+    fn forget_setting(&mut self, forget: &Forget) {
+        let game = self.active.name();
+        match forget {
+            Forget::Program(exe) => self.habits.forget(&game, exe),
+            Forget::Power => {
+                self.powers.remove(&game);
+            }
+            Forget::Overlay => self.background.forget_own_overlay(),
+        }
     }
 
     fn go(&mut self, step: tips::Step) {
@@ -653,16 +688,23 @@ impl App {
                     nearest: self.servers.nearest(),
                     uploaders: tune::running_uploaders(&self.programs.all),
                 });
+                let setup = self.setup();
+                let mut forget = None;
                 let shared = Shared {
                     game_args: &args,
                     programs: &mut self.programs,
                     background: &mut self.background,
                     tips: &tips,
                     welcome: &mut self.greet,
+                    setup: &setup,
+                    forget: &mut forget,
                 };
                 let step = self.fix.show(ui, profile, shared);
                 if let Some(step) = step {
                     self.go(step);
+                }
+                if let Some(forget) = forget {
+                    self.forget_setting(&forget);
                 }
             }
         }
@@ -900,12 +942,23 @@ impl App {
         for exe in self.gpu.apps.take_closed() {
             self.habits.closed(&game, &exe);
         }
+        if let Some(percent) = self.gpu.take_set()
+            && self.active.is_chosen()
+        {
+            self.powers.insert(game.clone(), percent);
+        }
+        let name = profile.map(|p| p.name.clone()).unwrap_or_default();
+        self.background
+            .choose(self.active.is_chosen().then(|| (game.clone(), name)));
         let ask = self.background.form.close_again && self.background.playing();
+        let power = self.powers.get(&game).copied();
+        let power = power.filter(|_| self.gpu.limit().is_none());
         let programs = self.again.update(
             ask.then_some(game.as_str()),
             &self.habits,
             &self.programs.open,
             &self.game_programs(),
+            power,
         );
         if let Some((programs, profile)) = programs.zip(profile) {
             self.background
@@ -915,8 +968,13 @@ impl App {
 
     fn show_question(&mut self, ui: &mut egui::Ui) {
         let name = self.profile().map(|p| p.name).unwrap_or_default();
-        let Some(Answer::Close(close, keep)) = self.again.show(ui, &name) else {
-            return;
+        let (close, keep) = match self.again.show(ui, &name) {
+            None | Some(Answer::NotNow) => return,
+            Some(Answer::Power(percent)) => {
+                self.gpu.set_limit(percent);
+                return;
+            }
+            Some(Answer::Close(close, keep)) => (close, keep),
         };
         let game = self.active.name();
         for app in &keep {
@@ -1167,6 +1225,7 @@ impl eframe::App for App {
             looked_for_updates: self.updater.looked,
             version: VERSION.into(),
             habits: self.habits.clone(),
+            powers: self.powers.clone(),
             agreed_to: self.agreed_to,
             toured: self.toured,
         };
