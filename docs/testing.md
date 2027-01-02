@@ -176,8 +176,8 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W64 | Windows only | Passed with version 0.20.0 and a test build with a lower limit. The times are tested in src/alerts.rs | Not run |
 | W65 | Passed with version 0.20.0 | Passed with version 0.20.0 | The owner reports that it works, with version 0.20.0 |
 | W66 | Passed with version 0.20.0, adding a game is tested in src/profile.rs | Not run | Not run |
-| W67 | Passed with version 0.20.0 in both languages | Not run | Not run |
-| W68 | Windows only | Passed with version 0.20.0. Changing a color not run | In the first build of 0.20.0, the overlay appeared by itself after the setup. The fix not run |
+| W67 | Passed with version 0.20.0 in both languages | Not run | The owner reports that it works, with version 0.20.0 |
+| W68 | Windows only | Passed with version 0.20.0. Changing a color not run | In the first build of 0.20.0, the overlay appeared by itself after the setup. The owner reports that the fix works |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

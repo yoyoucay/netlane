@@ -176,14 +176,14 @@
     {
       "id": "tour",
       "title": "Tour through the window",
-      "status": "in_progress",
-      "evidence": "W67 on Linux, test in src/bin/netlane-gui/tour.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W67 on Linux, test in src/bin/netlane-gui/tour.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "overlay-preview",
       "title": "Preview of the overlay only on request",
-      "status": "in_progress",
-      "evidence": "W68 under Wine. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W68 under Wine. The owner reports that it works on real Windows."
     },
     {
       "id": "last-week",
