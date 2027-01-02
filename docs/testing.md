@@ -161,7 +161,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W57 | Passed with version 0.19.0 | Passed with version 0.19.0 | Not run |
 | W58 | Not run | Passed with version 0.19.0 | Not run |
 | W59 | Not run | Passed with version 0.19.0, 32 of 32. Without the fix 11 of 16 | Not run |
-| W60 | Not run | Passed with the fix. Without it, the size zero was saved, and a start with that size gave a window of 72 x 98 | A tiny window in the first build of version 0.19.0. The fix not run |
+| W60 | Not run | Passed with the fix. Without it, the size zero was saved, and a start with that size gave a window of 72 x 98 | A tiny window in the first build of version 0.19.0. With the fix, the owner reports the normal size. Minimizing again was not reported |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

@@ -4,7 +4,7 @@ What a review before production found, what was fixed, and what is still open. N
 
 ## Version 0.19.0, 2 January 2027
 
-**Result:** ready to release after a short trial on real Windows, see "Before the release". No known mistake blocks it. This review ran on Linux and under Wine, a stand-in for Windows, and not on real Windows.
+**Result:** ready to release after a short trial on real Windows, see "Before the release". No known mistake blocks it. This review ran on Linux and under Wine, a stand-in for Windows. On real Windows, the owner has confirmed the size of the window (Q11). The other steps are not reported yet.
 
 ### What was looked at
 
