@@ -5,6 +5,7 @@ use std::{
 
 use eframe::egui::{self, Align, Layout, Margin};
 use netlane::{
+    about::TERMS_VERSION,
     error::{Error, Result},
     follow::Follower,
     gpu::Detail,
@@ -29,7 +30,7 @@ use crate::{
     help::Help,
     history::History,
     live::Live,
-    motion,
+    motion, notice,
     servers::Servers,
     test::Test,
     theme,
@@ -44,6 +45,9 @@ const REPAINT_EVERY: Duration = Duration::from_millis(200);
 const FIELD: Margin = Margin::symmetric(8, 6);
 const REPAINT_HIDDEN_EVERY: Duration = Duration::from_secs(1);
 const LOOK_FOR_GAMES: Duration = Duration::from_secs(5);
+/// The window and the sensors both load the driver of the graphics card. At the same moment, they
+/// can block each other, and the window never appears. So the sensors wait for the first pictures.
+const FIRST_ROUNDS: u8 = 4;
 const SETTINGS: &str = "settings";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -117,16 +121,17 @@ impl From<&Program> for Choice {
         Self {
             game: String::new(),
             process: program.exe.clone(),
-            name: program.title.clone(),
+            name: program.name.clone(),
             server: String::new(),
         }
     }
 }
 
+/// No game yet. netlane finds it as soon as it is open.
 impl Default for Choice {
     fn default() -> Self {
         Self {
-            game: "poe2".into(),
+            game: String::new(),
             process: String::new(),
             name: String::new(),
             server: String::new(),
@@ -150,6 +155,8 @@ struct Settings {
     /// The version that ran last, to tell about an update.
     version: String,
     habits: Habits,
+    /// The version of the terms that the player has agreed to.
+    agreed_to: u32,
 }
 
 impl Default for Settings {
@@ -164,6 +171,7 @@ impl Default for Settings {
             looked_for_updates: 0,
             version: String::new(),
             habits: Habits::default(),
+            agreed_to: 0,
         }
     }
 }
@@ -200,6 +208,7 @@ pub struct App {
     /// `Some` until the player goes on from the first screen.
     welcome: Option<Welcome>,
     greet: bool,
+    agreed_to: u32,
     choice: Choice,
     active: Choice,
     profiles: Vec<Profile>,
@@ -225,10 +234,12 @@ pub struct App {
     again: Again,
     follower: Follower,
     looked: Instant,
+    /// How often the program has looked after everything since the start.
+    rounds: u8,
 }
 
 impl App {
-    pub fn new(context: &eframe::CreationContext<'_>, in_background: bool) -> Result<Self> {
+    pub fn new(context: &eframe::CreationContext<'_>, in_background: bool) -> Self {
         // The toolkit keeps them, and a page would open where it was scrolled to days ago.
         context
             .egui_ctx
@@ -242,7 +253,7 @@ impl App {
             .unwrap_or_else(Language::of_system)
             .select();
         let profiles_file = std::env::var_os("NETLANE_PROFILES").map(PathBuf::from);
-        let profiles = profile::load(profiles_file.as_deref())?;
+        let (profiles, problem) = profile::load_what_works(profiles_file.as_deref());
         let mut choice = settings.choice.resumed(&profiles);
         let mut programs = Programs::default();
         programs.refresh();
@@ -259,6 +270,7 @@ impl App {
             // After a start with Windows nobody asked for the window.
             welcome: (settings.greet && !in_background).then(Welcome::new),
             greet: settings.greet,
+            agreed_to: settings.agreed_to,
             active: choice.clone(),
             choice,
             profiles,
@@ -282,9 +294,13 @@ impl App {
             again: Again::default(),
             follower: Follower::default(),
             looked: Instant::now(),
+            rounds: 0,
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
+        if let Some(error) = problem {
+            app.list_failed(&error);
+        }
         if !settings.version.is_empty() && settings.version != VERSION {
             let text = tr!(
                 "Netlane was updated to version {version}",
@@ -292,12 +308,15 @@ impl App {
             );
             widgets::toast(&context.egui_ctx, text);
         }
-        Ok(app)
+        app
     }
 
     fn profile(&self) -> Result<Profile> {
         if self.active.game.is_empty() {
             let process = self.active.process.trim();
+            if process.is_empty() {
+                return Err(Error::NoGameChosen);
+            }
             let name = match self.active.name.trim() {
                 "" => process,
                 name => name,
@@ -371,7 +390,11 @@ impl App {
         self.monitor = None;
         let server = self.active.server.trim();
         let source = if server.is_empty() {
-            self.profile().map(|p| Source::Game(Box::new(p)))
+            match self.profile() {
+                Ok(profile) => Ok(Source::Game(Box::new(profile))),
+                Err(Error::NoGameChosen) => Ok(Source::Fixed(Target::internet())),
+                Err(error) => Err(error),
+            }
         } else {
             Target::manual(server).map(Source::Fixed)
         };
@@ -385,6 +408,24 @@ impl App {
         if self.page != page {
             self.page = page;
             self.opened = Instant::now();
+        }
+    }
+
+    fn must_agree(&self) -> bool {
+        self.agreed_to != TERMS_VERSION
+    }
+
+    fn show_notice(&mut self, ui: &mut egui::Ui) {
+        match notice::show(ui, &mut self.language) {
+            Some(notice::Answer::Agree) => {
+                self.agreed_to = TERMS_VERSION;
+                self.opened = Instant::now();
+                // Its checks would have run unseen behind the notice.
+                self.welcome = self.welcome.take().map(|_| Welcome::new());
+            }
+            Some(notice::Answer::ReadTerms) => self.about.open_terms(),
+            Some(notice::Answer::Quit) => self.background.quit(ui.ctx()),
+            None => {}
         }
     }
 
@@ -459,7 +500,8 @@ impl App {
             .profiles
             .iter()
             .any(|p| p.id == self.choice.game && p.log_file.is_some());
-        if !has_log || !self.choice.server.is_empty() {
+        let nothing_chosen = self.choice == Choice::default() && !self.editing;
+        if !nothing_chosen && (!has_log || !self.choice.server.is_empty()) {
             self.program_row(ui);
         }
         if let Some(error) = &self.list_error {
@@ -608,7 +650,7 @@ impl App {
                             let current = self.choice.game.is_empty()
                                 && self.choice.process.eq_ignore_ascii_case(&program.exe);
                             if ui
-                                .selectable_label(current, &program.title)
+                                .selectable_label(current, &program.name)
                                 .on_hover_text(&program.exe)
                                 .clicked()
                             {
@@ -621,10 +663,9 @@ impl App {
                         .selectable_label(false, tr("Enter a program name"))
                         .clicked()
                     {
-                        picked = Some(Choice {
-                            game: String::new(),
-                            ..Choice::default()
-                        });
+                        self.list_error = None;
+                        self.choice = Choice::default();
+                        self.editing = true;
                     }
                 });
             if menu.response.clicked() {
@@ -646,8 +687,6 @@ impl App {
     /// Details of a game whose server netlane may not find, and buttons to keep or remove it.
     fn program_row(&mut self, ui: &mut egui::Ui) {
         let listed = !self.choice.game.is_empty();
-        // Without a program there is nothing to show but the fields.
-        self.editing |= !listed && self.choice.process.trim().is_empty();
         ui.add_enabled_ui(!self.test.running(), |ui| {
             ui.horizontal_wrapped(|ui| {
                 let mut done = false;
@@ -933,18 +972,23 @@ impl eframe::App for App {
         self.updater
             .poll(ctx, self.background.form.look_for_updates);
         self.background.start_hidden(ctx);
-        self.background.handle_close(ctx);
+        // Nobody who has not agreed wants it to go on beside the clock.
+        if !self.must_agree() {
+            self.background.handle_close(ctx);
+        }
         let hidden = self.background.hidden();
-        let greeting = self.welcome.is_some();
+        self.rounds = self.rounds.saturating_add(1);
+        let greeting = self.welcome.is_some() || self.must_agree();
         let preview = !hidden && !greeting && self.page == Page::Fix;
         if hidden || greeting || self.page != Page::Gpu {
             let needed = greeting || self.help.needs_card() || self.background.playing();
-            self.gpu
-                .hide(if self.background.overlay_needs_usage(preview) {
-                    Some(Detail::Overlay)
-                } else {
-                    needed.then_some(Detail::Card)
-                });
+            self.gpu.hide(if self.rounds < FIRST_ROUNDS {
+                None
+            } else if self.background.overlay_needs_usage(preview) {
+                Some(Detail::Overlay)
+            } else {
+                needed.then_some(Detail::Card)
+            });
         }
         let profile = self.profile().ok();
         let ended = self.background.update(profile.as_ref(), self.gpu.latest());
@@ -970,12 +1014,17 @@ impl eframe::App for App {
             .fill(theme::BACKGROUND)
             .inner_margin(Margin::symmetric(20, 18));
         widgets::show_toasts(ui.ctx());
-        if self.welcome.is_some() {
+        if self.welcome.is_some() || self.must_agree() {
+            self.about.show(ui.ctx());
             egui::CentralPanel::no_frame()
                 .frame(content)
                 .show(ui, |ui| {
                     motion::page_opened(ui.ctx(), self.opened);
-                    self.show_welcome(ui);
+                    if self.must_agree() {
+                        self.show_notice(ui);
+                    } else {
+                        self.show_welcome(ui);
+                    }
                 });
             motion::clicks(ui.ctx());
             return;
@@ -1026,6 +1075,7 @@ impl eframe::App for App {
             looked_for_updates: self.updater.looked,
             version: VERSION.into(),
             habits: self.habits.clone(),
+            agreed_to: self.agreed_to,
         };
         eframe::set_value(storage, SETTINGS, &settings);
     }

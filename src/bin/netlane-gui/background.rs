@@ -68,6 +68,8 @@ impl Default for Form {
 struct Shared {
     quit: AtomicBool,
     hidden: AtomicBool,
+    /// The overlay was picked in the menu of the icon.
+    overlay: AtomicBool,
 }
 
 pub struct Background {
@@ -105,6 +107,7 @@ impl Background {
                         send(ViewportCommand::Minimized(false));
                         send(ViewportCommand::Focus);
                     }
+                    TrayEvent::Overlay => shared.overlay.store(true, Ordering::Relaxed),
                     TrayEvent::Quit => {
                         shared.quit.store(true, Ordering::Relaxed);
                         send(ViewportCommand::Close);
@@ -162,6 +165,12 @@ impl Background {
         }
     }
 
+    /// Closes the program and not only its window.
+    pub fn quit(&self, ctx: &egui::Context) {
+        self.shared.quit.store(true, Ordering::Relaxed);
+        ctx.send_viewport_cmd(ViewportCommand::Close);
+    }
+
     /// Keeps the program running when only the window was closed.
     pub fn handle_close(&mut self, ctx: &egui::Context) {
         if !ctx.input(|i| i.viewport().close_requested())
@@ -197,6 +206,23 @@ impl Background {
 
     /// `values` has what goes on outside. The rest is filled in here.
     pub fn show_overlay(&mut self, programs: &[String], preview: bool, values: Values) {
+        if self.shared.overlay.swap(false, Ordering::Relaxed) {
+            self.form.overlay.on = !self.form.overlay.on;
+            // Otherwise it would look as if nothing had happened.
+            if self.form.overlay.on
+                && !self.playing()
+                && let Some(tray) = &self.tray
+            {
+                tray.notify(
+                    tr("Overlay switched on"),
+                    tr("It appears as soon as your game is open."),
+                    false,
+                );
+            }
+        }
+        if let Some(tray) = &self.tray {
+            tray.mark_overlay(self.form.overlay.on);
+        }
         let values = (preview || self.playing()).then(|| Values {
             since: self.recorder.as_ref().map(Recorder::start),
             ..values

@@ -58,16 +58,7 @@ impl Help {
                     self.kind = Some(Kind::Problem);
                     self.report = Report::Collecting(Instant::now());
                 }
-                for other in Language::ALL {
-                    if other != Language::current() {
-                        let text = RichText::new(other.name()).small();
-                        let button = egui::Button::new(text).frame_when_inactive(false);
-                        if ui.add(button).clicked() {
-                            other.select();
-                            *language = Some(other);
-                        }
-                    }
-                }
+                language_buttons(ui, language);
             });
         });
     }
@@ -215,5 +206,18 @@ impl Help {
             self.words.clear();
         }
         true
+    }
+}
+/// Switches to another language.
+pub fn language_buttons(ui: &mut egui::Ui, language: &mut Option<Language>) {
+    for other in Language::ALL {
+        if other != Language::current() {
+            let text = RichText::new(other.name()).small();
+            let button = egui::Button::new(text).frame_when_inactive(false);
+            if ui.add(button).clicked() {
+                other.select();
+                *language = Some(other);
+            }
+        }
     }
 }

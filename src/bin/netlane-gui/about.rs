@@ -32,6 +32,10 @@ impl About {
         }
     }
 
+    pub fn open_terms(&mut self) {
+        self.open = Some(Part::Terms);
+    }
+
     pub fn show(&mut self, ctx: &egui::Context) {
         let Some(part) = self.open else { return };
         let mut close = false;

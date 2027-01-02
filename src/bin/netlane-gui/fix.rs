@@ -200,6 +200,7 @@ impl Fix {
                 match &profile {
                     Ok(profile) => self.show_network(ui, profile, game_args, programs),
                     Err(error) => {
+                        theme::heading(ui, tr("Give your game priority"), theme::HEADLINE);
                         ui.label(error.for_player());
                     }
                 }

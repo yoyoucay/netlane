@@ -154,14 +154,18 @@ impl Test {
     }
 
     pub fn start(&mut self, profile: Result<Profile>, server: String) {
-        let profile = match profile {
-            Ok(profile) => profile,
+        let game = match profile {
+            Ok(profile) => Some(profile),
+            // The internet connection can be tested without a game.
+            Err(Error::NoGameChosen) => None,
             Err(error) => {
                 self.state = State::Failed(remembered(error));
                 return;
             }
         };
-        self.game.clone_from(&profile.name);
+        self.game = game
+            .as_ref()
+            .map_or_else(String::new, |game| game.name.clone());
         let options = Options {
             idle: Duration::from_secs(30),
             load: self.with_load.then(|| LoadOptions {
@@ -176,7 +180,8 @@ impl Test {
             let cancel = cancel.clone();
             move || {
                 let target = if server.is_empty() {
-                    Target::from_game(&profile)
+                    game.as_ref()
+                        .map_or_else(|| Ok(Target::internet()), Target::from_game)
                 } else {
                     Target::manual(&server)
                 };

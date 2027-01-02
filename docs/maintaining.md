@@ -61,7 +61,7 @@ Microsoft Artifact Signing is only for individuals in the USA and Canada.
 1. Raise the version in `Cargo.toml` and merge.
 2. On Linux, run `tools/package-windows.sh` and `tools/package-linux.sh`.
 3. Create a release with the tag `vX.Y.Z`. Upload `netlane-setup-x64.exe`, `netlane-windows-x64.zip` and `netlane-linux-x64.tar.gz`. Installed copies look for exactly the first name, so do not upload it only as a zip.
-4. Changed `TERMS.txt`? Then raise `TERMS_VERSION` in `tools/installer.nsi`, or people who update do not see it.
+4. Changed `TERMS.txt`? Then raise its version, and `TERMS_VERSION` in `src/about.rs` and `tools/installer.nsi`, or people who update do not see it. A test compares the three.
 
 ## Hand a version in to winget
 
@@ -81,10 +81,12 @@ After the release is published:
 3. Hand them in with [Winget-Create](https://github.com/microsoft/winget-create). It signs in to GitHub and opens a public pull request to `microsoft/winget-pkgs`, so only the owner runs it:
 
    ```
-   winget install wingetcreate
+   winget install --id Microsoft.WingetCreate --exact
    wingetcreate submit --prtitle "New package: ArifFebriana.Netlane version X.Y.Z" <folder>
    wingetcreate token --clear
    ```
+
+   Open a new terminal after the first line, or it does not find the command. The download "self-contained" that Microsoft offers as well is from 2022 and too old. The request exists only once a link to it appears.
 
    For later versions, the title begins with "New version". One version per pull request.
 4. The first time, a bot of Microsoft asks for its Contributor License Agreement. The owner has to read and accept it personally.

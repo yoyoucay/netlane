@@ -45,8 +45,7 @@ impl Habits {
             })
             .map(|program| App {
                 exe: program.exe.clone(),
-                // Window titles are long, change all the time and can be private.
-                title: None,
+                title: Some(program.name.clone()),
                 kind: Kind::Open,
                 cpu: 0.0,
                 memory: 0,
@@ -78,7 +77,7 @@ mod tests {
     fn program(exe: &str, is_game: bool) -> Program {
         Program {
             exe: exe.into(),
-            title: format!("A long title of {exe}"),
+            name: format!("Name of {exe}"),
             is_game,
         }
     }
@@ -95,8 +94,14 @@ mod tests {
         }
         habits.closed("cs2", "editor.exe");
         let open = [program("CHROME.exe", false), program("editor.exe", false)];
-        assert_eq!(names(&habits.open_again("poe2", &open, &[])), ["CHROME"]);
-        assert_eq!(names(&habits.open_again("cs2", &open, &[])), ["editor"]);
+        assert_eq!(
+            names(&habits.open_again("poe2", &open, &[])),
+            ["Name of CHROME.exe"]
+        );
+        assert_eq!(
+            names(&habits.open_again("cs2", &open, &[])),
+            ["Name of editor.exe"]
+        );
         assert!(habits.open_again("dota2", &open, &[]).is_empty());
 
         habits.forget("poe2", "chrome.EXE");

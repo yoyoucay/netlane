@@ -355,14 +355,14 @@ pub fn open_programs() -> Result<Vec<Program>> {
             let exe = program_name(&root)?;
             let file = fs::read_link(root.join("exe")).unwrap_or_default();
             Some(Program {
-                title: exe.clone(),
+                name: exe.clone(),
                 exe,
                 is_game: in_game_folder(&first_argument(&root)?)
                     || in_game_folder(&file.to_string_lossy()),
             })
         })
         .collect();
-    programs.sort_by_key(|p| (!p.is_game, p.title.to_lowercase()));
+    programs.sort_by_key(|p| (!p.is_game, p.name.to_lowercase()));
     programs.dedup_by(|a, b| a.exe == b.exe);
     Ok(programs)
 }
@@ -479,6 +479,8 @@ impl Tray {
     pub fn notify(&self, _: &str, _: &str, _: bool) {}
 
     pub fn show(&mut self, _: &Glance) {}
+
+    pub fn mark_overlay(&self, _: bool) {}
 }
 
 /// Most Linux desktops do not let a program place a window above a game.

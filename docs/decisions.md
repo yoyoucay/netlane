@@ -4,6 +4,14 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | The window shows once what netlane is for, that it is free and without guarantee, and that it is used at one's own risk. Without agreeing it does not go on | The owner wants players to know this, and that nobody is responsible for accidents. The setup alone does not reach everybody. The terms say "as far as the law allows", because many countries do not let anyone exclude all liability | Owner, text by agent |
+| 2027-01-02 | No key agrees to the notice, and closing it ends netlane | Nobody should agree by accident, or have it running without having agreed | Agent |
+| 2027-01-02 | A damaged list of games is ignored by the window and not repaired | The player may have edited it by hand and wants it back. The command line still stops, because scripts need to know | Agent |
+| 2027-01-02 | After a crash, netlane leaves a note on this PC and sends nothing | There is no tracking. The note becomes part of a report only if the player sends one | Agent |
+| 2027-01-02 | The sensors start after the first pictures of the window | Both load the graphics driver, and at the same moment they can block each other | Agent |
+| 2027-01-02 | `chrono` stays for now | It is unmaintained, but has no known security problem. Replacing it touches all times and charts, which is too much right before a release | Agent |
+| 2027-01-02 | Programs have the name from their file, and only games the title of their window | Titles are long and can be private: the name of a chat partner or of a page. They would also be in reports. The files of games often have names of the game engine, so there the title is better | Agent |
+| 2027-01-02 | No game is chosen at the first start | Path of Exile 2 was preselected, which makes no sense to players of other games. Until a game opens, netlane shows the internet connection. The command line keeps its default, because scripts may use it | Agent |
 | 2027-01-02 | No edition for the Microsoft Store | The Store does not accept programs that need administrator rights, so the edition would lack network priority and the power limit, and somebody would have to look after two kinds of netlane | Agent |
 | 2027-01-02 | No paid certificate. The setup stays unsigned for now | The owner does not want to spend money on a free program. README and release pages explain the warning | Owner |
 | 2027-01-02 | The font is Plus Jakarta Sans, as unchanged files | The owner chose it. It is under the SIL Open Font License 1.1, without a reserved name and without limits for embedding. That allows it in a program of any licence, if the text of its licence comes along. It has all letters that both languages need | Owner |

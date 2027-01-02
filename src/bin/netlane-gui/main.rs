@@ -14,6 +14,7 @@ mod history;
 mod icons;
 mod live;
 mod motion;
+mod notice;
 mod overlay;
 mod route;
 mod servers;
@@ -47,6 +48,11 @@ fn main() -> ExitCode {
     if runs_already {
         return ExitCode::SUCCESS;
     }
+    netlane::crash::watch(|| {
+        show_fatal(tr(
+            "Netlane closed because of an error. Your game isn't affected. Open Netlane again. If this keeps happening, choose Feedback at the bottom right and tell us what you did.",
+        ));
+    });
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
             .with_title(TITLE)
@@ -60,7 +66,7 @@ fn main() -> ExitCode {
         options,
         Box::new(|context| {
             theme::install(&context.egui_ctx);
-            Ok(Box::new(app::App::new(context, in_background)?))
+            Ok(Box::new(app::App::new(context, in_background)))
         }),
     );
     match started {

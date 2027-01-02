@@ -1,6 +1,6 @@
 TERMS OF USE OF NETLANE
 
-Version 2, 2 January 2027
+Version 3, 2 January 2027
 netlane was first created by Arif Febriana.
 https://github.com/yoyoucay/netlane
 
@@ -8,6 +8,10 @@ By installing or using netlane you agree to these terms. They are written
 in plain words. The licence itself is the Apache License 2.0 in the file
 LICENSE. If these terms and the licence ever say different things, the
 licence counts.
+
+What netlane is for: it finds the cause of lag in games, helps to lower the
+ping, and frees up the PC while you play. It is made for nothing else. It is
+not a cheat.
 
 1. What you may do
 
@@ -28,13 +32,15 @@ licence counts.
    not give them away. If you publish a changed version, give it a name of
    its own. You may say that it is based on netlane by Arif Febriana.
 
-4. No guarantee
+4. No guarantee, and your own risk
 
-   netlane is free and comes as it is. Nobody promises that it lowers your
-   ping, that it has no mistakes, or that it suits your PC. As far as the
-   law allows, the creator and the contributors are not liable for damage
-   from using it. Rights that the law gives you and that nobody can take
-   away stay as they are.
+   netlane is free and open source, and comes as it is. Nobody promises that
+   it lowers your ping, that it has no mistakes, or that it suits your PC.
+   You use it at your own risk. As far as the law allows, the creator and
+   the contributors are not liable for damage from using it or from not
+   being able to use it. That includes lost data, damage to your PC, lost
+   matches and blocked game accounts. Rights that the law gives you and that
+   nobody can take away stay as they are.
 
 5. Your PC and your games
 

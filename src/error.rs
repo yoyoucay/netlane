@@ -38,6 +38,8 @@ pub enum Error {
     NotSaved(String),
     #[error("netlane has no server list for {0}")]
     NoServerList(String),
+    #[error("no game chosen")]
+    NoGameChosen,
     #[error("unknown game '{id}'. Known: {known}")]
     UnknownGame { id: String, known: String },
     #[error("cannot resolve '{host}' to an IPv4 address: {reason}")]
@@ -173,6 +175,7 @@ impl Error {
             Self::NoServerList(name) => {
                 tr!("We don't have a server list for {name} yet.", name = name)
             }
+            Self::NoGameChosen => tr("Choose your game at the top right.").into(),
             Self::UnknownGame { .. } => {
                 tr("This game isn't in your list. Choose a game at the top right.").into()
             }

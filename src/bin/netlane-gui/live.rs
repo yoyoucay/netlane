@@ -155,7 +155,9 @@ impl Live {
         if let Some((target, _)) = &self.server
             && !testing
         {
-            if target.waits_for_game() {
+            if target.has_no_game() {
+                // The line above says already what to do.
+            } else if target.waits_for_game() {
                 theme::muted(ui, tr("Playing another game? Choose it at the top right."));
             } else if !target.is_game_server() {
                 theme::muted(ui, no_server_hint);
@@ -212,7 +214,13 @@ impl Live {
                 egui::Button::new(tr("Find the cause"))
             };
             let clicked = ui.add(button).clicked();
-            ui.label(if lagging {
+            let no_game = self
+                .server
+                .as_ref()
+                .is_some_and(|(target, _)| target.waits_for_game());
+            ui.label(if lagging && no_game {
+                tr("Your connection is lagging. The test takes about 35 seconds and shows you what to do.")
+            } else if lagging {
                 tr("Your game is lagging. The test takes about 35 seconds and shows you what to do.")
             } else {
                 tr("No lag right now. If your game lags, run this test while it happens.")

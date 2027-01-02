@@ -1,6 +1,7 @@
 use std::{
     ffi::OsString,
     fs,
+    io::Write,
     net::Ipv4Addr,
     path::{Path, PathBuf},
     time::Duration,
@@ -70,6 +71,8 @@ pub const BACKGROUND_ARG: &str = "--background";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TrayEvent {
     Open,
+    /// Shows the overlay, or hides it.
+    Overlay,
     Quit,
 }
 
@@ -90,9 +93,44 @@ pub struct ProcessUse {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Program {
     pub exe: String,
-    pub title: String,
+    /// What its makers call it, or the title of its window for a game. Other titles are not kept:
+    /// they can hold the name of a chat partner or of a page.
+    pub name: String,
     /// Installed where game stores put their games. Other games are not recognised.
     pub is_game: bool,
+}
+
+/// Picks the name from what the file of a program says about itself.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+fn friendly_name(exe: &str, said: &[Option<String>]) -> String {
+    /// What tools write if the makers of a program have set nothing.
+    const MEANINGLESS: [&str; 7] = [
+        "application",
+        "bootstrappackagedgame",
+        "electron",
+        "nw.js",
+        "unity playback engine",
+        "unityplayer",
+        "unrealgame",
+    ];
+    const LONGEST: usize = 48;
+    said.iter()
+        .flatten()
+        .map(|name| name.trim())
+        .find(|name| {
+            (2..=LONGEST).contains(&name.chars().count())
+                && !MEANINGLESS.contains(&name.to_lowercase().as_str())
+        })
+        .map_or_else(|| without_ending(exe).to_owned(), str::to_owned)
+}
+
+/// The name of a program file without ".exe".
+pub fn without_ending(exe: &str) -> &str {
+    let end = exe.len().saturating_sub(4);
+    match exe.get(end..) {
+        Some(ending) if ending.eq_ignore_ascii_case(".exe") => &exe[..end],
+        _ => exe,
+    }
 }
 
 /// Judges by the install folder, so no list of games has to be kept up to date.
@@ -123,7 +161,13 @@ fn in_game_folder(path: &str) -> bool {
 
 pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
     let temporary = with_suffix(path, ".netlane.tmp");
-    fs::write(&temporary, text).map_err(Error::file("write", &temporary))?;
+    let write = || {
+        let mut file = fs::File::create(&temporary)?;
+        file.write_all(text.as_bytes())?;
+        // Without this, a power cut can leave an empty file under the final name.
+        file.sync_all()
+    };
+    write().map_err(Error::file("write", &temporary))?;
     fs::rename(&temporary, path).map_err(Error::file("replace", path))
 }
 
@@ -167,6 +211,22 @@ pub fn run_elevated(args: &[String]) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn programs_have_the_name_their_makers_gave_them() {
+        let name = |exe: &str, description: &str, product: &str| {
+            let said = [description, product].map(|s| (!s.is_empty()).then(|| s.to_owned()));
+            friendly_name(exe, &said)
+        };
+        assert_eq!(
+            name("chrome.exe", "Google Chrome", "Chrome"),
+            "Google Chrome"
+        );
+        assert_eq!(name("foo.exe", "UnityPlayer", "Foo Racing"), "Foo Racing");
+        assert_eq!(name("Foo.EXE", " ", ""), "Foo");
+        assert_eq!(name("foo.exe", &"long ".repeat(20), ""), "foo");
+        assert_eq!(without_ending("a.b"), "a.b");
+    }
 
     #[test]
     fn games_are_told_apart_by_folder() {
