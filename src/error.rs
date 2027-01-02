@@ -276,7 +276,7 @@ impl Error {
                 tr("This program isn't installed. Run the Netlane setup again and select it.").into()
             }
             Self::PhoneToolMissing => {
-                tr("We couldn't install scrcpy, the tool that shows your phone. Open its page, install it yourself, then try again.").into()
+                tr("A part of Screen Mirroring is missing. Run the Netlane setup again.").into()
             }
             Self::FramesDenied => {
                 tr("Windows doesn't let Netlane see the FPS yet. Allow it under Settings, Overlay, then sign in to Windows again.").into()

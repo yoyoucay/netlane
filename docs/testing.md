@@ -114,7 +114,7 @@ Code: `tests/cli.rs`.
 | W73 | FPS with Vulkan | Run `netlane fps --details` while a game with Vulkan is open | FPS like the counter of the game. If not, the list of events tells what to count |
 | W74 | Fonts | Settings, Appearance, choose each font in the smallest window, then restart. Choose another one for the overlay and look at it above a game | Every name is written in its own font, nothing overlaps, and the choice stays |
 | W75 | Optional programs in the setup | Install with both selected, update, run the setup again without one of them, then uninstall. Have one open during an update | Only selected programs and their entries are there, an update keeps them, and an open one is closed first. Netlane has a tab "Extras" that opens them, and no such tab without them |
-| W76 | Screen Mirroring | Open it without a phone, then with one by cable and over Wi-Fi | It says what is missing, shows the phone in a window, and has the language and font of Netlane |
+| W76 | Screen Mirroring | Open it without a phone, then with one by cable and over Wi-Fi. Update and uninstall while it is open | It says what is missing, shows the phone in a window, and has the language and font of Netlane. Nothing has to be installed on Windows. After an update or uninstalling, no `adb.exe` runs |
 | W77 | Livestream | Open a game, select "Test without streaming", then stream to an unlisted stream, close the window during it | The test succeeds, the stream shows the game with its sound and nothing else, and closing asks first |
 | W78 | Settings | Click the gear at the top right, open each section, point at a question mark, change the language. Also in the smallest window and with the keyboard | Each section fits without much scrolling, every explanation appears, and the gear stays beside the game menu |
 
@@ -199,7 +199,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W73 | Windows only | Not possible | `--details` with version 0.21.0: event 42 of DXGI and event 184 of the graphics kernel came 219 times each, so both count pictures. That game used DXGI. One that does not was not tried |
 | W74 | Passed with version 0.21.0 | The overlay passed with version 0.21.0 and all fonts | The owner reports that it works, with version 0.21.0 |
 | W75 | `install.sh --mirror` passed with version 0.22.0 | Passed with version 0.22.0 | Not run |
-| W76 | The advice without a phone passed with version 0.22.0. A phone not possible here | The window passed with version 0.22.0 | Not run |
+| W76 | The advice without a phone passed with version 0.22.0. A phone not possible here | Without a phone, with an update and uninstalling, passed with version 0.22.0 and Wine 12 | Not run |
 | W77 | `cargo test --test stream -- --ignored` passed: ffmpeg gets every picture and sound | With Wine 12 and `FAKE_GAME`, a stream to ffmpeg passed. Wine cannot record windows and has no encoder for sound | The owner reports that "Test without streaming" works with a game, with version 0.22.0. A stream to a service not reported |
 | W78 | Passed with version 0.22.0 | Passed with version 0.22.0 | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |

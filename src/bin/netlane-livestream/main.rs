@@ -361,7 +361,9 @@ impl eframe::App for Window {
             if let Some(problem) = &self.problem {
                 ui.add_space(6.0);
                 ui.label(&problem.text);
-                theme::muted(ui, &problem.detail);
+                if !problem.detail.is_empty() {
+                    theme::muted(ui, &problem.detail);
+                }
             }
         });
         if let Some(question) = self.question {

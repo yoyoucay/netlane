@@ -157,7 +157,7 @@ In the settings, under Appearance. The overlay has a font of its own, under "Cha
 
 ## Screen Mirroring
 
-Shows an Android phone on the PC with [scrcpy](https://github.com/Genymobile/scrcpy). On the phone, switch on "USB debugging" in the developer options. "Show over Wi-Fi" needs the cable once, and both devices in the same network. iPhones are not supported.
+Shows an Android phone on the PC with [scrcpy](https://github.com/Genymobile/scrcpy), which the setup for Windows contains. On Linux, install it with the package manager. The window explains how to prepare the phone. "Show over Wi-Fi" needs the cable once, and both devices in the same network. iPhones are not supported: they only offer AirPlay, which Windows does not have.
 
 ## Livestream
 

@@ -749,12 +749,6 @@ pub fn keep_secret(name: &str, text: &str) -> Result<()> {
     Ok(())
 }
 
-/// Where winget puts programs that have no setup of their own.
-pub fn packages_dir() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(|dir| PathBuf::from(dir).join(r"Microsoft\WinGet\Packages"))
-}
-
 pub fn config_dir() -> Option<PathBuf> {
     std::env::var_os("APPDATA").map(PathBuf::from)
 }

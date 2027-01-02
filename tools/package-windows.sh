@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Windows installer and netlane-windows-x64.zip on Linux.
 # Needs: rustup target add x86_64-pc-windows-gnu, and the packages gcc-mingw-w64-x86-64, zip,
-# nsis and python3.
+# unzip, curl, nsis and python3.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,6 +16,7 @@ for program in netlane netlane-gui netlane-mirror netlane-livestream; do
     cp "$output/$target/release/$program.exe" "$folder"
 done
 cp README.md LICENSE NOTICE TERMS.txt CONTRIBUTORS.md assets/OFL.txt "$folder"
+tools/get-scrcpy.sh "$folder/scrcpy" "$output/downloads"
 python3 tools/third-party.py "$target" "$folder/THIRD-PARTY.txt"
 makensis -V2 -WX "-DVERSION=$version" "-DFILES=$folder" "-DOUTPUT=$output/package/netlane-setup-x64.exe" tools/installer.nsi
 cd "$output/package"

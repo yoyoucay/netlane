@@ -591,10 +591,6 @@ impl Recorder {
     }
 }
 
-pub fn packages_dir() -> Option<PathBuf> {
-    None
-}
-
 pub fn config_dir() -> Option<PathBuf> {
     std::env::var_os("XDG_CONFIG_HOME")
         .filter(|dir| !dir.is_empty())

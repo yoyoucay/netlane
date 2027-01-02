@@ -4,9 +4,10 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | No iPhone in version 0.22.0 | It needs a receiver for AirPlay. The free one, UxPlay, is under the GPL, can only show the phone and not control it, and could not be tried here | Agent |
 | 2027-01-02 | Settings have a page of their own behind a gear, and long explanations moved behind question marks | The owner found Optimize too full. Permissions and changes to Windows still say on the page what they do | Owner, layout by agent |
 | 2027-01-02 | Screen Mirroring and Livestream are programs of their own, selected in the setup | The owner asked for it. Nothing extra is installed for others, and a crash there leaves netlane and the game alone | Owner |
-| 2027-01-02 | Screen Mirroring uses scrcpy, and Windows downloads it | It is the best tool for this, free, and maintained by others. Windows checks the download, and netlane does not have to ship updates of it | Agent |
+| 2027-01-02 | Screen Mirroring uses scrcpy, and the setup contains it | It is the best tool for this, free, and maintained by others. First, Windows downloaded it on request, but the owner asked why there is anything to install. It adds 9 MB to the setup, and new versions of it come with new versions of netlane | Owner |
 | 2027-01-02 | Livestream is our own and does not use OBS | The owner chose it: no second program and one button. Scenes, camera and microphone are not part of it | Owner |
 | 2027-01-02 | Livestream records the window of the game and never the whole screen, with its sound alone by default | Nobody should show a chat or a call by accident | Agent |
 | 2027-01-02 | The terms of use stay as they are | A stream only begins after the player has confirmed what others will see, and README describes it | Agent |

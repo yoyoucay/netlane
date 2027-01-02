@@ -182,9 +182,21 @@ Section /o "$(DESKTOP_NAME)" DESKTOP_ICON
   CreateShortcut "$DESKTOP\Netlane.lnk" "$INSTDIR\netlane-gui.exe"
 SectionEnd
 
+; It can go on in the background after scrcpy, and then its file cannot be replaced.
+!macro StopPhoneHelper
+  ${If} ${FileExists} "$INSTDIR\scrcpy\adb.exe"
+    nsExec::Exec /TIMEOUT=10000 '"$INSTDIR\scrcpy\adb.exe" kill-server'
+    Pop $0
+  ${EndIf}
+!macroend
+
 ; Programs of their own, which are only there if the player wants them. See src/extras.rs.
 Section /o "$(MIRROR_NAME)" MIRROR
+  !insertmacro StopPhoneHelper
   File "${FILES}\netlane-mirror.exe"
+  SetOutPath "$INSTDIR\scrcpy"
+  File "${FILES}\scrcpy\*.*"
+  SetOutPath "$INSTDIR"
   CreateShortcut "$SMPROGRAMS\Netlane Screen Mirroring.lnk" "$INSTDIR\netlane-mirror.exe"
 SectionEnd
 
@@ -194,6 +206,8 @@ Section /o "$(LIVESTREAM_NAME)" LIVESTREAM
 SectionEnd
 
 !macro DeleteMirror
+  !insertmacro StopPhoneHelper
+  RMDir /r "$INSTDIR\scrcpy"
   Delete "$INSTDIR\netlane-mirror.exe"
   Delete "$SMPROGRAMS\Netlane Screen Mirroring.lnk"
 !macroend

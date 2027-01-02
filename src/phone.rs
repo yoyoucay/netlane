@@ -14,8 +14,8 @@ use crate::{
 };
 
 pub const HOME: &str = "https://github.com/Genymobile/scrcpy";
-/// For winget, so that the files come from where Microsoft has checked them.
-const PACKAGE: &str = "Genymobile.scrcpy";
+/// Beside the program. The setup puts it there, see `tools/get-scrcpy.sh`.
+const FOLDER: &str = "scrcpy";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Way {
@@ -96,66 +96,48 @@ impl Trouble {
     }
 }
 
-/// Where scrcpy is, or `None` if it is not installed.
+/// Why there is no picture, and what scrcpy says about it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Problem {
+    pub trouble: Trouble,
+    /// For whoever helps the player. Empty if the reason is known.
+    pub detail: String,
+}
+
+impl Problem {
+    fn of(output: &str) -> Self {
+        let trouble = Trouble::of(output);
+        let said = output.lines().rfind(|line| line.starts_with("ERROR"));
+        Self {
+            trouble,
+            detail: said
+                .filter(|_| trouble == Trouble::Other)
+                .unwrap_or_default()
+                .into(),
+        }
+    }
+}
+
+/// Where scrcpy is: our own, or one that the player has installed, which is usual on Linux.
 pub fn find() -> Option<PathBuf> {
-    let name = if cfg!(windows) {
-        "scrcpy.exe"
-    } else {
-        "scrcpy"
-    };
-    let on_path = std::env::var_os("PATH")?;
-    std::env::split_paths(&on_path)
-        .map(|dir| dir.join(name))
-        .find(|path| path.is_file())
-        .or_else(|| find_package(&sys::packages_dir()?, name))
+    let here = std::env::current_exe().ok()?;
+    let on_path = std::env::var_os("PATH").unwrap_or_default();
+    find_in(here.parent()?, std::env::split_paths(&on_path))
 }
 
-/// A program that was just installed is not on the path of one that runs already.
-fn find_package(packages: &Path, name: &str) -> Option<PathBuf> {
-    let children = |dir: &Path| -> Vec<PathBuf> {
-        std::fs::read_dir(dir)
-            .map(|entries| entries.flatten().map(|entry| entry.path()).collect())
-            .unwrap_or_default()
-    };
-    let is_ours = |path: &PathBuf| {
-        path.file_name()
-            .is_some_and(|name| name.to_string_lossy().starts_with(PACKAGE))
-    };
-    children(packages)
-        .into_iter()
-        .filter(is_ours)
-        .flat_map(|package| {
-            let mut places = children(&package);
-            places.push(package);
-            places
-        })
-        .map(|dir| dir.join(name))
+fn find_in(here: &Path, others: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
+    let name = format!("scrcpy{}", std::env::consts::EXE_SUFFIX);
+    std::iter::once(here.join(FOLDER))
+        .chain(others)
+        .map(|dir| dir.join(&name))
         .find(|path| path.is_file())
-}
-
-/// Installs scrcpy with the package manager of Windows. Takes a while.
-pub fn install() -> Result<()> {
-    if !cfg!(windows) {
-        return Err(Error::PhoneToolMissing);
-    }
-    let status = sys::command("winget")
-        .args(["install", "--id", PACKAGE, "--exact", "--silent"])
-        .args(["--accept-source-agreements", "--accept-package-agreements"])
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status()
-        .map_err(|_| Error::PhoneToolMissing)?;
-    // winget also reports a failure if it was there already.
-    if status.success() || find().is_some() {
-        Ok(())
-    } else {
-        Err(Error::PhoneToolMissing)
-    }
 }
 
 /// The running picture of the phone. Closing netlane closes it too.
 pub struct Mirror {
     child: Child,
+    /// Talks to the phone in the background, and goes on after scrcpy. Only ours is stopped.
+    helper: Option<PathBuf>,
     output: Arc<Mutex<String>>,
 }
 
@@ -187,14 +169,20 @@ impl Mirror {
                 }
             });
         }
-        Ok(Self { child, output })
+        let helper = tool.with_file_name("adb.exe");
+        let helper = (cfg!(windows) && helper.is_file()).then_some(helper);
+        Ok(Self {
+            child,
+            helper,
+            output,
+        })
     }
 
     /// `None` while it runs. Afterwards the reason, if it did not end because it was closed.
-    pub fn ended(&mut self) -> Option<Option<Trouble>> {
+    pub fn ended(&mut self) -> Option<Option<Problem>> {
         let status = self.child.try_wait().ok().flatten()?;
         let output = self.output.lock().unwrap_or_else(PoisonError::into_inner);
-        Some((!status.success()).then(|| Trouble::of(&output)))
+        Some((!status.success()).then(|| Problem::of(&output)))
     }
 }
 
@@ -203,6 +191,15 @@ impl Drop for Mirror {
         // It is a program of our own, and it has nothing to save.
         let _ = self.child.kill();
         let _ = self.child.wait();
+        if let Some(helper) = &self.helper {
+            // Otherwise an update could not replace it.
+            let _ = sys::command(&helper.to_string_lossy())
+                .arg("kill-server")
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status();
+        }
     }
 }
 
@@ -228,21 +225,25 @@ mod tests {
         ] {
             assert_eq!(Trouble::of(output), trouble, "{output}");
         }
+        let problem = Problem::of("INFO: a\nERROR: Server connection failed\nb");
+        assert_eq!(problem.detail, "ERROR: Server connection failed");
     }
 
     #[test]
-    fn finds_what_winget_has_installed() {
-        let packages = std::env::temp_dir().join(format!("netlane-phone-{}", std::process::id()));
-        let tool = packages.join("Genymobile.scrcpy_Microsoft.Winget.Source_8w/scrcpy-win64-v3.3");
-        std::fs::create_dir_all(&tool).unwrap();
-        std::fs::create_dir_all(packages.join("Other.scrcpy")).unwrap();
-        assert_eq!(find_package(&packages, "scrcpy.exe"), None);
-        std::fs::write(tool.join("scrcpy.exe"), "").unwrap();
-        assert_eq!(
-            find_package(&packages, "scrcpy.exe"),
-            Some(tool.join("scrcpy.exe"))
-        );
-        std::fs::remove_dir_all(&packages).unwrap();
+    fn prefers_the_one_from_the_setup() {
+        let here = std::env::temp_dir().join(format!("netlane-phone-{}", std::process::id()));
+        let (own, other) = (here.join(FOLDER), here.join("other"));
+        let name = format!("scrcpy{}", std::env::consts::EXE_SUFFIX);
+        let find = || find_in(&here, std::iter::once(other.clone()));
+        for dir in [&own, &other] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        assert_eq!(find(), None);
+        std::fs::write(other.join(&name), "").unwrap();
+        assert_eq!(find(), Some(other.join(&name)));
+        std::fs::write(own.join(&name), "").unwrap();
+        assert_eq!(find(), Some(own.join(&name)));
+        std::fs::remove_dir_all(&here).unwrap();
     }
 
     #[test]

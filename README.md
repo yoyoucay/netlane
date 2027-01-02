@@ -108,7 +108,7 @@ To report a problem or suggest an idea, select "Feedback" at the bottom right of
 - **Closing programs:** Netlane asks a program to close, as its X button does, and never ends it by force. Games are never offered for closing.
 - **Data:** history and settings stay on your PC. Netlane sends pings to the game server or to 1.1.1.1, uses Cloudflare for the optional download and upload test, and asks GitHub for new versions. The daily check can be switched off.
 - **Livestream:** records only the window of your game, through the recording function of Windows, and sends it to the service you choose after you confirm. Windows keeps the stream key encrypted if you let it. Streaming with every anti-cheat system has not been tested.
-- **Screen Mirroring:** uses [scrcpy](https://github.com/Genymobile/scrcpy), which Windows downloads when you select "Install scrcpy". It needs "USB debugging" on the phone; switch that off again when you no longer need it.
+- **Screen Mirroring:** works with Android, not with iPhones. It contains [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile, and nothing else has to be installed. It needs "USB debugging" on the phone; switch that off again when you no longer need it.
 - **Limits:** Netlane has no servers of its own, so it cannot shorten the route to a distant server.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
