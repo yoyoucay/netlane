@@ -70,10 +70,8 @@ LangString AUTOSTART_NAME ${LANG_ENGLISH} "Start with Windows"
 LangString AUTOSTART_NAME ${LANG_INDONESIAN} "Mulai bersama Windows"
 LangString DESKTOP_NAME ${LANG_ENGLISH} "Icon on the desktop"
 LangString DESKTOP_NAME ${LANG_INDONESIAN} "Ikon di desktop"
-LangString MIRROR_NAME ${LANG_ENGLISH} "Screen Mirroring: show your phone on this PC"
-LangString MIRROR_NAME ${LANG_INDONESIAN} "Screen Mirroring: tampilkan ponsel Anda di PC ini"
-LangString LIVESTREAM_NAME ${LANG_ENGLISH} "Livestream: show your game on YouTube or Twitch"
-LangString LIVESTREAM_NAME ${LANG_INDONESIAN} "Livestream: siarkan game Anda ke YouTube atau Twitch"
+LangString LIVESTREAM_NAME ${LANG_ENGLISH} "Livestream (YouTube, Twitch)"
+LangString LIVESTREAM_NAME ${LANG_INDONESIAN} "Livestream (YouTube, Twitch)"
 LangString DELETE_NAME ${LANG_ENGLISH} "Delete my games, settings and history"
 LangString DELETE_NAME ${LANG_INDONESIAN} "Hapus game, setelan, dan riwayat saya"
 LangString TOO_OLD ${LANG_ENGLISH} "Netlane needs Windows 10 or newer. Nothing was installed."
@@ -191,23 +189,47 @@ SectionEnd
 !macroend
 
 ; Programs of their own, which are only there if the player wants them. See src/extras.rs.
-Section /o "$(MIRROR_NAME)" MIRROR
-  !insertmacro StopPhoneHelper
+!macro InstallMirror
   File "${FILES}\netlane-mirror.exe"
+  CreateShortcut "$SMPROGRAMS\Netlane Screen Mirroring.lnk" "$INSTDIR\netlane-mirror.exe"
+!macroend
+
+; Selecting the group selects both parts.
+SectionGroup /e "Screen Mirroring" MIRROR
+Section /o "scrcpy (Android)" MIRROR_ANDROID
+  !insertmacro StopPhoneHelper
+  !insertmacro InstallMirror
   SetOutPath "$INSTDIR\scrcpy"
   File "${FILES}\scrcpy\*.*"
   SetOutPath "$INSTDIR"
-  CreateShortcut "$SMPROGRAMS\Netlane Screen Mirroring.lnk" "$INSTDIR\netlane-mirror.exe"
 SectionEnd
+
+Section /o "UxPlay (iPhone)" MIRROR_IPHONE
+  !insertmacro InstallMirror
+  ; Files of an older version would be loaded too.
+  RMDir /r "$INSTDIR\uxplay"
+  SetOutPath "$INSTDIR\uxplay"
+  File /r "${FILES}\uxplay\*.*"
+  SetOutPath "$INSTDIR"
+SectionEnd
+SectionGroupEnd
 
 Section /o "$(LIVESTREAM_NAME)" LIVESTREAM
   File "${FILES}\netlane-livestream.exe"
   CreateShortcut "$SMPROGRAMS\Netlane Livestream.lnk" "$INSTDIR\netlane-livestream.exe"
 SectionEnd
 
-!macro DeleteMirror
+!macro DeleteMirrorAndroid
   !insertmacro StopPhoneHelper
   RMDir /r "$INSTDIR\scrcpy"
+!macroend
+
+!macro DeleteMirrorIphone
+  RMDir /r "$INSTDIR\uxplay"
+  Delete "$APPDATA\netlane\uxplay.cache"
+!macroend
+
+!macro DeleteMirror
   Delete "$INSTDIR\netlane-mirror.exe"
   Delete "$SMPROGRAMS\Netlane Screen Mirroring.lnk"
 !macroend
@@ -223,8 +245,14 @@ SectionEnd
 
 ; Takes away what the player no longer wants.
 Section "-Unwanted"
-  ${IfNot} ${SectionIsSelected} ${MIRROR}
-    !insertmacro DeleteMirror
+  ${IfNot} ${SectionIsSelected} ${MIRROR_ANDROID}
+    !insertmacro DeleteMirrorAndroid
+  ${EndIf}
+  ${IfNot} ${SectionIsSelected} ${MIRROR_IPHONE}
+    !insertmacro DeleteMirrorIphone
+    ${IfNot} ${SectionIsSelected} ${MIRROR_ANDROID}
+      !insertmacro DeleteMirror
+    ${EndIf}
   ${EndIf}
   ${IfNot} ${SectionIsSelected} ${LIVESTREAM}
     !insertmacro DeleteLivestream
@@ -248,8 +276,11 @@ Function .onInit
   ${If} ${FileExists} "$DESKTOP\Netlane.lnk"
     !insertmacro SelectSection ${DESKTOP_ICON}
   ${EndIf}
-  ${If} ${FileExists} "$INSTDIR\netlane-mirror.exe"
-    !insertmacro SelectSection ${MIRROR}
+  ${If} ${FileExists} "$INSTDIR\scrcpy\scrcpy.exe"
+    !insertmacro SelectSection ${MIRROR_ANDROID}
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\uxplay\uxplay.exe"
+    !insertmacro SelectSection ${MIRROR_IPHONE}
   ${EndIf}
   ${If} ${FileExists} "$INSTDIR\netlane-livestream.exe"
     !insertmacro SelectSection ${LIVESTREAM}
@@ -292,6 +323,8 @@ Section "un.Netlane"
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(IN_USE)" /SD IDCANCEL IDRETRY remove
     Abort "$(IN_USE)"
   ${EndIf}
+  !insertmacro DeleteMirrorAndroid
+  !insertmacro DeleteMirrorIphone
   !insertmacro DeleteMirror
   !insertmacro DeleteLivestream
   Delete "$INSTDIR\README.md"

@@ -3,14 +3,12 @@
 use eframe::egui;
 use netlane::{
     i18n::tr,
-    phone::{self, Mirror, Options, Trouble, Way},
+    phone::{Mirror, Options, Trouble, Way},
     ui::{remembered, theme, widgets},
 };
 
 pub struct Android {
     pub options: Options,
-    /// Whether scrcpy is there.
-    found: bool,
     mirror: Option<Mirror>,
     /// What to do, and what scrcpy said.
     problem: Option<(String, String)>,
@@ -40,7 +38,6 @@ impl Android {
     pub fn new(options: Options, knows_how: bool) -> Self {
         Self {
             options,
-            found: phone::find().is_some(),
             mirror: None,
             problem: None,
             knows_how,
@@ -61,9 +58,7 @@ impl Android {
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        if !self.found {
-            self.show_missing(ui);
-        } else if self.mirror.is_some() {
+        if self.mirror.is_some() {
             ui.label(tr("Your phone is open in its own window. You can also control it with mouse and keyboard."));
             if ui.button(tr("Close phone")).clicked() {
                 self.knows_how = true;
@@ -79,27 +74,6 @@ impl Android {
                 theme::muted(ui, detail);
             }
         }
-    }
-
-    /// On Windows, the setup has brought it along.
-    fn show_missing(&mut self, ui: &mut egui::Ui) {
-        if cfg!(windows) {
-            ui.label(tr(
-                "A part of Screen Mirroring is missing. Run the Netlane setup again.",
-            ));
-            return;
-        }
-        ui.label(tr(
-            "Install scrcpy with the package manager of your Linux, then look again.",
-        ));
-        ui.horizontal_wrapped(|ui| {
-            if ui.button(tr("Open scrcpy page")).clicked() {
-                ui.ctx().open_url(egui::OpenUrl::new_tab(phone::HOME));
-            }
-            if ui.button(tr("Look again")).clicked() {
-                self.found = phone::find().is_some();
-            }
-        });
     }
 
     fn show_steps(&self, ui: &mut egui::Ui) {

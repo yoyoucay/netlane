@@ -1,10 +1,10 @@
-//! Shows an iPhone on this PC with UxPlay, which the player has installed.
+//! Shows an iPhone on this PC with UxPlay, a program by others that netlane starts.
 //!
-//! UxPlay is not part of netlane: it has another licence, and its makers write that the legal
-//! status of the part that decodes the stream is unclear. See `docs/decisions.md`.
+//! On Windows, the setup brings it along, see `tools/get-uxplay.sh`. It is under the GPL, so it
+//! stays a program of its own and never becomes part of netlane.
 
 use std::{
-    ffi::OsStr,
+    env,
     path::{Path, PathBuf},
 };
 
@@ -14,48 +14,27 @@ use crate::{
     tool::{End, Tool},
 };
 
-pub const HOME: &str = if cfg!(windows) {
-    "https://github.com/leapbtw/uxplay-windows"
-} else {
-    "https://github.com/FDH2/UxPlay"
-};
+pub const HOME: &str = "https://github.com/FDH2/UxPlay";
 /// The iPhone lists the PC under this name.
 pub const NAME: &str = "Netlane";
+/// Beside the program.
+const FOLDER: &str = "uxplay";
 
-/// The server itself. netlane starts and stops it.
-const SERVER: &str = "uxplay";
-/// A program with a window and an icon of its own around the server. It takes no arguments.
-const WITH_WINDOW: &str = "uxplay-windows";
-
-/// Goes by the name of the file, so that the player does not start something else by mistake.
-pub fn is_uxplay(path: &Path) -> bool {
-    is_named(path, SERVER) || is_named(path, WITH_WINDOW)
+/// Our own, or one that the player has installed, which is usual on Linux.
+pub fn find() -> Option<PathBuf> {
+    let on_path = env::var_os("PATH").unwrap_or_default();
+    find_in(
+        env::current_exe().ok()?.parent()?,
+        env::split_paths(&on_path),
+    )
 }
 
-fn is_named(path: &Path, name: &str) -> bool {
-    let wanted = format!("{name}{}", std::env::consts::EXE_SUFFIX);
-    path.file_name()
-        .and_then(OsStr::to_str)
-        .is_some_and(|file| file.eq_ignore_ascii_case(&wanted))
-}
-
-/// `chosen` is the file that the player has picked, if it is still there.
-pub fn find(chosen: Option<&Path>) -> Option<PathBuf> {
-    let on_path = std::env::var_os("PATH").unwrap_or_default();
-    let file =
-        |dir: PathBuf, name: &str| dir.join(format!("{name}{}", std::env::consts::EXE_SUFFIX));
-    let mut places: Vec<PathBuf> = chosen.map(Path::to_owned).into_iter().collect();
-    places.extend(std::env::split_paths(&on_path).map(|dir| file(dir, SERVER)));
-    if cfg!(windows) {
-        // Where its own instructions put it.
-        places.push(file(r"C:\msys64\ucrt64\bin".into(), SERVER));
-        places.push(file(r"C:\msys64\mingw64\bin".into(), SERVER));
-        let programs = std::env::var_os("ProgramFiles").map(PathBuf::from);
-        places.extend(programs.map(|dir| file(dir.join(WITH_WINDOW), WITH_WINDOW)));
-    }
-    places
-        .into_iter()
-        .find(|path| is_uxplay(path) && path.is_file())
+fn find_in(here: &Path, others: impl Iterator<Item = PathBuf>) -> Option<PathBuf> {
+    let name = format!("uxplay{}", env::consts::EXE_SUFFIX);
+    std::iter::once(here.join(FOLDER))
+        .chain(others)
+        .map(|dir| dir.join(&name))
+        .find(|path| path.is_file())
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,30 +75,27 @@ impl Problem {
 /// UxPlay waits for the iPhone until this is dropped.
 pub struct Receiver(Tool);
 
-pub enum Opened {
-    Receiver(Receiver),
-    /// It has a window of its own, where the player also closes it.
-    WithWindow,
-}
-
-pub fn open(path: &Path) -> Result<Opened> {
-    let mut command = sys::command(&path.to_string_lossy());
-    // It looks for its parts from there.
-    if let Some(dir) = path.parent().filter(|dir| dir.is_dir()) {
-        command.current_dir(dir);
-    }
-    if is_named(path, WITH_WINDOW) {
-        return command
-            .spawn()
-            .map(|_| Opened::WithWindow)
-            .map_err(Error::file("start", path));
-    }
-    Tool::start(command.args(["-n", NAME, "-nh", "-fps", "60"]))
-        .map(|tool| Opened::Receiver(Receiver(tool)))
-        .map_err(Error::file("start", path))
-}
-
 impl Receiver {
+    pub fn start() -> Result<Self> {
+        let path = find().ok_or(Error::PhoneToolMissing)?;
+        let mut command = sys::command(&path.to_string_lossy());
+        command.args(["-n", NAME, "-nh", "-fps", "60"]);
+        let plugins = path.with_file_name("lib").join("gstreamer-1.0");
+        if plugins.is_dir() {
+            // Parts of another GStreamer on this PC do not fit to ours.
+            command
+                .env("GST_PLUGIN_SYSTEM_PATH_1_0", plugins)
+                .env_remove("GST_PLUGIN_PATH")
+                .env_remove("GST_PLUGIN_PATH_1_0");
+            if let Some(dir) = sys::config_dir() {
+                command.env("GST_REGISTRY_1_0", dir.join("netlane").join("uxplay.cache"));
+            }
+        }
+        Tool::start(&mut command)
+            .map(Self)
+            .map_err(Error::file("start", &path))
+    }
+
     /// `None` while it runs. Afterwards the reason, if something went wrong.
     pub fn ended(&mut self) -> Option<Option<Problem>> {
         self.0.ended().map(|end| Problem::of(&end))
@@ -127,21 +103,25 @@ impl Receiver {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
     #[test]
-    fn only_uxplay_is_started() {
-        let end = std::env::consts::EXE_SUFFIX;
-        for name in ["uxplay", "UxPlay", "uxplay-windows"] {
-            assert!(
-                is_uxplay(Path::new(&format!("folder/{name}{end}"))),
-                "{name}"
-            );
+    fn prefers_the_one_from_the_setup() {
+        let here = env::temp_dir().join(format!("netlane-airplay-{}", std::process::id()));
+        let (own, other) = (here.join(FOLDER), here.join("other"));
+        let name = format!("uxplay{}", env::consts::EXE_SUFFIX);
+        let find = || find_in(&here, std::iter::once(other.clone()));
+        for dir in [&own, &other] {
+            std::fs::create_dir_all(dir).unwrap();
         }
-        for name in ["uxplay.txt", "bonjoursdksetup.exe", "uxplay2", ""] {
-            assert!(!is_uxplay(&Path::new("folder").join(name)), "{name}");
-        }
+        assert_eq!(find(), None);
+        std::fs::write(other.join(&name), "").unwrap();
+        assert_eq!(find(), Some(other.join(&name)));
+        std::fs::write(own.join(&name), "").unwrap();
+        assert_eq!(find(), Some(own.join(&name)));
+        std::fs::remove_dir_all(&here).unwrap();
     }
 
     #[test]

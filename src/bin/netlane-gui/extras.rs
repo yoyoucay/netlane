@@ -44,9 +44,7 @@ fn show_card(ui: &mut egui::Ui, extra: Extra) {
     let (name, text, button) = match extra {
         Extra::Mirror => (
             "Screen Mirroring",
-            tr(
-                "Shows your phone on this PC. Android works right away, and iPhones need the free program UxPlay.",
-            ),
+            tr("Shows your phone on this PC, for Android and iPhone."),
             tr("Open Screen Mirroring"),
         ),
         Extra::Livestream => (

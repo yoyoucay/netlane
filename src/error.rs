@@ -105,7 +105,7 @@ pub enum Error {
     FramesDenied,
     #[error("this program is not installed. Run the setup of netlane again and select it")]
     ExtraMissing,
-    #[error("scrcpy is not installed. Get it from github.com/Genymobile/scrcpy")]
+    #[error("the program that shows the phone is missing: scrcpy or UxPlay")]
     PhoneToolMissing,
     #[error("the game cannot be recorded: {0}")]
     Recording(String),

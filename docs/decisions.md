@@ -4,7 +4,8 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
-| 2027-01-02 | For iPhones, netlane opens a UxPlay that the player has installed, and does not contain it | It is under the GPL, and its makers write that the legal status of its decoding part is unclear. The owner publishes netlane under a real name. Ready builds by unknown people were also turned down | Owner |
+| 2027-01-02 | The setup contains UxPlay for iPhones | The owner wants nothing extra to install, and decided it after hearing that the makers of UxPlay call the legal status of its decoding part unclear. It stays a program of its own under the GPL 3, with its source beside it, and README names the point | Owner |
+| 2027-01-02 | UxPlay is built from its own source, at a fixed commit of version 1.74 | Ready builds by unknown people cannot be checked. 1.74 is the first version that does not need Apple's Bonjour, which may not be passed on. It has no release yet, so look for one before each version of netlane | Agent |
 | 2027-01-02 | Settings have a page of their own behind a gear, and long explanations moved behind question marks | The owner found Optimize too full. Permissions and changes to Windows still say on the page what they do | Owner, layout by agent |
 | 2027-01-02 | Screen Mirroring and Livestream are programs of their own, selected in the setup | The owner asked for it. Nothing extra is installed for others, and a crash there leaves netlane and the game alone | Owner |
 | 2027-01-02 | Screen Mirroring uses scrcpy, and the setup contains it | It is the best tool for this, free, and maintained by others. First, Windows downloaded it on request, but the owner asked why there is anything to install. It adds 9 MB to the setup, and new versions of it come with new versions of netlane | Owner |

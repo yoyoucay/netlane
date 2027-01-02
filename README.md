@@ -18,7 +18,7 @@ Netlane is a desktop application for Windows and Linux that finds the cause of l
 - **Settings for each game.** Remembers programs to close, a power limit and an overlay for every game.
 - **History.** Records each game with its ping and lag, compares the last seven days with the week before, and shows at which hours your games lag most.
 - **Report for your provider.** Saves a page about the last 30 days that you can print or send. It names no games and no addresses.
-- **Optional programs.** Screen Mirroring shows your phone on the PC: Android right away, iPhones with the separate program UxPlay. Livestream sends your game to YouTube or Twitch (Windows only). The setup installs them only if you select them.
+- **Optional programs.** Screen Mirroring shows your Android phone or iPhone on the PC. Livestream sends your game to YouTube or Twitch (Windows only). The setup installs them only if you select them.
 - **Reversible changes.** Every change to system settings is logged and can be undone.
 
 Netlane is available in English and Bahasa Indonesia.
@@ -108,7 +108,7 @@ To report a problem or suggest an idea, select "Feedback" at the bottom right of
 - **Closing programs:** Netlane asks a program to close, as its X button does, and never ends it by force. Games are never offered for closing.
 - **Data:** history and settings stay on your PC. Netlane sends pings to the game server or to 1.1.1.1, uses Cloudflare for the optional download and upload test, and asks GitHub for new versions. The daily check can be switched off.
 - **Livestream:** records only the window of your game, through the recording function of Windows, and sends it to the service you choose after you confirm. Windows keeps the stream key encrypted if you let it. Streaming with every anti-cheat system has not been tested.
-- **Screen Mirroring:** for Android, it contains [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile. It needs "USB debugging" on the phone; switch that off again when you no longer need it. For iPhones, it only starts a [UxPlay](https://github.com/FDH2/UxPlay) that you have installed. UxPlay is not part of Netlane, and its makers write that the legal status of its decoding part is unclear. While it runs, devices in your network can show their screen on your PC.
+- **Screen Mirroring:** uses two programs by others, which the setup for Windows brings along as separate files with their own licenses. [scrcpy](https://github.com/Genymobile/scrcpy) shows Android phones and needs "USB debugging" on the phone; switch that off again when you no longer need it. [UxPlay](https://github.com/FDH2/UxPlay) shows iPhones and is under the GPL 3; its source code is in the folder `uxplay`. Its makers write that the legal status of the part that decodes Apple's stream is unclear. While "Show iPhone" runs, any Apple device in your network can show its screen on your PC.
 - **Limits:** Netlane has no servers of its own, so it cannot shorten the route to a distant server.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).

@@ -5,15 +5,16 @@
 mod android;
 mod iphone;
 
-use std::{path::PathBuf, process::ExitCode, time::Duration};
+use std::{process::ExitCode, time::Duration};
 
 use android::Android;
 use eframe::egui::{self, vec2};
 use iphone::Iphone;
 use netlane::{
+    airplay,
     extras::Extra,
     i18n::tr,
-    phone::Options,
+    phone::{self, Options},
     ui::{self, theme, widgets},
 };
 use serde::{Deserialize, Serialize};
@@ -31,19 +32,42 @@ enum Kind {
     Iphone,
 }
 
+impl Kind {
+    /// The setup lets the player choose the parts.
+    fn is_installed(self) -> bool {
+        match self {
+            Self::Android => phone::find().is_some(),
+            Self::Iphone => airplay::find().is_some(),
+        }
+    }
+
+    fn name(self) -> &'static str {
+        match self {
+            Self::Android => "Android",
+            Self::Iphone => "iPhone",
+        }
+    }
+}
+
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
     kind: Kind,
     android: Options,
     knows_how: bool,
-    uxplay: Option<PathBuf>,
 }
 
 struct Window {
     kind: Kind,
+    installed: Vec<Kind>,
     android: Android,
     iphone: Iphone,
+}
+
+fn look() -> Vec<Kind> {
+    let mut kinds = vec![Kind::Android, Kind::Iphone];
+    kinds.retain(|kind| kind.is_installed());
+    kinds
 }
 
 impl Window {
@@ -54,9 +78,61 @@ impl Window {
             .unwrap_or_default();
         Self {
             kind: settings.kind,
+            installed: look(),
             android: Android::new(settings.android, settings.knows_how),
-            iphone: Iphone::new(settings.uxplay),
+            iphone: Iphone::default(),
         }
+    }
+
+    fn show_kinds(&mut self, ui: &mut egui::Ui) {
+        if !self.installed.contains(&self.kind) {
+            self.kind = self.installed[0];
+        }
+        if self.installed.len() > 1 {
+            ui.horizontal_wrapped(|ui| {
+                for &kind in &self.installed {
+                    if widgets::chip(ui, self.kind == kind, kind.name()).clicked() {
+                        self.kind = kind;
+                    }
+                }
+            });
+        }
+        ui.add_space(8.0);
+        match self.kind {
+            Kind::Android => self.android.show(ui),
+            Kind::Iphone => self.iphone.show(ui),
+        }
+        ui.add_space(10.0);
+        theme::muted(
+            ui,
+            match self.kind {
+                Kind::Android => tr("Made possible by scrcpy from Genymobile."),
+                Kind::Iphone => tr("Made possible by UxPlay from F. Duncanh and others."),
+            },
+        );
+    }
+
+    fn show_missing(&mut self, ui: &mut egui::Ui) {
+        if cfg!(windows) {
+            ui.label(tr(
+                "No part for a phone is installed. Run the Netlane setup again and select one.",
+            ));
+            return;
+        }
+        ui.label(tr("Install scrcpy for Android or uxplay for iPhones with the package manager of your Linux, then look again."));
+        ui.horizontal_wrapped(|ui| {
+            for (text, page) in [
+                (tr("Open scrcpy page"), phone::HOME),
+                (tr("Open UxPlay page"), airplay::HOME),
+            ] {
+                if ui.button(text).clicked() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(page));
+                }
+            }
+            if ui.button(tr("Look again")).clicked() {
+                self.installed = look();
+            }
+        });
     }
 }
 
@@ -73,21 +149,10 @@ impl eframe::App for Window {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         ui::page(ui, |ui| {
             theme::heading(ui, tr("Your phone on this PC"), theme::HEADLINE);
-            ui.horizontal_wrapped(|ui| {
-                for (kind, name) in [(Kind::Android, "Android"), (Kind::Iphone, "iPhone")] {
-                    if widgets::chip(ui, self.kind == kind, name).clicked() {
-                        self.kind = kind;
-                    }
-                }
-            });
-            ui.add_space(8.0);
-            match self.kind {
-                Kind::Android => self.android.show(ui),
-                Kind::Iphone => self.iphone.show(ui),
-            }
-            if self.kind == Kind::Android {
-                ui.add_space(10.0);
-                theme::muted(ui, tr("Made possible by scrcpy from Genymobile."));
+            if self.installed.is_empty() {
+                self.show_missing(ui);
+            } else {
+                self.show_kinds(ui);
             }
         });
     }
@@ -97,7 +162,6 @@ impl eframe::App for Window {
             kind: self.kind,
             android: self.android.options,
             knows_how: self.android.knows_how,
-            uxplay: self.iphone.chosen.clone(),
         };
         eframe::set_value(storage, SETTINGS, &settings);
     }

@@ -39,7 +39,7 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/overlay.rs` | What the window above the game shows. The window itself is in `src/sys/overlay.rs` |
 | `src/extras.rs` | The optional programs: their names, and whether they are installed |
 | `src/phone.rs` | Starts scrcpy to show an Android phone, and explains its errors |
-| `src/airplay.rs` | Finds and starts UxPlay to show an iPhone, and explains its errors |
+| `src/airplay.rs` | Starts UxPlay to show an iPhone, and explains its errors |
 | `src/tool.rs` | A program by others that netlane starts and stops, and what it says |
 | `src/stream/` | Livestream: what is recorded, the packets, and the connection to the service |
 | `src/look.rs` | Language and font from the window of netlane, for the optional programs |
@@ -157,7 +157,7 @@ The stream key is in the credential store of Windows and never in a message or a
 
 ## Setup
 
-`tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. Screen Mirroring brings scrcpy along, which `tools/get-scrcpy.sh` downloads once and compares with a fixed checksum. Its helper `adb.exe` can go on in the background, so the setup stops it before it replaces or removes the files. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.
+`tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. `tools/get-uxplay.sh` builds UxPlay and a small FFmpeg from their source, takes the other libraries from MSYS2 with fixed checksums, and checks that no library is missing. Screen Mirroring brings scrcpy along, which `tools/get-scrcpy.sh` downloads once and compares with a fixed checksum. Its helper `adb.exe` can go on in the background, so the setup stops it before it replaces or removes the files. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.
 
 For an update, `src/update.rs` starts the setup with `/S /OPEN`: it runs without its window and opens netlane afterwards. The setup keeps earlier choices, see `.onInit`. An update is only used if it comes from this repository's releases and has the SHA-256 that GitHub names. That finds damaged downloads. It does not protect against someone who can publish releases here: only signed programs would. `NETLANE_UPDATE_URL` replaces GitHub in debug builds, for W33.
 
