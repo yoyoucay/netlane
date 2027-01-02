@@ -8,7 +8,7 @@ use crate::error::{Error, Result};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Extra {
-    /// Shows an Android phone on this PC.
+    /// Shows a phone on this PC.
     Mirror,
     /// Sends the game to YouTube or Twitch.
     Livestream,

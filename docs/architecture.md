@@ -39,6 +39,8 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/overlay.rs` | What the window above the game shows. The window itself is in `src/sys/overlay.rs` |
 | `src/extras.rs` | The optional programs: their names, and whether they are installed |
 | `src/phone.rs` | Starts scrcpy to show an Android phone, and explains its errors |
+| `src/airplay.rs` | Finds and starts UxPlay to show an iPhone, and explains its errors |
+| `src/tool.rs` | A program by others that netlane starts and stops, and what it says |
 | `src/stream/` | Livestream: what is recorded, the packets, and the connection to the service |
 | `src/look.rs` | Language and font from the window of netlane, for the optional programs |
 | `src/ui/` | Colours and building blocks that all windows share |

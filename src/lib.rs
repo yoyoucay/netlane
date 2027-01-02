@@ -1,6 +1,7 @@
 //! Engine shared by the `netlane` command line and the `netlane-gui` window.
 
 pub mod about;
+pub mod airplay;
 pub mod alerts;
 pub mod analysis;
 pub mod apps;
@@ -37,6 +38,7 @@ pub mod stream;
 pub mod sys;
 pub mod target;
 pub mod tips;
+pub mod tool;
 pub mod trials;
 pub mod tune;
 #[cfg(feature = "gui")]

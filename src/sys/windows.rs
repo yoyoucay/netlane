@@ -33,6 +33,10 @@ use windows_sys::Win32::System::SystemInformation::{
     GlobalMemoryStatusEx, MEMORYSTATUSEX, OSVERSIONINFOW,
 };
 use windows_sys::Win32::System::WindowsProgramming::SYSTEM_PROCESS_INFORMATION;
+use windows_sys::Win32::UI::Controls::Dialogs::{
+    GetOpenFileNameW, OFN_EXPLORER, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR,
+    OPENFILENAMEW,
+};
 use windows_sys::Win32::{
     Foundation::{
         CloseHandle, ERROR_CANCELLED, ERROR_FILE_NOT_FOUND, ERROR_INSUFFICIENT_BUFFER,
@@ -639,6 +643,27 @@ pub fn os_name() -> String {
         major => major,
     };
     format!("Windows {name}, build {}", info.dwBuildNumber)
+}
+
+/// Lets the player pick a program, and waits for it. Call it on a thread of its own.
+pub fn pick_program(title: &str) -> Option<PathBuf> {
+    // Pairs of a name and a pattern, each with a zero at the end, and one more zero.
+    let filter: Vec<u16> = "*.exe\0*.exe\0\0".encode_utf16().collect();
+    let title = wide(title);
+    let mut file = [0u16; 1024];
+    let mut question = OPENFILENAMEW {
+        lStructSize: size_of::<OPENFILENAMEW>() as u32,
+        lpstrFilter: filter.as_ptr(),
+        lpstrFile: file.as_mut_ptr(),
+        nMaxFile: file.len() as u32,
+        lpstrTitle: title.as_ptr(),
+        Flags: OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR | OFN_EXPLORER,
+        // SAFETY: all other fields may be zero.
+        ..unsafe { zeroed() }
+    };
+    // SAFETY: all texts end with a zero and live until the call returns.
+    let picked = unsafe { GetOpenFileNameW(&raw mut question) } != 0;
+    picked.then(|| from_wide(&file).into())
 }
 
 /// Waits until the player has closed the message. It has a thread of its own, because a message of

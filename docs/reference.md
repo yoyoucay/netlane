@@ -157,7 +157,9 @@ In the settings, under Appearance. The overlay has a font of its own, under "Cha
 
 ## Screen Mirroring
 
-Shows an Android phone on the PC with [scrcpy](https://github.com/Genymobile/scrcpy), which the setup for Windows contains. On Linux, install it with the package manager. The window explains how to prepare the phone. "Show over Wi-Fi" needs the cable once, and both devices in the same network. iPhones are not supported: they only offer AirPlay, which Windows does not have.
+Shows an Android phone on the PC with [scrcpy](https://github.com/Genymobile/scrcpy), which the setup for Windows contains. On Linux, install it with the package manager. The window explains how to prepare the phone. "Show over Wi-Fi" needs the cable once, and both devices in the same network.
+
+For an iPhone, install UxPlay, or point netlane to its file with "Choose UxPlay". netlane starts and stops `uxplay.exe`, which then appears on the iPhone as "Netlane". The program "uxplay-windows" has a window of its own, so netlane only opens it. Both devices need the same network, and older versions of UxPlay need Apple's Bonjour. The iPhone can be watched, but not controlled.
 
 ## Livestream
 

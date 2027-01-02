@@ -1,16 +1,14 @@
 //! Shows an Android phone on this PC with scrcpy, a free tool by others that netlane starts.
 
 use std::{
-    io::{BufRead, BufReader},
     path::{Path, PathBuf},
-    process::{Child, Stdio},
-    sync::{Arc, Mutex, PoisonError},
-    thread,
+    process::Stdio,
 };
 
 use crate::{
     error::{Error, Result},
     sys,
+    tool::Tool,
 };
 
 pub const HOME: &str = "https://github.com/Genymobile/scrcpy";
@@ -133,64 +131,35 @@ fn find_in(here: &Path, others: impl Iterator<Item = PathBuf>) -> Option<PathBuf
         .find(|path| path.is_file())
 }
 
-/// The running picture of the phone. Closing netlane closes it too.
+/// The running picture of the phone. Dropping it closes the picture.
 pub struct Mirror {
-    child: Child,
+    tool: Tool,
     /// Talks to the phone in the background, and goes on after scrcpy. Only ours is stopped.
     helper: Option<PathBuf>,
-    output: Arc<Mutex<String>>,
 }
 
 impl Mirror {
     pub fn start(way: Way, options: Options) -> Result<Self> {
-        let tool = find().ok_or(Error::PhoneToolMissing)?;
-        let mut child = sys::command(&tool.to_string_lossy())
-            .args(options.arguments(way))
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(Error::file("start", &tool))?;
-        let output = Arc::<Mutex<String>>::default();
-        let streams: [Option<Box<dyn std::io::Read + Send>>; 2] = [
-            child.stdout.take().map(|s| Box::new(s) as _),
-            child.stderr.take().map(|s| Box::new(s) as _),
-        ];
-        for stream in streams.into_iter().flatten() {
-            let output = Arc::clone(&output);
-            thread::spawn(move || {
-                for line in BufReader::new(stream)
-                    .lines()
-                    .map_while(std::io::Result::ok)
-                {
-                    let mut output = output.lock().unwrap_or_else(PoisonError::into_inner);
-                    output.push_str(&line);
-                    output.push('\n');
-                }
-            });
-        }
-        let helper = tool.with_file_name("adb.exe");
-        let helper = (cfg!(windows) && helper.is_file()).then_some(helper);
+        let path = find().ok_or(Error::PhoneToolMissing)?;
+        let tool = Tool::start(sys::command(&path.to_string_lossy()).args(options.arguments(way)))
+            .map_err(Error::file("start", &path))?;
+        let helper = path.with_file_name("adb.exe");
         Ok(Self {
-            child,
-            helper,
-            output,
+            tool,
+            helper: (cfg!(windows) && helper.is_file()).then_some(helper),
         })
     }
 
     /// `None` while it runs. Afterwards the reason, if it did not end because it was closed.
     pub fn ended(&mut self) -> Option<Option<Problem>> {
-        let status = self.child.try_wait().ok().flatten()?;
-        let output = self.output.lock().unwrap_or_else(PoisonError::into_inner);
-        Some((!status.success()).then(|| Problem::of(&output)))
+        let end = self.tool.ended()?;
+        Some((!end.success).then(|| Problem::of(&end.output)))
     }
 }
 
 impl Drop for Mirror {
     fn drop(&mut self) {
-        // It is a program of our own, and it has nothing to save.
-        let _ = self.child.kill();
-        let _ = self.child.wait();
+        self.tool.stop();
         if let Some(helper) = &self.helper {
             // Otherwise an update could not replace it.
             let _ = sys::command(&helper.to_string_lossy())

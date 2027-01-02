@@ -518,6 +518,11 @@ impl Overlay {
     pub fn show(&self, _: Content) {}
 }
 
+/// Programs are on the path here, so nobody has to pick one.
+pub fn pick_program(_: &str) -> Option<PathBuf> {
+    None
+}
+
 /// Only the terminal is there for it.
 pub fn message_box(title: &str, text: &str) {
     eprintln!("{title}: {text}");

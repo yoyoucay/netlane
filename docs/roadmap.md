@@ -43,8 +43,6 @@ Ideas that would make netlane better, but that nobody misses today. The most use
 | Setup from the Microsoft Store or winget | Installs and updates by itself, without the warning | M | Public releases, and for the Store an account |
 | Icon and closing programs on Linux | The same comfort as on Windows | L | Every Linux desktop does it differently |
 
-Also possible for Screen Mirroring: iPhones over Wi-Fi with a receiver for AirPlay, only to watch. First check the licence of UxPlay and try it with a real iPhone.
-
 Also possible for Livestream: a microphone, a camera, and a choice of the graphics card.
 
 ## Not planned
