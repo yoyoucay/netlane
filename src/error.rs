@@ -162,7 +162,7 @@ impl Error {
                 tr("No games in the last 30 days. Play with Netlane running, then try again.").into()
             }
             Self::ProfileSyntax { path, .. } => tr!(
-                "We couldn't read the games you added. To start with an empty list, delete the file {path} and restart Netlane. The games you added are then gone.",
+                "We couldn't read the list of games. Correct the file {path}, then restart Netlane.",
                 path = path.display()
             ),
             Self::ProfileInvalid { .. } => {

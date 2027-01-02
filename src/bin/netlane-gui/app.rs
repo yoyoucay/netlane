@@ -217,6 +217,8 @@ pub struct App {
     /// Ids of games the user added, which can be removed again.
     saved: Vec<String>,
     list_error: Option<String>,
+    /// The list of added games cannot be used.
+    list_damaged: bool,
     /// Shows the fields for program and name.
     editing: bool,
     programs: Programs,
@@ -281,6 +283,7 @@ impl App {
             profiles_file,
             saved: saved_ids(),
             list_error: None,
+            list_damaged: false,
             editing: false,
             programs,
             monitor: None,
@@ -354,7 +357,38 @@ impl App {
 
     fn list_failed(&mut self, error: &Error) {
         report::remember(error);
+        self.list_damaged = profile::is_list_damaged();
         self.list_error = Some(error.for_player());
+    }
+
+    fn show_damaged_list(&mut self, ui: &mut egui::Ui) {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(tr("We couldn't read the games you added."));
+            let button = ui
+                .button(tr("Start new list"))
+                .on_hover_text(tr("The old list is kept as a file, in case you need it."));
+            if button.clicked() {
+                match profile::start_over() {
+                    Ok(aside) => {
+                        self.list_error = None;
+                        self.list_damaged = false;
+                        self.reload_games();
+                        let name = aside.file_name().unwrap_or_default().to_string_lossy();
+                        widgets::toast(
+                            ui.ctx(),
+                            tr!(
+                                "New list started. The old one is kept as {name}.",
+                                name = name
+                            ),
+                        );
+                    }
+                    Err(error) => {
+                        report::remember(&error);
+                        widgets::toast(ui.ctx(), error.for_player());
+                    }
+                }
+            }
+        });
     }
 
     fn save_game(&mut self) {
@@ -510,7 +544,9 @@ impl App {
         if !nothing_chosen && (!has_log || !self.choice.server.is_empty()) {
             self.program_row(ui);
         }
-        if let Some(error) = &self.list_error {
+        if self.list_damaged {
+            self.show_damaged_list(ui);
+        } else if let Some(error) = &self.list_error {
             ui.label(error);
         }
     }
