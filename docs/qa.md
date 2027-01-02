@@ -4,7 +4,7 @@ What a review before production found, what was fixed, and what is still open. N
 
 ## Version 0.22.0, in preparation
 
-**Result:** not ready yet. The owner reports that recording a game works on real Windows with "Test without streaming". Which encoder it used is not known. A real stream, a phone and the settings are not reported yet.
+**Result:** not ready yet. The owner reports that recording a game works on real Windows with "Test without streaming". Which encoder it used is not known. An iPhone with picture and sound works too. A real stream and the settings are not reported yet.
 
 | Id | Weight | Problem | Now |
 |---|---|---|---|
