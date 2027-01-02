@@ -32,6 +32,7 @@ What a review before production found, what was fixed, and what is still open. N
 | Q9 | Medium | Path of Exile 2 was chosen for everybody | Nothing is chosen until a game opens (W2) |
 | Q10 | Low | "Your game is lagging" beside "No game is open yet" | Without a game, it speaks of the connection |
 | Q11 | High | After Netlane was minimized for half a minute and then ended, the next start showed a tiny window. Found by the owner on real Windows, also in 0.18.0 | A size from a minimized window is not saved, and a spoiled one is replaced at the start (W60) |
+| Q12 | High | The release first had files from before the fix of Q11, because several packages with similar names existed. Nobody had downloaded them | The right files are online and were compared. There is one package per version, and the checksums are compared after publishing, see [maintaining.md](maintaining.md) |
 
 ### Known issues
 
