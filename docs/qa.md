@@ -31,6 +31,7 @@ What a review before production found, what was fixed, and what is still open. N
 | Q8 | Medium | Titles of windows were shown and saved. They can hold the name of a chat partner or of a page | Programs have the name from their file (W54) |
 | Q9 | Medium | Path of Exile 2 was chosen for everybody | Nothing is chosen until a game opens (W2) |
 | Q10 | Low | "Your game is lagging" beside "No game is open yet" | Without a game, it speaks of the connection |
+| Q11 | High | After Netlane was minimized for half a minute and then ended, the next start showed a tiny window. Found by the owner on real Windows, also in 0.18.0 | A size from a minimized window is not saved, and a spoiled one is replaced at the start (W60) |
 
 ### Known issues
 
@@ -56,6 +57,7 @@ What a review before production found, what was fixed, and what is still open. N
 On real Windows, about ten minutes:
 
 1. Install the setup over 0.18.0. The notice appears once, and not at the next start (W56).
-2. Look at PC: names of programs, no titles of chats or pages (W54).
-3. Right-click the icon, "Show overlay", play, and switch it off again (W55).
-4. Apply something under Optimize and undo it (W11).
+2. Minimize the window for a minute, quit with the icon, and open it again. It has its normal size (W60).
+3. Look at PC: names of programs, no titles of chats or pages (W54).
+4. Right-click the icon, "Show overlay", play, and switch it off again (W55).
+5. Apply something under Optimize and undo it (W11).

@@ -18,6 +18,7 @@ mod notice;
 mod overlay;
 mod route;
 mod servers;
+mod size;
 mod test;
 mod theme;
 mod update;
@@ -57,8 +58,9 @@ fn main() -> ExitCode {
         viewport: ViewportBuilder::default()
             .with_title(TITLE)
             .with_icon(icon())
-            .with_inner_size([1040.0, 700.0])
-            .with_min_inner_size([760.0, 520.0]),
+            .with_inner_size(size::NORMAL)
+            .with_min_inner_size(size::SMALLEST),
+        window_builder: Some(Box::new(size::repair)),
         ..Default::default()
     };
     let started = eframe::run_native(
