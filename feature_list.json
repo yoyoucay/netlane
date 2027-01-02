@@ -176,14 +176,14 @@
     {
       "id": "ready-check",
       "title": "Check of the PC and the connection before a game",
-      "status": "in_progress",
-      "evidence": "W69 on Linux and under Wine, tests in src/ready.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W69 on Linux and under Wine, tests in src/ready.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "game-settings",
       "title": "Programs, power limit and overlay for each game",
-      "status": "in_progress",
-      "evidence": "W70 in part under Wine. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W70 in part under Wine. The owner reports that it works on real Windows."
     },
     {
       "id": "fps",
@@ -194,8 +194,8 @@
     {
       "id": "fonts",
       "title": "Choice of fonts for the window and the overlay",
-      "status": "in_progress",
-      "evidence": "W74 on Linux and under Wine, tests in src/fonts.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W74 on Linux and under Wine, tests in src/fonts.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "tour",

@@ -2,21 +2,15 @@
 
 What a review before production found, what was fixed, and what is still open. Newest review first. How to repeat the scenarios (C, W) is in [testing.md](testing.md).
 
-## Version 0.21.0, in preparation
+## Version 0.21.0, 2 January 2027
 
-To try on real Windows before the release:
-
-1. Optimize, "Allow FPS", then sign in to Windows again (W71).
-2. Overlay with FPS and stutters, a few minutes of play, then History (W72).
-3. Test, "Check my PC" (W69).
-4. Fonts for the window and the overlay (W74).
-5. The power limit and "Only for ..." for one game, then start it again (W70).
+**Result:** ready to release. No known mistake blocks it. The owner has tried the permission for FPS, the FPS in the overlay, the check before a game, the settings for each game and the fonts on real Windows. All of it works.
 
 | Id | Weight | Problem | Now |
 |---|---|---|---|
 | Q15 | High | `netlane fps` ended the session of the window, whose overlay then kept the last FPS until the next game. Found while reading the output of the owner | Each has a session of its own, an ended one is started again, and old values disappear after three seconds |
 
-The owner reports that the FPS in the overlay follows the game on real Windows, with the fix of Q15. Fonts, the check before a game, and the settings for each game are not reported yet.
+Not tried on real Windows: taking back the permission for FPS, a PC with Wi-Fi or a battery, and FPS and stutter in History.
 
 Open: a game that does not use DXGI (W73). The numbers of the events come from what other open tools use, because Microsoft does not document them. They are right on the PC of the owner.
 
