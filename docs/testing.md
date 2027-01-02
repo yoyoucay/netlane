@@ -107,8 +107,13 @@ Code: `tests/cli.rs`.
 | W66 | New list of games | Damage `games.toml`, start the window, "Start new list", add a game | The old list is kept beside it as `games-damaged-1.toml`, and the game can be added |
 | W67 | Tour | Start with new settings, "Start tour". Go through it with the buttons, then with Enter and the arrow keys. End it in the middle. Start it again at the bottom | Each step points at its place and opens its page. Nothing behind it can be clicked. The offer does not come back, and is not made while it lags |
 | W68 | Preview of the overlay | Switch the overlay on, leave the window on Optimize, quit and start netlane. Then "Show preview", change a color, open another page, start a game | No overlay after the start. It appears after the click or the change, goes away with the page, and comes back with the game |
+| W69 | Check before a game | Test, "Check my PC". Start a large download and check again | A line for each part, with what to do first. The download is named |
+| W70 | Settings for a game | Choose a game, close a program under PC, set a power limit, switch on "Only for ..." and change the overlay. Close the game and start it again, then another one | The program and the limit are offered, the overlay is its own, and the other game has the usual one. All three are listed under Optimize |
+| W71 | Permission for FPS | Optimize, "Allow FPS", allow it, sign in again. Later "Remove permission" | "Almost done" before the sign-in, a switch after it. `net localgroup "Performance Log Users"` shows the user, and no longer after removing |
+| W72 | FPS | Choose FPS and stutters for the overlay, play for a few minutes, close the game | The overlay shows about the same as the counter of the game. History has the average, the slowest moments and stutters |
+| W73 | FPS with Vulkan | Run `netlane fps --details` while a game with Vulkan is open | FPS like the counter of the game. If not, the list of events tells what to count |
 
-W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50, W51, W55, W64 and W68 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50, W51, W55, W64, W68 and W71 to W73 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -178,6 +183,11 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W66 | Passed with version 0.20.0, adding a game is tested in src/profile.rs | Not run | Not run |
 | W67 | Passed with version 0.20.0 in both languages | Not run | The owner reports that it works, with version 0.20.0 |
 | W68 | Windows only | Passed with version 0.20.0. Changing a color not run | In the first build of 0.20.0, the overlay appeared by itself after the setup. The owner reports that the fix works |
+| W69 | Passed with version 0.21.0, without a download | Passed with version 0.21.0, without a download | Not run |
+| W70 | Not run | Offers and setting the limit passed with version 0.21.0 and the stand-in for a card. The overlay of its own appeared while the usual one was off. Changing to another game not run | Not run |
+| W71 | Windows only | The page passed with version 0.21.0. Wine cannot change groups | Not run |
+| W72 | Windows only | Passed with version 0.21.0 and made-up pictures. Wine does not report real ones | Not run |
+| W73 | Windows only | Not possible | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

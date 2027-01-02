@@ -11,6 +11,10 @@ netlane                                   live monitor in the terminal
 netlane diagnose                          30 s test with verdict; run it while in a zone
 netlane --game cs2 servers                nearest server locations of a game
 netlane history                           how your last games went
+netlane check                             looks at the PC and the connection before a game
+netlane fps                               FPS and stutter of the open game for 8 seconds
+netlane fps --details                     the same, and which events the game causes
+netlane fps --allow --apply               lets your Windows user see the FPS
 netlane apps                              what the open programs take: processor, memory, graphics card
 netlane gpu                               temperature and power of the graphics card
 netlane gpu --limit -6 --apply            lower its power limit by 6%
@@ -116,6 +120,35 @@ The file is `%APPDATA%\netlane\sessions.jsonl` or `~/.config/netlane/sessions.js
 
 The page Test keeps the last 50 results in `tests.jsonl`, next to the history. A new one is compared with the newest earlier test of the last 14 days that fits: the same target, or the same game with and without a VPN. "Delete tests" removes all.
 
+## Check before you play
+
+On the page Test, and as `netlane check`. It warns from these values on:
+
+| What | From |
+|---|---|
+| Ping | 60 ms |
+| Wi-Fi signal | below 60% |
+| Download, upload of this PC | 8 Mbit/s, 2 Mbit/s |
+| Memory in use | 85% |
+| Free space on the drive with Windows or the home folder | below 15 GB |
+| Graphics driver | older than a year, Windows only |
+
+A battery that is in use and a card that is hot are named too. What the PC does not tell is left out.
+
+## Settings for each game
+
+Under Optimize, for the game that is chosen: programs that you have closed while it was chosen, the power limit that you have set, and its own overlay ("Only for ..."). Programs and the power limit are offered when the game starts. Each can be removed with its cross.
+
+## FPS and stutter
+
+Windows only. Windows reports when a program hands it a picture, and netlane counts these reports for the processes of the game. Nothing goes into the game, and no content is read. Games with DirectX 9 to 12 are covered. Games with Vulkan or OpenGL are counted in the graphics part of Windows, which has not been tried yet: `netlane fps --details` shows what a game causes.
+
+- Windows allows this to administrators and to members of the group Performance Log Users (`S-1-5-32-559`). "Allow FPS" adds your user, which counts from the next sign-in. "Remove permission", `netlane restore --only frames` and the uninstaller take it back. If you were a member already, nothing is changed.
+- The values are about a second late, because Windows delivers them once a second.
+- A stutter is a picture that takes three times as long as usual and longer than 33 ms. Stutters within a second count once. Pauses over two seconds are loading screens.
+- "In the slowest moments" is the FPS of the slowest hundredth of the pictures.
+- History blames the PC from 12 stutters an hour, and the connection from 3 lags an hour.
+
 ## Text size
 
 Under Optimize. Ctrl and plus or minus also work. netlane enlarges its window if it has become too small for the text.
@@ -156,7 +189,7 @@ Windows only, under Optimize, or "Show overlay" in the menu of the icon. It is o
 - Without a game, it only appears as a preview on the page Optimize, after a change or with "Show preview".
 - Look: corner, list or one line, three text sizes, colors, and transparency of the background from 0% to 100%. The text stays solid, and gets a shadow as the background disappears. "Reset appearance" brings the first look back.
 - Values of the PC are read every two seconds, and only if one of them is shown.
-- It has no FPS. Counting them needs a part inside the game, which anti-cheat systems forbid, or administrator rights all the time.
+- FPS and stutters need the permission under "FPS and stutter". Without it, they show "-".
 
 ## Graphics card
 

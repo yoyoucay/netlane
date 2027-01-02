@@ -30,6 +30,8 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/apps.rs` | What programs take: processor, memory, graphics card. Advice, and closing them |
 | `src/habits.rs` | Which programs the player closed for which game |
 | `src/daytime.rs` | At which hours of the day it lags |
+| `src/ready.rs` | Check of the PC and the connection before a game |
+| `src/frames.rs` | FPS and stutter from the moments of the pictures |
 | `src/week.rs` | Compares the last seven days with those before |
 | `src/provider.rs` | Page about the connection for the internet provider |
 | `src/trials.rs` | Keeps results of tests and compares them |
@@ -86,6 +88,12 @@ The limits for findings are constants at the top of `src/verdict.rs`.
 - The window has no administrator rights. It starts itself elevated with command line arguments for these steps, and reads a failure from `last-error.txt`.
 
 On Windows, programs without administrator rights can write to ProgramData. A planted journal could otherwise make an elevated `restore` run foreign commands, so `Change::is_ours` accepts only the keys and names that netlane writes. Program names pass `check_executable` because they end up in a PowerShell command.
+
+## FPS
+
+`sys::FrameWatch` starts a session of Event Tracing for Windows with the name "netlane frames" and asks DXGI, Direct3D 9 and the graphics kernel for one event each, the beginning of "present". A filter in Windows drops all others. `frames::Frames` prefers the events of DirectX and only counts those of the kernel while there are none, or such games would count twice.
+
+The session is no `tune::Change`, because it changes nothing. It ends with `Drop`. After a crash, Windows keeps it with a small buffer, and the next start ends it. The membership in the group is a `Change` in an area of its own. The elevated copy may run as another user, so the window passes the id of its own user.
 
 ## Game mode
 

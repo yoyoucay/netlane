@@ -4,6 +4,11 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | FPS comes from Event Tracing for Windows, as in PresentMon | It is the only way without a hook in the game, which anti-cheat systems forbid. It replaces the decision that the overlay shows no FPS | Owner wants FPS, way chosen by agent |
+| 2027-01-02 | The user joins Performance Log Users once, instead of a question for administrator rights at every start | A question in front of a starting game is annoying, and a program with administrator rights that runs all evening is a risk. The group may see performance data of this PC, which the page says | Agent |
+| 2027-01-02 | Settings for a game are remembered from what the player does, and not filled in on a form | It works like closing programs, which players know already. The power limit is offered and not set by itself, because Windows asks for permission | Agent |
+| 2027-01-02 | The check before a game is a button and does not run by itself | It takes a few seconds, and nobody wants to be held up. What matters during the game comes as a message anyway | Agent |
+| 2027-01-02 | History blames the PC or the connection by rate per hour, and nobody below it | Every game has a few stutters from loading. The values are estimates and can change with experience | Agent |
 | 2027-01-02 | The overlay is never shown without a game, except as a preview that the player asks for | The owner expects it only after switching it on. A change in its settings also counts as asking, because nobody can choose colors without seeing them | Owner, details by agent |
 | 2027-01-02 | The tour is offered once on the welcome page, and not started by itself. With lag, netlane offers help with that first | Nobody wants to be stopped before a game. It can be started again at the bottom of every page | Owner wants a tour, details by agent |
 | 2027-01-02 | The report for the provider is a page for the browser, and netlane does not send it | Every PC can open, print and save it as a PDF. Providers have different addresses, and nothing leaves the PC without the player | Agent |

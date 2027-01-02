@@ -2,6 +2,17 @@
 
 What a review before production found, what was fixed, and what is still open. Newest review first. How to repeat the scenarios (C, W) is in [testing.md](testing.md).
 
+## Version 0.21.0, in preparation
+
+To try on real Windows before the release:
+
+1. Optimize, "Allow FPS", then sign in to Windows again (W71).
+2. Overlay with FPS and stutters, a few minutes of play, then History (W72).
+3. Test, "Check my PC" (W69).
+4. The power limit and "Only for ..." for one game, then start it again (W70).
+
+Open: whether FPS works for games with Vulkan (W73). The numbers of the events come from what other open tools use, because Microsoft does not document them.
+
 ## Version 0.20.0, 2 January 2027
 
 **Result:** ready to release. No known mistake blocks it. The owner has tried the setup over 0.19.0, the report and the last seven days, tests across a restart, larger text, the tour and the preview of the overlay on real Windows. All of it works.
