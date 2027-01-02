@@ -12,6 +12,8 @@ use crate::{
 pub enum Step {
     FindServer,
     Test,
+    /// The page with the programs.
+    Programs,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -24,7 +26,7 @@ pub struct Tip {
 }
 
 impl Tip {
-    fn fine(text: impl Into<String>) -> Self {
+    pub(crate) fn fine(text: impl Into<String>) -> Self {
         Self {
             text: text.into(),
             fine: true,
@@ -32,7 +34,7 @@ impl Tip {
         }
     }
 
-    fn todo(text: impl Into<String>, step: Option<Step>) -> Self {
+    pub(crate) fn todo(text: impl Into<String>, step: Option<Step>) -> Self {
         Self {
             text: text.into(),
             fine: false,
@@ -92,7 +94,7 @@ fn home(connection: &Connection<'_>) -> Option<Tip> {
     })
 }
 
-fn vpn(connection: &Connection<'_>) -> Tip {
+pub(crate) fn vpn(connection: &Connection<'_>) -> Tip {
     match &connection.path.vpn {
         None => Tip::fine(tr("No VPN is on")),
         Some(vpn) => Tip::todo(

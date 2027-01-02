@@ -15,7 +15,7 @@ use crate::{
     error::{Error, Result},
     gpu, monitor, netmode,
     profile::{self, Profile},
-    report, servers, session, sys,
+    ready, report, servers, session, sys,
     target::Target,
     tune::{self, Area},
 };
@@ -70,6 +70,8 @@ enum Action {
     },
     /// Watch latency live while playing
     Monitor(MonitorArgs),
+    /// Look at this PC and its connection before you play, and say what to put right
+    Check,
     /// Show planned OS tuning; --apply activates it
     Tune {
         /// Windows: limit upload of an app in Mbit/s. Repeatable
@@ -335,6 +337,13 @@ fn run(cli: Cli) -> Result<()> {
             }
             tune::apply(Area::Gpu, &plan)?;
             println!("\nApplied. Undo with `netlane restore --only gpu`.");
+            Ok(())
+        }
+        Action::Check => {
+            let card = gpu::read().ok().flatten();
+            for tip in ready::check(&ready::Pc::read(), None, card.as_ref(), ready::today()) {
+                println!("{}  {}", if tip.fine { "ok " } else { "fix" }, tip.text);
+            }
             Ok(())
         }
         Action::Apps => {

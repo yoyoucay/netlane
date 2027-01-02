@@ -16,6 +16,7 @@ mod live;
 mod motion;
 mod notice;
 mod overlay;
+mod ready;
 mod route;
 mod servers;
 mod size;

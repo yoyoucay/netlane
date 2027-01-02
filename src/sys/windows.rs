@@ -15,14 +15,16 @@ use std::{
     time::Duration,
 };
 
+use chrono::NaiveDate;
 use windows_sys::Wdk::System::SystemInformation::{
     NtQuerySystemInformation, SystemProcessInformation,
 };
 use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::Storage::FileSystem::{
-    GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+    GetDiskFreeSpaceExW, GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
+use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows_sys::Win32::System::SystemInformation::{
     GlobalMemoryStatusEx, MEMORYSTATUSEX, OSVERSIONINFOW,
 };
@@ -35,9 +37,9 @@ use windows_sys::Win32::{
     },
     NetworkManagement::IpHelper::{
         ConvertInterfaceIndexToLuid, ConvertInterfaceLuidToGuid, GetBestInterface,
-        GetExtendedTcpTable, GetIfEntry2, ICMP_ECHO_REPLY, IF_TYPE_PROP_VIRTUAL, IF_TYPE_TUNNEL,
-        IP_OPTION_INFORMATION, IcmpCloseHandle, IcmpCreateFile, IcmpSendEcho, MIB_IF_ROW2,
-        MIB_TCP_STATE_ESTAB, MIB_TCPROW_OWNER_PID, MIB_TCPTABLE_OWNER_PID,
+        GetExtendedTcpTable, GetIfEntry2, ICMP_ECHO_REPLY, IF_TYPE_IEEE80211, IF_TYPE_PROP_VIRTUAL,
+        IF_TYPE_TUNNEL, IP_OPTION_INFORMATION, IcmpCloseHandle, IcmpCreateFile, IcmpSendEcho,
+        MIB_IF_ROW2, MIB_TCP_STATE_ESTAB, MIB_TCPROW_OWNER_PID, MIB_TCPTABLE_OWNER_PID,
         TCP_TABLE_OWNER_PID_CONNECTIONS,
     },
     Networking::WinSock::AF_INET,
@@ -79,6 +81,7 @@ use crate::{
     apps::Memory,
     error::{Error, Result},
     profile::{NetMode, is_no_game},
+    ready::{Driver, Space, Traffic},
     vpn::Connection,
 };
 
@@ -750,6 +753,96 @@ pub fn connection_to(address: Ipv4Addr) -> Option<Connection> {
         description: from_wide(&row.Description),
         tunnel: matches!(row.Type, IF_TYPE_TUNNEL | IF_TYPE_PROP_VIRTUAL),
     })
+}
+
+/// What the connection to the internet has carried so far.
+pub fn traffic() -> Option<Traffic> {
+    let row = internet_adapter()?;
+    Some(Traffic {
+        received: row.InOctets,
+        sent: row.OutOctets,
+    })
+}
+
+/// Whether the way to the internet begins with Wi-Fi.
+pub(super) fn is_on_wifi() -> bool {
+    internet_adapter().is_some_and(|row| row.Type == IF_TYPE_IEEE80211)
+}
+
+fn internet_adapter() -> Option<MIB_IF_ROW2> {
+    let mut row = MIB_IF_ROW2::default();
+    // SAFETY: as in `connection_to`.
+    let found = unsafe {
+        GetBestInterface(
+            u32::from(Ipv4Addr::new(1, 1, 1, 1)).to_be(),
+            &raw mut row.InterfaceIndex,
+        ) == 0
+            && GetIfEntry2(&raw mut row) == 0
+    };
+    found.then_some(row)
+}
+
+/// On the drive with Windows.
+pub fn free_space() -> Option<Space> {
+    let drive = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    let (mut free, mut total) = (0, 0);
+    // SAFETY: the path ends with a zero and both numbers are live locals.
+    let known = unsafe {
+        GetDiskFreeSpaceExW(
+            wide(&format!("{drive}\\")).as_ptr(),
+            &raw mut free,
+            &raw mut total,
+            null_mut(),
+        )
+    };
+    (known != 0).then_some(Space { free, total })
+}
+
+/// `None` without a battery.
+pub fn on_battery() -> Option<bool> {
+    const NO_BATTERY: u8 = 128;
+    const UNKNOWN: u8 = 255;
+    let mut status = SYSTEM_POWER_STATUS::default();
+    // SAFETY: `status` is a live local.
+    let known = unsafe { GetSystemPowerStatus(&raw mut status) } != 0;
+    let has_battery = status.BatteryFlag != UNKNOWN && status.BatteryFlag & NO_BATTERY == 0;
+    (known && has_battery && status.ACLineStatus != UNKNOWN).then_some(status.ACLineStatus == 0)
+}
+
+/// Drivers of all graphics cards, also of those that are not built in any more.
+pub fn graphics_drivers() -> Vec<Driver> {
+    const CARDS: &str =
+        r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+    const MOST: u32 = 16;
+    (0..MOST)
+        .filter_map(|number| {
+            let key = format!(r"{CARDS}\{number:04}");
+            // Windows writes this date the American way in every language.
+            let date = registry_text(&key, "DriverDate")?;
+            Some(Driver {
+                card: registry_text(&key, "DriverDesc")?,
+                date: NaiveDate::parse_from_str(&date, "%m-%d-%Y").ok()?,
+            })
+        })
+        .collect()
+}
+
+fn registry_text(key: &str, name: &str) -> Option<String> {
+    let mut text = [0u16; 256];
+    let mut size = size_of_val(&text) as u32;
+    // SAFETY: the strings are NUL-terminated and `text` has `size` bytes.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            wide(key).as_ptr(),
+            wide(name).as_ptr(),
+            RRF_RT_REG_SZ,
+            null_mut(),
+            text.as_mut_ptr().cast(),
+            &raw mut size,
+        )
+    };
+    (status == 0).then(|| from_wide(&text[..size as usize / 2]).trim().to_owned())
 }
 
 /// Registry GUID of the adapter that carries internet traffic, in `{...}` form.

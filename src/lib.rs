@@ -24,6 +24,7 @@ pub mod overlay;
 pub mod path;
 pub mod profile;
 pub mod provider;
+pub mod ready;
 pub mod report;
 pub mod servers;
 pub mod session;

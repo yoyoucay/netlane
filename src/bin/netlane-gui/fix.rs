@@ -561,21 +561,7 @@ fn show_tips(ui: &mut egui::Ui, tips: &[Tip]) -> Option<Step> {
     );
     ui.add_space(4.0);
     widgets::card(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 10.0;
-        for tip in tips {
-            widgets::step(ui, "", &widgets::Step::Done(&tip.text, tip.fine));
-            let label = match tip.step {
-                Some(Step::FindServer) => tr("Open Servers"),
-                Some(Step::Test) => tr("Open Test"),
-                None => continue,
-            };
-            ui.horizontal(|ui| {
-                ui.add_space(34.0);
-                if ui.button(label).clicked() {
-                    picked = tip.step;
-                }
-            });
-        }
+        picked = widgets::tips(ui, tips);
     });
     picked
 }

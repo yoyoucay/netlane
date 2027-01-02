@@ -39,7 +39,7 @@ pub use radeon::Gpu;
 #[cfg(windows)]
 pub use tray::{Tray, is_running, open_running_window};
 #[cfg(windows)]
-pub use wifi::QuietWifi;
+pub use wifi::{QuietWifi, wifi_signal};
 #[cfg(windows)]
 pub use windows::*;
 

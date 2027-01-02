@@ -6,8 +6,9 @@ use windows_sys::{
     Win32::{
         Foundation::{ERROR_SERVICE_NOT_ACTIVE, ERROR_SUCCESS, FreeLibrary, HANDLE, HMODULE},
         NetworkManagement::WiFi::{
-            WLAN_INTERFACE_INFO, WLAN_INTERFACE_INFO_LIST, WLAN_INTF_OPCODE,
-            wlan_interface_state_connected, wlan_intf_opcode_background_scan_enabled,
+            WLAN_CONNECTION_ATTRIBUTES, WLAN_INTERFACE_INFO, WLAN_INTERFACE_INFO_LIST,
+            WLAN_INTF_OPCODE, wlan_interface_state_connected,
+            wlan_intf_opcode_background_scan_enabled, wlan_intf_opcode_current_connection,
             wlan_intf_opcode_media_streaming_mode,
         },
         System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW},
@@ -33,6 +34,26 @@ type Set = unsafe extern "system" fn(
     *const c_void,
 ) -> u32;
 
+type Query = unsafe extern "system" fn(
+    HANDLE,
+    *const GUID,
+    WLAN_INTF_OPCODE,
+    *const c_void,
+    *mut u32,
+    *mut *mut c_void,
+    *mut i32,
+) -> u32;
+
+/// Strength in percent, or `None` if the way to the internet has no Wi-Fi.
+pub fn wifi_signal() -> Option<u8> {
+    if !super::windows::is_on_wifi() {
+        return None;
+    }
+    let wifi = QuietWifi::open().ok()??;
+    let adapters = wifi.connected().ok()?;
+    adapters.iter().find_map(|adapter| wifi.signal(adapter))
+}
+
 /// Windows ties both settings to this session, so they also end when the program crashes.
 pub struct QuietWifi {
     api: Api,
@@ -46,6 +67,7 @@ struct Api {
     enumerate: Enumerate,
     free: Free,
     set: Set,
+    query: Query,
 }
 
 // SAFETY: the WLAN API allows a session handle to be used from any thread.
@@ -132,6 +154,35 @@ impl QuietWifi {
         }
     }
 
+    fn signal(&self, adapter: &GUID) -> Option<u8> {
+        let (mut size, mut data) = (0, std::ptr::null_mut());
+        // SAFETY: the session is open and the out pointers are live locals. Without interest in
+        // the kind of value, the last one may be null.
+        let code = unsafe {
+            (self.api.query)(
+                self.session,
+                adapter,
+                wlan_intf_opcode_current_connection,
+                null(),
+                &raw mut size,
+                &raw mut data,
+                std::ptr::null_mut(),
+            )
+        };
+        if code != ERROR_SUCCESS || data.is_null() {
+            return None;
+        }
+        // SAFETY: the data belongs to this option if it is large enough, and is freed once.
+        unsafe {
+            let strength = (size as usize >= size_of::<WLAN_CONNECTION_ATTRIBUTES>()).then(|| {
+                let connection = data.cast::<WLAN_CONNECTION_ATTRIBUTES>();
+                (*connection).wlanAssociationAttributes.wlanSignalQuality
+            });
+            (self.api.free)(data);
+            strength.map(|percent| percent.min(100) as u8)
+        }
+    }
+
     fn connected(&self) -> Result<Vec<GUID>> {
         let mut list = std::ptr::null_mut();
         // SAFETY: the session is open and `list` is a live local.
@@ -191,6 +242,9 @@ impl Api {
                     )?),
                     set: std::mem::transmute::<Found, Set>(find(
                         c"WlanSetInterface".as_ptr().cast(),
+                    )?),
+                    query: std::mem::transmute::<Found, Query>(find(
+                        c"WlanQueryInterface".as_ptr().cast(),
                     )?),
                 },
             ))

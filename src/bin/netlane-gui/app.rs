@@ -29,8 +29,9 @@ use crate::{
     gpu::Gpu,
     help::Help,
     history::History,
-    live::Live,
+    live::{self, Live},
     motion, notice,
+    ready::Ready,
     servers::Servers,
     size,
     test::Test,
@@ -232,6 +233,7 @@ pub struct App {
     live: Live,
     servers: Servers,
     test: Test,
+    ready: Ready,
     fix: Fix,
     gpu: Gpu,
     background: Background,
@@ -298,6 +300,7 @@ impl App {
             live: Live::default(),
             servers: Servers::default(),
             test: Test::default(),
+            ready: Ready::default(),
             fix: Fix::new(settings.fix),
             gpu: Gpu::new(),
             background: Background::new(&context.egui_ctx, settings.background, in_background),
@@ -367,6 +370,14 @@ impl App {
         report::remember(error);
         self.list_damaged = profile::is_list_damaged();
         self.list_error = Some(error.for_player());
+    }
+
+    fn go(&mut self, step: tips::Step) {
+        self.open(match step {
+            tips::Step::FindServer => Page::Servers,
+            tips::Step::Test => Page::Test,
+            tips::Step::Programs => Page::Gpu,
+        });
     }
 
     fn show_damaged_list(&mut self, ui: &mut egui::Ui) {
@@ -590,8 +601,13 @@ impl App {
         match self.page {
             Page::Live => {
                 let hint = self.profile().map_or("", |p| no_server_hint(&p));
-                if self.live.show(ui, self.test.running(), hint) {
-                    self.open(Page::Test);
+                match self.live.show(ui, self.test.running(), hint) {
+                    None => {}
+                    Some(live::Go::Test) => self.open(Page::Test),
+                    Some(live::Go::Check) => {
+                        self.ready.start();
+                        self.open(Page::Test);
+                    }
                 }
             }
             Page::Servers => {
@@ -607,7 +623,12 @@ impl App {
             }
             Page::Test => {
                 let has_mode = self.profile().is_ok_and(|p| p.net_mode.is_some());
-                let action = self.test.show(ui, has_mode);
+                let connection = self.live.connection();
+                let card = self.gpu.latest().and_then(|s| s.card.ok().flatten());
+                let ready = &mut self.ready;
+                let action = self.test.show(ui, has_mode, |ui| {
+                    ready.show(ui, connection.as_ref(), card.as_ref())
+                });
                 match action {
                     crate::test::Action::None => {}
                     crate::test::Action::Start => {
@@ -616,6 +637,7 @@ impl App {
                         self.test.start(self.profile(), server);
                     }
                     crate::test::Action::OpenFixes => self.open(Page::Fix),
+                    crate::test::Action::Go(step) => self.go(step),
                 }
             }
             Page::History => self.history.show(ui),
@@ -639,10 +661,8 @@ impl App {
                     welcome: &mut self.greet,
                 };
                 let step = self.fix.show(ui, profile, shared);
-                match step {
-                    Some(tips::Step::FindServer) => self.open(Page::Servers),
-                    Some(tips::Step::Test) => self.open(Page::Test),
-                    None => {}
+                if let Some(step) = step {
+                    self.go(step);
                 }
             }
         }

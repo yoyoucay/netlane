@@ -1,6 +1,9 @@
 //! Building blocks that all pages share.
 
-use netlane::i18n::tr;
+use netlane::{
+    i18n::tr,
+    tips::{self, Tip},
+};
 use std::time::{Duration, Instant};
 
 use eframe::egui::{
@@ -252,6 +255,28 @@ const TOAST_TIME: Duration = Duration::from_secs(4);
 
 fn toasts_id() -> Id {
     Id::new("toasts")
+}
+
+/// What the player can do, with a button where a page of netlane helps.
+pub fn tips(ui: &mut Ui, tips: &[Tip]) -> Option<tips::Step> {
+    let mut picked = None;
+    ui.spacing_mut().item_spacing.y = 10.0;
+    for tip in tips {
+        step(ui, "", &Step::Done(&tip.text, tip.fine));
+        let label = match tip.step {
+            Some(tips::Step::FindServer) => tr("Open Servers"),
+            Some(tips::Step::Test) => tr("Open Test"),
+            Some(tips::Step::Programs) => tr("Open PC"),
+            None => continue,
+        };
+        ui.horizontal(|ui| {
+            ui.add_space(34.0);
+            if ui.button(label).clicked() {
+                picked = tip.step;
+            }
+        });
+    }
+    picked
 }
 
 /// A small cross for the end of a row, where words have no room.
