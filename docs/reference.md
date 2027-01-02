@@ -72,7 +72,7 @@ Then `netlane --game mygame`.
 
 ## In the background
 
-Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. It moves on to a game that you start, unless the chosen one is still open. A game that you pick yourself stays. Click the icon to open it again, right-click it to quit. "Start with Windows", in the setup or on the Optimize page, brings up only this icon after you sign in.
+Windows only. Closing the window leaves an icon beside the clock, and netlane keeps watching. It moves on to a game that you start, unless the chosen one is still open. A game that you pick yourself stays. Click the icon to open it again, right-click it to quit. "Start with Windows", in the setup or in the settings, brings up only this icon after you sign in.
 
 While a game is open, the icon shows how it goes. The mouse over it says it in words:
 
@@ -92,7 +92,7 @@ While the game is open, a message tells you about:
 - Lag: three times from the same place within a minute. It says whether that is your home network, your internet or the game server.
 - Heat: the graphics card is hot for 30 seconds. See "Graphics card" below for what counts as hot.
 
-There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off on the Optimize page.
+There is at most one message a minute, and the same cause comes again after five minutes. Windows usually holds messages back during full-screen games, so there is also a sound. All of it can be switched off in the settings, under Notifications.
 
 ## VPN
 
@@ -153,7 +153,7 @@ Many games draw fewer pictures while another window is in front, so read the FPS
 
 ## Text size and font
 
-Under Optimize. The overlay has a font of its own among its settings. Ctrl and plus or minus also work. netlane enlarges its window if it has become too small for the text.
+In the settings, under Appearance. The overlay has a font of its own, under "Change its look". Ctrl and plus or minus also work. netlane enlarges its window if it has become too small for the text.
 
 ## Screen Mirroring
 
@@ -200,13 +200,13 @@ Addresses change over time, those of Epic most often. If many show "no answer", 
 
 ## Overlay
 
-Windows only, under Optimize, or "Show overlay" in the menu of the icon. It is off at first.
+Windows only, in the settings, or "Show overlay" in the menu of the icon. It is off at first.
 
 - Values: ping, lag in the last minute, temperature and use of the graphics card, use of processor and memory, play time, and the clock. A "-" means that the value is not known.
 - "Internet" instead of "Ping" means that the game doesn't show its server, and the internet connection is measured.
-- It shows in a corner of the game's window as long as the chosen game is open, also while netlane is minimized or only an icon, and above other programs. While the game is minimized, it uses the corner of the screen. "Only while the game is in front" hides it in between. On the Optimize page, a preview shows in the corner of the screen.
-- A game in exclusive full screen leaves no room for other windows. netlane notices that, and says so in a message and on the Optimize page.
-- Without a game, it only appears as a preview on the page Optimize, after a change or with "Show preview".
+- It shows in a corner of the game's window as long as the chosen game is open, also while netlane is minimized or only an icon, and above other programs. While the game is minimized, it uses the corner of the screen. "Only while the game is in front" hides it in between. In its settings, a preview shows in the corner of the screen.
+- A game in exclusive full screen leaves no room for other windows. netlane notices that, and says so in a message and in its settings.
+- Without a game, it only appears as a preview while its settings are open, after a change or with "Show preview".
 - Look: corner, list or one line, three text sizes, colors, and transparency of the background from 0% to 100%. The text stays solid, and gets a shadow as the background disappears. "Reset appearance" brings the first look back.
 - Values of the PC are read every two seconds, and only if one of them is shown.
 - FPS and stutters need the permission under "FPS and stutter". Without it, they show "-".
@@ -244,7 +244,7 @@ The page PC and `netlane apps` show for each program:
 - Yellow means a lot: from 5% of the processor, 500 MB of memory or 10% of the graphics card.
 - "Close" asks a program to close its windows, like its own X button, so it can still ask to save. Programs that hide beside the clock keep running, and netlane says so. Closing needs Windows.
 - Games, parts of Windows and programs without a window cannot be selected. "Manage startup apps" opens the settings of Windows for those.
-- netlane remembers what you close, separately for each game. When that game starts while some of it is open, it asks once, above the page or with a message beside the clock. Switching a program off in the question makes netlane forget it. "Not now" changes nothing. Optimize has a switch that ends the question.
+- netlane remembers what you close, separately for each game. When that game starts while some of it is open, it asks once, above the page or with a message beside the clock. Switching a program off in the question makes netlane forget it. "Not now" changes nothing. A switch in the settings, under Notifications, ends the question.
 - Programs are listed under the name that their makers wrote into the file, such as "Google Chrome". Without one, it is the file name. Titles of windows are only used for games.
 - Chat windows, browsers and game stores never count as games, also if they were added by mistake. They are in `NO_GAMES` in `src/profile.rs`.
 - The memory that is free again is measured before and after. Other programs change it too, so it can differ from the estimate.

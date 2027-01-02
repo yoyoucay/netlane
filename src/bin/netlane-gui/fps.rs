@@ -102,20 +102,18 @@ impl Fps {
             };
             widgets::toast(ui.ctx(), text);
         }
-        theme::heading(ui, tr("FPS and stutter"), theme::HEADLINE);
-        theme::muted(
-            ui,
-            tr(
-                "Shows whether a bad moment came from your PC or from the internet. Windows tells Netlane when your game draws a picture, so nothing goes into the game.",
-            ),
-        );
-        ui.add_space(4.0);
         match self.access {
             Access::Impossible => {}
             Access::Denied => {
                 ui.label(tr(
-                    "Windows needs your permission once. Your user joins the Windows group Performance Log Users, which may see such information. You can undo this at any time.",
+                    "Shows the FPS of your game in the overlay and in History. Windows needs your permission once.",
                 ));
+                theme::muted(
+                    ui,
+                    tr(
+                        "Your user joins the Windows group Performance Log Users. You can undo this at any time.",
+                    ),
+                );
                 let ready = !self.job.running();
                 if ui
                     .add_enabled(ready, theme::primary(tr("Allow FPS")))
@@ -131,11 +129,12 @@ impl Fps {
                 self.show_remove(ui);
             }
             Access::Allowed => {
-                widgets::switch(ui, on, tr("Read FPS while you play"));
-                theme::muted(
+                widgets::switch_with_hint(
                     ui,
+                    on,
+                    tr("Read FPS while you play"),
                     tr(
-                        "You see the FPS in History after the game, and in the overlay if you choose it there.",
+                        "Shows whether a bad moment came from your PC or from the internet. Windows tells Netlane when your game draws a picture, so nothing goes into the game. You see the FPS in History, and in the overlay if you choose it there.",
                     ),
                 );
                 if let Some(problem) = &self.problem {

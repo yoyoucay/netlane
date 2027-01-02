@@ -27,7 +27,7 @@ struct Stop {
     text: &'static str,
 }
 
-fn stops() -> [Stop; 8] {
+fn stops() -> [Stop; 9] {
     [
         Stop {
             place: Place::Game,
@@ -60,15 +60,9 @@ fn stops() -> [Stop; 8] {
         Stop {
             place: Place::Tab(Page::Fix),
             title: tr("Optimize"),
-            text: if cfg!(windows) {
-                tr(
-                    "See what lowers your ping, give your game priority, and choose messages and the overlay. You can undo the changes to your PC here.",
-                )
-            } else {
-                tr(
-                    "See what lowers your ping, and give your game priority. You can undo the changes to your PC here.",
-                )
-            },
+            text: tr(
+                "See what lowers your ping, and give your game priority. You can undo the changes to your PC here.",
+            ),
         },
         Stop {
             place: Place::Tab(Page::Gpu),
@@ -83,6 +77,17 @@ fn stops() -> [Stop; 8] {
             text: tr(
                 "See how your games went and at which hours they lag. You can also save a report for your internet provider.",
             ),
+        },
+        Stop {
+            place: Place::Tab(Page::Settings),
+            title: tr("Settings"),
+            text: if cfg!(windows) {
+                tr(
+                    "Choose messages, the overlay, the language and the look of Netlane behind the gear.",
+                )
+            } else {
+                tr("Choose the language and the look of Netlane behind the gear.")
+            },
         },
         Stop {
             place: Place::Feedback,
@@ -311,6 +316,7 @@ mod tests {
             Page::Fix,
             Page::Gpu,
             Page::History,
+            Page::Settings,
             Page::Live,
         ];
         assert_eq!(pages, all);

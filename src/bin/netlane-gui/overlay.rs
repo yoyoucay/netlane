@@ -65,12 +65,12 @@ pub fn shut_out() -> &'static str {
 }
 
 pub fn show_form(ui: &mut egui::Ui, form: &mut Form, preview: &mut bool, shut_out_now: bool) {
-    theme::heading(ui, tr("Overlay"), theme::HEADLINE);
-    widgets::switch(ui, &mut form.on, tr("Show an overlay on top of your game"));
-    theme::muted(
+    widgets::switch_with_hint(
         ui,
+        &mut form.on,
+        tr("Show an overlay on top of your game"),
         tr(
-            "A small window above the game, also while Netlane is minimized or closed to its icon. Use borderless or windowed mode in your game, because exclusive full screen can hide it.",
+            "A small window above the game that lets clicks through and doesn't touch your game. Use borderless or windowed mode, because exclusive full screen can hide it. If your game doesn't allow other windows above it, switch the overlay off.",
         ),
     );
     motion::reveal(ui, "overlay", form.on, |ui| {
@@ -97,6 +97,24 @@ fn show_choices(ui: &mut egui::Ui, form: &mut Form, preview: &mut bool, shut_out
     choose(ui, &mut form.when, &When::ALL.map(|w| (w, w.name())));
     title(ui, tr("Position"));
     choose(ui, &mut form.corner, &Corner::ALL.map(|c| (c, c.name())));
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        let text = if *preview {
+            tr("Hide preview")
+        } else {
+            tr("Show preview")
+        };
+        if ui.button(text).clicked() {
+            *preview = !*preview;
+        }
+    });
+    ui.add_space(4.0);
+    egui::CollapsingHeader::new(tr("Change its look"))
+        .id_salt("look")
+        .show_unindented(ui, |ui| show_look(ui, form));
+}
+
+fn show_look(ui: &mut egui::Ui, form: &mut Form) {
     title(ui, tr("Layout"));
     choose(
         ui,
@@ -112,10 +130,6 @@ fn show_choices(ui: &mut egui::Ui, form: &mut Form, preview: &mut bool, shut_out
     let mut clear = 100 - form.opacity.min(100);
     ui.add(egui::Slider::new(&mut clear, 0..=100).suffix("%"));
     form.opacity = 100 - clear;
-    theme::muted(
-        ui,
-        tr("Only the background becomes transparent. The text stays clear."),
-    );
     title(ui, tr("Background color"));
     swatches(ui, &mut form.background, &BACKGROUNDS);
     title(ui, tr("Text color"));
@@ -132,25 +146,9 @@ fn show_choices(ui: &mut egui::Ui, form: &mut Form, preview: &mut bool, shut_out
         tr("Color values green, yellow or red by how good they are"),
     );
     ui.add_space(4.0);
-    ui.horizontal(|ui| {
-        let text = if *preview {
-            tr("Hide preview")
-        } else {
-            tr("Show preview")
-        };
-        if ui.button(text).clicked() {
-            *preview = !*preview;
-        }
-        if ui.button(tr("Reset appearance")).clicked() {
-            form.reset_look();
-        }
-    });
-    theme::muted(
-        ui,
-        tr(
-            "When you change something here, a preview appears in the corner of your screen. The overlay lets clicks through and doesn't touch your game. If your game doesn't allow other windows above it, switch the overlay off.",
-        ),
-    );
+    if ui.button(tr("Reset appearance")).clicked() {
+        form.reset_look();
+    }
 }
 
 fn title(ui: &mut egui::Ui, text: &str) {

@@ -31,17 +31,12 @@ pub fn show(ui: &mut egui::Ui, setup: &Setup) -> Option<Forget> {
         theme::muted(
             ui,
             tr(
-                "Nothing yet. While this game is chosen, Netlane remembers the programs you close, the power limit you set and an overlay of its own.",
+                "Nothing yet. Netlane remembers the programs you close and the power limit you set for this game.",
             ),
         );
         return None;
     }
-    theme::muted(
-        ui,
-        tr(
-            "Netlane offers to close programs and to set the power limit when the game starts. Its own overlay is used by itself.",
-        ),
-    );
+    theme::muted(ui, tr("Netlane offers these when the game starts."));
     ui.add_space(4.0);
     widgets::card(ui, |ui| {
         for exe in &setup.programs {

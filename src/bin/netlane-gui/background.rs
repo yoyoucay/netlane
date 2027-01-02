@@ -280,7 +280,8 @@ impl Background {
         let mut own = self.has_own_overlay();
         ui.add_space(4.0);
         let text = tr!("Only for {game}", game = name);
-        if widgets::switch(ui, &mut own, &text).changed() {
+        let hint = tr("Keeps the overlay settings of this game apart from those of other games.");
+        if widgets::switch_with_hint(ui, &mut own, &text, hint).changed() {
             if own {
                 let form = self.form.overlay.clone();
                 self.form.own_overlays.insert(key, form);
@@ -288,10 +289,6 @@ impl Background {
                 self.forget_own_overlay();
             }
         }
-        theme::muted(
-            ui,
-            tr("Keeps the overlay settings of this game apart from those of other games."),
-        );
     }
 
     /// Call it with the key and the name of the game whenever another one is chosen.
@@ -477,18 +474,48 @@ impl Background {
         }
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui) {
+    /// The switches about starting, closing and updates.
+    pub fn show_start(&mut self, ui: &mut egui::Ui) {
+        if self.tray.is_some() {
+            let hint =
+                tr("Only the small icon appears, so Netlane is ready when you start a game.");
+            let text = tr("Start with Windows");
+            if widgets::switch_with_hint(ui, &mut self.autostart, text, hint).changed() {
+                let result = sys::start_with_system(self.autostart);
+                self.autostart_problem = result.err().map(remembered);
+                self.autostart = sys::starts_with_system();
+            }
+            if let Some(problem) = &self.autostart_problem {
+                ui.label(tr("We couldn't change this setting. Try again."));
+                theme::muted(ui, problem);
+            }
+            widgets::switch_with_hint(
+                ui,
+                &mut self.form.keep_running,
+                tr("Keep running when the window is closed"),
+                tr(
+                    "Netlane stays as a small icon beside the clock. While you play, a green dot means all good, a yellow triangle means slow or some lag, and a red square means a lot of lag. Right-click the icon to quit.",
+                ),
+            );
+        }
+        widgets::switch_with_hint(
+            ui,
+            &mut self.form.look_for_updates,
+            tr("Check for updates once a day"),
+            tr(
+                "Checks GitHub for a new version. Nothing is installed until you select Update at the bottom.",
+            ),
+        );
+    }
+
+    pub fn show_notifications(&mut self, ui: &mut egui::Ui) {
         let Some(tray) = &self.tray else { return };
-        theme::heading(ui, tr("While you play"), theme::HEADLINE);
-        widgets::switch(
+        widgets::switch_with_hint(
             ui,
             &mut self.form.alerts,
             tr("Notify me about lag, heat and full memory"),
-        );
-        theme::muted(
-            ui,
             tr(
-                "Only while your game is open, and at most once a minute. Each message says what to do.",
+                "Only while your game is open, and at most once a minute. In full-screen games, Windows usually shows messages after the game, but you still hear the sound.",
             ),
         );
         ui.add_enabled_ui(self.form.alerts, |ui| {
@@ -503,66 +530,17 @@ impl Background {
                 }
             });
         });
-        theme::muted(
-            ui,
-            tr(
-                "In full-screen games, Windows usually shows messages after the game. You still hear the sound.",
-            ),
-        );
-        ui.add_space(6.0);
         widgets::switch(
             ui,
             &mut self.form.summary,
             tr("Show a summary after each game"),
         );
-        ui.add_space(6.0);
-        widgets::switch(
+        widgets::switch_with_hint(
             ui,
             &mut self.form.close_again,
             tr("Ask to close the same programs as last time"),
-        );
-        theme::muted(
-            ui,
             tr(
                 "Netlane remembers the programs you close on the PC page for each game. It always asks before closing them.",
-            ),
-        );
-        ui.add_space(6.0);
-        widgets::switch(
-            ui,
-            &mut self.form.keep_running,
-            tr("Keep running when the window is closed"),
-        );
-        theme::muted(
-            ui,
-            tr(
-                "Netlane stays as a small icon beside the clock. While you play, a green dot means all good, a yellow triangle means slow or some lag, and a red square means a lot of lag. Right-click the icon to quit.",
-            ),
-        );
-        ui.add_space(6.0);
-        if widgets::switch(ui, &mut self.autostart, tr("Start with Windows")).changed() {
-            let result = sys::start_with_system(self.autostart);
-            self.autostart_problem = result.err().map(remembered);
-            self.autostart = sys::starts_with_system();
-        }
-        theme::muted(
-            ui,
-            tr("Only the small icon appears, so Netlane is ready when you start a game."),
-        );
-        if let Some(problem) = &self.autostart_problem {
-            ui.label(tr("We couldn't change this setting. Try again."));
-            theme::muted(ui, problem);
-        }
-        ui.add_space(6.0);
-        widgets::switch(
-            ui,
-            &mut self.form.look_for_updates,
-            tr("Check for updates once a day"),
-        );
-        theme::muted(
-            ui,
-            tr(
-                "Checks GitHub for a new version. Nothing is installed until you select Update at the bottom.",
             ),
         );
     }

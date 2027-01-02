@@ -279,7 +279,7 @@ impl Error {
                 tr("We couldn't install scrcpy, the tool that shows your phone. Open its page, install it yourself, then try again.").into()
             }
             Self::FramesDenied => {
-                tr("Windows doesn't let Netlane see the FPS yet. Allow it under Optimize, then sign in to Windows again.").into()
+                tr("Windows doesn't let Netlane see the FPS yet. Allow it under Settings, Overlay, then sign in to Windows again.").into()
             }
             Self::NoGpu => {
                 tr("No graphics card found. Install the newest driver from its maker, then restart Netlane.").into()

@@ -37,6 +37,7 @@ use crate::{
     motion, notice,
     ready::Ready,
     servers::Servers,
+    settings,
     setup::{Forget, Setup},
     size,
     test::Test,
@@ -70,6 +71,7 @@ pub enum Page {
     History,
     /// Only there if the player has picked one in the setup.
     Extras,
+    Settings,
 }
 
 /// What the user picked in the top bar.
@@ -262,6 +264,7 @@ pub struct App {
     habits: Habits,
     powers: BTreeMap<String, i32>,
     extras: Extras,
+    settings: settings::Settings,
     size: size::Memory,
     again: Again,
     follower: Follower,
@@ -341,6 +344,7 @@ impl App {
             habits: settings.habits,
             powers: settings.powers,
             extras,
+            settings: settings::Settings::default(),
             size: size::Memory::new(context.storage),
             again: Again::default(),
             follower: Follower::default(),
@@ -617,12 +621,22 @@ impl App {
                     tr("Open Screen Mirroring or Livestream"),
                 ));
             }
+            /// With less, the tabs move together.
+            const ROOMY: f32 = 900.0;
             let ctx = ui.ctx().clone();
+            if ui.available_width() < ROOMY {
+                ui.spacing_mut().item_spacing.x = 2.0;
+            }
             let place = |page, area| tour::mark(&ctx, Place::Tab(page), area);
             if let Some(page) = widgets::tabs_with_places(ui, self.page, &pages, place) {
                 self.open(page);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let on = self.page == Page::Settings;
+                let place = |area| tour::mark(&ctx, Place::Tab(Page::Settings), area);
+                if widgets::gear(ui, on, tr("Settings"), place) {
+                    self.open(Page::Settings);
+                }
                 self.game_picker(ui);
             });
         });
@@ -709,6 +723,15 @@ impl App {
                 self.gpu.show(ui, games);
             }
             Page::Extras => self.extras.show(ui),
+            Page::Settings => {
+                let shared = settings::Shared {
+                    background: &mut self.background,
+                    welcome: &mut self.greet,
+                    face: &mut self.face,
+                    language: &mut self.language,
+                };
+                self.settings.show(ui, shared);
+            }
             Page::Fix => {
                 let (profile, args) = (self.profile(), self.choice_args());
                 let tips = tips::tips(&tips::Known {
@@ -722,10 +745,7 @@ impl App {
                 let shared = Shared {
                     game_args: &args,
                     programs: &mut self.programs,
-                    background: &mut self.background,
                     tips: &tips,
-                    welcome: &mut self.greet,
-                    face: &mut self.face,
                     setup: &setup,
                     forget: &mut forget,
                 };
@@ -1155,7 +1175,8 @@ impl eframe::App for App {
             size::make_room(ctx);
         }
         let greeting = self.welcome.is_some() || self.must_agree();
-        let preview = !hidden && !greeting && self.page == Page::Fix;
+        let preview =
+            !hidden && !greeting && self.page == Page::Settings && self.settings.shows_overlay();
         if hidden || greeting || self.page != Page::Gpu {
             let needed = greeting || self.help.needs_card() || self.background.playing();
             self.gpu.hide(if self.rounds < FIRST_ROUNDS {
@@ -1216,13 +1237,8 @@ impl eframe::App for App {
             .frame(bar.inner_margin(Margin::symmetric(20, 2)))
             .show_separator_line(false)
             .show(ui, |ui| {
-                self.help.show_line(
-                    ui,
-                    &mut self.updater,
-                    &mut self.about,
-                    &mut self.tour,
-                    &mut self.language,
-                );
+                self.help
+                    .show_line(ui, &mut self.updater, &mut self.about, &mut self.tour);
             });
         self.show_help(ui.ctx());
         self.about.show(ui.ctx());

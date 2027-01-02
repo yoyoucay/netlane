@@ -75,9 +75,11 @@ Closing programs, the overlay, the icon beside the clock, messages and the value
 | Live | Ping, and the part of the route that causes the lag |
 | Servers | The nearest server, for games with a server list |
 | Test | The cause of the lag, compared with your earlier tests. Run it during a match. Also a quick check before you play |
-| Optimize | Recommendations, network priority, overlay and messages |
+| Optimize | Recommendations, network priority, and your settings for each game |
 | PC | Resource use, closing programs, and cooling the graphics card |
 | History | Results of past games, lag by time of day, and a report for your internet provider |
+| Extras | Opens Screen Mirroring and Livestream, if they are installed |
+| Settings (gear) | Messages, overlay, FPS, language, text size, font, and start with Windows |
 
 ![The History page with lag by time of day](docs/images/history.png)
 

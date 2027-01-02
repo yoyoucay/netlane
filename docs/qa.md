@@ -17,6 +17,7 @@ For the trial on real Windows:
 1. Select both programs in the setup (W75).
 2. "Test without streaming" with a game open, then an unlisted or private stream (W77).
 3. Screen Mirroring with an Android phone (W76).
+4. The settings behind the gear (W78), and "Allow FPS" there.
 
 ## Version 0.21.0, 2 January 2027
 
