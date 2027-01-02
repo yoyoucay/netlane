@@ -8,6 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use chrono::Local;
 use eframe::egui;
 use netlane::{
     analysis::{Segment, ms, times},
@@ -16,10 +17,11 @@ use netlane::{
     i18n::tr,
     profile::Profile,
     target::Target,
-    verdict::Kind,
+    trials::{self, Trial},
+    verdict::{Kind, Quality},
 };
 
-use crate::{column, motion, remembered, theme, widgets};
+use crate::{Side, motion, remembered, sides, theme, widgets};
 
 pub enum Action {
     None,
@@ -49,99 +51,22 @@ enum State {
 
 pub struct Test {
     state: State,
-    /// Result of the last finished test, to compare the next one with.
-    last: Option<Outcome>,
-    compared: Option<String>,
+    /// Newest first. `None` until the page is opened.
+    trials: Option<Vec<Trial>>,
+    /// Date of the earlier test, and how this one differs.
+    compared: Option<(String, String)>,
+    asked_to_delete: bool,
     game: String,
     with_load: bool,
-}
-
-fn lag(count: usize) -> String {
-    match count {
-        0 => tr("no lag").into(),
-        count => tr!("lagged {times}", times = times(count)),
-    }
-}
-
-struct Outcome {
-    game: String,
-    target: String,
-    to_server: bool,
-    vpn: Option<String>,
-    ping: f64,
-    spikes: usize,
-}
-
-impl Outcome {
-    fn of(game: &str, report: &Report) -> Option<Self> {
-        let server = report.idle.summary(Segment::Remote)?;
-        Some(Self {
-            game: game.into(),
-            target: report.target.clone(),
-            to_server: report.to_server,
-            vpn: report.path.vpn.clone(),
-            ping: server.median,
-            spikes: Segment::ALL
-                .into_iter()
-                .map(|s| report.idle.spikes(s))
-                .sum(),
-        })
-    }
-
-    fn compare(&self, before: &Self) -> Option<String> {
-        match (&before.vpn, &self.vpn) {
-            (None, Some(vpn)) => self.compare_vpn(vpn, self, before),
-            (Some(vpn), None) => self.compare_vpn(vpn, before, self),
-            // Two servers cannot be compared, so another target gives nothing.
-            _ => (self.target == before.target).then(|| {
-                tr!(
-                    "Ping: {before} before, {now} now. Lag: {lag_before} before, {lag_now} now.",
-                    before = ms(before.ping),
-                    now = ms(self.ping),
-                    lag_before = times(before.spikes),
-                    lag_now = times(self.spikes)
-                )
-            }),
-        }
-    }
-
-    /// Games often connect to another server when a VPN is switched, so the same game is enough.
-    fn compare_vpn(&self, vpn: &str, with: &Self, without: &Self) -> Option<String> {
-        const NOTICEABLE_MS: f64 = 5.0;
-        const NOTICEABLE_LAG: usize = 2;
-        if with.game != without.game || with.to_server != without.to_server {
-            return None;
-        }
-        let better = if with.spikes.abs_diff(without.spikes) >= NOTICEABLE_LAG {
-            Some(with.spikes < without.spikes)
-        } else if (with.ping - without.ping).abs() >= NOTICEABLE_MS {
-            Some(with.ping < without.ping)
-        } else {
-            None
-        };
-        let advice = match better {
-            Some(true) => tr("Your connection is better with the VPN on."),
-            Some(false) => tr("Your connection is better with the VPN off."),
-            None => tr("The VPN makes no clear difference."),
-        };
-        Some(tr!(
-            "With {vpn}: ping {ping_on}, {lag_on}. Without: ping {ping_off}, {lag_off}. {advice}",
-            vpn = vpn,
-            ping_on = ms(with.ping),
-            lag_on = lag(with.spikes),
-            ping_off = ms(without.ping),
-            lag_off = lag(without.spikes),
-            advice = advice
-        ))
-    }
 }
 
 impl Default for Test {
     fn default() -> Self {
         Self {
             state: State::Idle,
-            last: None,
+            trials: None,
             compared: None,
+            asked_to_delete: false,
             game: String::new(),
             with_load: false,
         }
@@ -216,20 +141,30 @@ impl Test {
                 }
                 Ok(Message::Done(result)) => match *result {
                     Ok(report) => {
-                        let now = Outcome::of(&self.game, &report);
-                        self.compared = self
-                            .last
-                            .take()
-                            .zip(now.as_ref())
-                            .and_then(|(before, now)| now.compare(&before));
-                        self.last = now;
+                        let earlier = self.trials.take().unwrap_or_else(load);
+                        self.compared = None;
+                        self.trials = Some(match Trial::of(&self.game, &report, Local::now()) {
+                            Some(now) => {
+                                self.compared = now
+                                    .compare_with_last(&earlier)
+                                    .map(|(before, text)| (date(before), text));
+                                trials::save(now).unwrap_or_else(|error| {
+                                    remembered(error);
+                                    earlier
+                                })
+                            }
+                            None => earlier,
+                        });
                         State::Done(Box::new(report))
                     }
                     Err(Error::Cancelled) => State::Idle,
                     Err(error) => State::Failed(remembered(error)),
                 },
                 Err(TryRecvError::Empty) => return false,
-                Err(TryRecvError::Disconnected) => State::Failed("the test stopped early".into()),
+                Err(TryRecvError::Disconnected) => State::Failed(
+                    tr("The test ended early. Start it again. If this keeps happening, choose Feedback at the bottom right.")
+                        .into(),
+                ),
             };
             return true;
         }
@@ -237,35 +172,141 @@ impl Test {
 
     pub fn show(&mut self, ui: &mut egui::Ui, has_net_mode: bool) -> Action {
         let mut action = Action::None;
-        column(ui, |ui| match &self.state {
-            State::Idle => {
-                theme::heading(ui, tr("Find out why your game lags"), theme::HEADLINE);
-                theme::muted(
-                    ui,
-                    tr("Start the test during a match or in the game world, not in a menu."),
-                );
-                ui.add_space(8.0);
-                action = start_controls(ui, &mut self.with_load, tr("Start test"));
+        self.trials.get_or_insert_with(load);
+        sides(ui, |ui, side| {
+            if side == Side::Right {
+                self.show_trials(ui);
+                return;
             }
-            State::Running(running) => show_running(ui, running),
-            State::Failed(error) => {
-                theme::heading(ui, tr("We couldn't finish the test"), theme::HEADLINE);
-                ui.label(error);
-                ui.add_space(8.0);
-                action = start_controls(ui, &mut self.with_load, tr("Start test again"));
-            }
-            State::Done(report) => {
-                action = show_report(ui, report, has_net_mode, self.compared.as_deref());
-                ui.add_space(12.0);
-                if let Action::Start =
-                    start_controls(ui, &mut self.with_load, tr("Start test again"))
-                {
-                    action = Action::Start;
+            match &self.state {
+                State::Idle => {
+                    theme::heading(ui, tr("Find out why your game lags"), theme::HEADLINE);
+                    theme::muted(
+                        ui,
+                        tr("Start the test during a match or in the game world, not in a menu."),
+                    );
+                    ui.add_space(8.0);
+                    action = start_controls(ui, &mut self.with_load, tr("Start test"));
+                }
+                State::Running(running) => show_running(ui, running),
+                State::Failed(error) => {
+                    theme::heading(ui, tr("We couldn't finish the test"), theme::HEADLINE);
+                    ui.label(error);
+                    ui.add_space(8.0);
+                    action = start_controls(ui, &mut self.with_load, tr("Start test again"));
+                }
+                State::Done(report) => {
+                    action = show_report(ui, report, has_net_mode, self.compared.as_ref());
+                    ui.add_space(12.0);
+                    if let Action::Start =
+                        start_controls(ui, &mut self.with_load, tr("Start test again"))
+                    {
+                        action = Action::Start;
+                    }
                 }
             }
         });
+        self.ask(ui.ctx());
         action
     }
+
+    fn show_trials(&mut self, ui: &mut egui::Ui) {
+        const SHOWN: usize = 12;
+        let trials = self.trials.as_deref().unwrap_or_default();
+        if trials.is_empty() {
+            return;
+        }
+        widgets::card(ui, |ui| {
+            theme::heading(ui, tr("Your tests"), theme::SECTION);
+            egui::Grid::new("trials")
+                .num_columns(6)
+                .spacing([20.0, 8.0])
+                .show(ui, |ui| {
+                    for title in [
+                        tr("Date"),
+                        tr("Game"),
+                        tr("VPN"),
+                        tr("Ping"),
+                        tr("Lost"),
+                        tr("Lag"),
+                    ] {
+                        ui.label(egui::RichText::new(title).color(theme::MUTED));
+                    }
+                    ui.end_row();
+                    for trial in trials.iter().take(SHOWN) {
+                        ui.label(date(trial));
+                        ui.label(if trial.game.is_empty() {
+                            tr("Internet only")
+                        } else {
+                            &trial.game
+                        });
+                        ui.label(trial.vpn.as_deref().unwrap_or(tr("none")));
+                        let ping = egui::RichText::new(ms(trial.ping))
+                            .color(theme::quality(Quality::of(trial.ping)));
+                        ui.label(ping).on_hover_text(if trial.to_server {
+                            tr("To the game server")
+                        } else {
+                            tr("To the internet")
+                        });
+                        ui.label(format!("{:.1}%", trial.lost_percent));
+                        ui.label(match trial.lags {
+                            0 => tr("none").into(),
+                            count => times(count),
+                        });
+                        ui.end_row();
+                    }
+                });
+            ui.add_space(6.0);
+            if ui.button(tr("Delete tests")).clicked() {
+                self.asked_to_delete = true;
+            }
+        });
+    }
+
+    fn ask(&mut self, ctx: &egui::Context) {
+        if !self.asked_to_delete {
+            return;
+        }
+        let answer = widgets::confirm(
+            ctx,
+            tr("Delete all tests?"),
+            tr(
+                "All test results are deleted, and the next test has nothing to compare with. This can't be undone.",
+            ),
+            tr("Delete tests"),
+        );
+        match answer {
+            None => return,
+            Some(false) => {}
+            Some(true) => {
+                let message = match trials::delete_all() {
+                    Ok(()) => tr("Tests deleted").to_owned(),
+                    Err(error) => tr!(
+                        "We couldn't delete this. {reason}",
+                        reason = remembered(error)
+                    ),
+                };
+                self.trials = None;
+                self.compared = None;
+                widgets::toast(ctx, message);
+            }
+        }
+        self.asked_to_delete = false;
+    }
+}
+
+/// Without the earlier tests, only the comparison is missing.
+fn load() -> Vec<Trial> {
+    trials::load().unwrap_or_else(|error| {
+        remembered(error);
+        Vec::new()
+    })
+}
+
+fn date(trial: &Trial) -> String {
+    trial
+        .at()
+        .map_or_else(String::new, |at| at.format(tr("%d %b, %H:%M")).to_string())
 }
 
 fn start_controls(ui: &mut egui::Ui, with_load: &mut bool, label: &str) -> Action {
@@ -332,7 +373,7 @@ fn show_report(
     ui: &mut egui::Ui,
     report: &Report,
     has_net_mode: bool,
-    compared: Option<&str>,
+    compared: Option<&(String, String)>,
 ) -> Action {
     let mut action = Action::None;
     if report.findings.is_empty() {
@@ -358,8 +399,9 @@ fn show_report(
         ui.add_space(14.0);
     }
 
-    if let Some(compared) = compared {
-        theme::heading(ui, tr("Compared with your last test"), theme::SECTION);
+    if let Some((date, compared)) = compared {
+        let title = tr!("Compared with your test from {date}", date = date);
+        theme::heading(ui, &title, theme::SECTION);
         ui.add(egui::Label::new(compared).wrap());
         ui.add_space(14.0);
     }
@@ -458,57 +500,4 @@ fn show_details(ui: &mut egui::Ui, report: &Report) {
             );
         }
     });
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Outcome;
-
-    #[test]
-    fn only_tests_of_the_same_server_are_compared() {
-        let outcome = |target: &str, ping, spikes| Outcome {
-            game: "Game".into(),
-            to_server: true,
-            vpn: None,
-            target: target.into(),
-            ping,
-            spikes,
-        };
-        let before = outcome("a", 48.0, 6);
-        assert_eq!(
-            outcome("a", 31.0, 1).compare(&before).as_deref(),
-            Some("Ping: 48 ms before, 31 ms now. Lag: 6 times before, 1 time now.")
-        );
-        assert_eq!(outcome("b", 31.0, 1).compare(&before), None);
-    }
-
-    #[test]
-    fn tells_whether_the_vpn_is_worth_it() {
-        let outcome = |game: &str, vpn: Option<&str>, ping, spikes| Outcome {
-            game: game.into(),
-            // Another server each time, as after a new connection.
-            target: format!("{ping}"),
-            to_server: true,
-            vpn: vpn.map(Into::into),
-            ping,
-            spikes,
-        };
-        let with = |ping, spikes| outcome("a", Some("Cloudflare WARP"), ping, spikes);
-        let without = |ping, spikes| outcome("a", None, ping, spikes);
-        assert_eq!(
-            with(14.0, 0).compare(&without(3.0, 0)).as_deref(),
-            Some(
-                "With Cloudflare WARP: ping 14 ms, no lag. Without: ping 3 ms, no lag. Your connection is better with the VPN off."
-            )
-        );
-        let ends = |a: Outcome, b: Outcome, end: &str| {
-            assert!(
-                a.compare(&b).is_some_and(|text| text.ends_with(end)),
-                "{end}"
-            );
-        };
-        ends(without(30.0, 9), with(38.0, 1), "with the VPN on.");
-        ends(without(30.0, 1), with(32.0, 0), "no clear difference.");
-        assert_eq!(outcome("b", None, 3.0, 0).compare(&with(9.0, 0)), None);
-    }
 }
