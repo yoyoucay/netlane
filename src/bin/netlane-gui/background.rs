@@ -301,6 +301,9 @@ impl Background {
                 _ => {}
             }
             self.looked = Some(now);
+            if let Ok(memory) = sys::memory() {
+                self.alerts.memory(now, memory.percent());
+            }
         }
         let recorder = self.recorder.as_mut()?;
         if let Some(Snapshot { card, .. }) = card {
@@ -384,7 +387,7 @@ impl Background {
         widgets::switch(
             ui,
             &mut self.form.alerts,
-            tr("Notify me about lag and a hot graphics card"),
+            tr("Notify me about lag, heat and full memory"),
         );
         theme::muted(
             ui,
