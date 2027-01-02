@@ -45,6 +45,9 @@ const REPAINT_EVERY: Duration = Duration::from_millis(200);
 const FIELD: Margin = Margin::symmetric(8, 6);
 const REPAINT_HIDDEN_EVERY: Duration = Duration::from_secs(1);
 const LOOK_FOR_GAMES: Duration = Duration::from_secs(5);
+/// The window and the sensors both load the driver of the graphics card. At the same moment, they
+/// can block each other, and the window never appears. So the sensors wait for the first pictures.
+const FIRST_ROUNDS: u8 = 4;
 const SETTINGS: &str = "settings";
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -231,6 +234,8 @@ pub struct App {
     again: Again,
     follower: Follower,
     looked: Instant,
+    /// How often the program has looked after everything since the start.
+    rounds: u8,
 }
 
 impl App {
@@ -289,6 +294,7 @@ impl App {
             again: Again::default(),
             follower: Follower::default(),
             looked: Instant::now(),
+            rounds: 0,
         };
         app.fix.follow_game(app.profile());
         app.restart_monitor();
@@ -971,16 +977,18 @@ impl eframe::App for App {
             self.background.handle_close(ctx);
         }
         let hidden = self.background.hidden();
+        self.rounds = self.rounds.saturating_add(1);
         let greeting = self.welcome.is_some() || self.must_agree();
         let preview = !hidden && !greeting && self.page == Page::Fix;
         if hidden || greeting || self.page != Page::Gpu {
             let needed = greeting || self.help.needs_card() || self.background.playing();
-            self.gpu
-                .hide(if self.background.overlay_needs_usage(preview) {
-                    Some(Detail::Overlay)
-                } else {
-                    needed.then_some(Detail::Card)
-                });
+            self.gpu.hide(if self.rounds < FIRST_ROUNDS {
+                None
+            } else if self.background.overlay_needs_usage(preview) {
+                Some(Detail::Overlay)
+            } else {
+                needed.then_some(Detail::Card)
+            });
         }
         let profile = self.profile().ok();
         let ended = self.background.update(profile.as_ref(), self.gpu.latest());
