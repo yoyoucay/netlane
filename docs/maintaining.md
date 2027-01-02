@@ -62,7 +62,8 @@ Microsoft Artifact Signing is only for individuals in the USA and Canada.
 2. On Linux, run `tools/package-windows.sh` and `tools/package-linux.sh`.
 3. Create a release with the tag `vX.Y.Z`. Upload `netlane-setup-x64.exe`, `netlane-windows-x64.zip` and `netlane-linux-x64.tar.gz`. Installed copies look for exactly the first name, so do not upload it only as a zip.
 4. Changed `TERMS.txt`? Then raise its version, and `TERMS_VERSION` in `src/about.rs` and `tools/installer.nsi`, or people who update do not see it. A test compares the three.
-5. Compare the checksums on the release page with those that the two scripts printed. Give the owner only one package per version, and say so when an older one must not be used.
+5. Are there newer versions of scrcpy, UxPlay or its libraries? Security fixes only reach people with a new version of netlane. Change the numbers, checksums and lists of parts, see `tools/get-scrcpy.sh` and `tools/get-uxplay.sh`.
+6. Compare the checksums on the release page with those that the two scripts printed. Give the owner only one package per version, and say so when an older one must not be used.
 
 ## Hand a version in to winget
 

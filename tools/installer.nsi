@@ -19,6 +19,8 @@ InstallDir "$LOCALAPPDATA\Programs\netlane"
 InstallDirRegKey HKCU "${UNINSTALL_KEY}" "InstallLocation"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
+; The programs have much in common, and with this it is stored once.
+SetCompressorDictSize 64
 VIProductVersion "${VERSION}.0"
 VIAddVersionKey "ProductName" "Netlane"
 VIAddVersionKey "FileDescription" "Netlane setup"
@@ -68,6 +70,8 @@ LangString AUTOSTART_NAME ${LANG_ENGLISH} "Start with Windows"
 LangString AUTOSTART_NAME ${LANG_INDONESIAN} "Mulai bersama Windows"
 LangString DESKTOP_NAME ${LANG_ENGLISH} "Icon on the desktop"
 LangString DESKTOP_NAME ${LANG_INDONESIAN} "Ikon di desktop"
+LangString LIVESTREAM_NAME ${LANG_ENGLISH} "Livestream (YouTube, Twitch)"
+LangString LIVESTREAM_NAME ${LANG_INDONESIAN} "Livestream (YouTube, Twitch)"
 LangString DELETE_NAME ${LANG_ENGLISH} "Delete my games, settings and history"
 LangString DELETE_NAME ${LANG_INDONESIAN} "Hapus game, setelan, dan riwayat saya"
 LangString TOO_OLD ${LANG_ENGLISH} "Netlane needs Windows 10 or newer. Nothing was installed."
@@ -84,10 +88,35 @@ Function SkipKnownTerms
   ${EndIf}
 FunctionEnd
 
+; Waits up to five seconds for the window, and leaves $0 at 0 when it is gone.
+!macro CloseExtra TITLE
+  FindWindow $0 "" "${TITLE}"
+  ${If} $0 <> 0
+    SendMessage $0 ${WM_CLOSE} 0 0 /TIMEOUT=2000
+    StrCpy $1 0
+    ${DoWhile} $1 < 20
+      Sleep 250
+      FindWindow $0 "" "${TITLE}"
+      ${If} $0 = 0
+        Sleep 500
+        StrCpy $1 20
+      ${EndIf}
+      IntOp $1 $1 + 1
+    ${Loop}
+    ${If} $0 <> 0
+      MessageBox MB_RETRYCANCEL|MB_ICONINFORMATION "$(STILL_RUNNING)" /SD IDCANCEL IDRETRY again
+      Abort "$(STILL_RUNNING)"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
 ; A running program cannot be replaced or deleted.
 !macro CloseNetlane un
 Function ${un}CloseNetlane
   again:
+  ; The extras, see src/extras.rs. One with a stream online asks the player first.
+  !insertmacro CloseExtra "Netlane Screen Mirroring"
+  !insertmacro CloseExtra "Netlane Livestream"
   FindWindow $0 "${TRAY_CLASS}"
   ${If} $0 = 0
     Return
@@ -151,6 +180,85 @@ Section /o "$(DESKTOP_NAME)" DESKTOP_ICON
   CreateShortcut "$DESKTOP\Netlane.lnk" "$INSTDIR\netlane-gui.exe"
 SectionEnd
 
+; It can go on in the background after scrcpy, and then its file cannot be replaced.
+!macro StopPhoneHelper
+  ${If} ${FileExists} "$INSTDIR\scrcpy\adb.exe"
+    nsExec::Exec /TIMEOUT=10000 '"$INSTDIR\scrcpy\adb.exe" kill-server'
+    Pop $0
+  ${EndIf}
+!macroend
+
+; Programs of their own, which are only there if the player wants them. See src/extras.rs.
+!macro InstallMirror
+  File "${FILES}\netlane-mirror.exe"
+  CreateShortcut "$SMPROGRAMS\Netlane Screen Mirroring.lnk" "$INSTDIR\netlane-mirror.exe"
+!macroend
+
+; Selecting the group selects both parts.
+SectionGroup /e "Screen Mirroring" MIRROR
+Section /o "scrcpy (Android)" MIRROR_ANDROID
+  !insertmacro StopPhoneHelper
+  !insertmacro InstallMirror
+  SetOutPath "$INSTDIR\scrcpy"
+  File "${FILES}\scrcpy\*.*"
+  SetOutPath "$INSTDIR"
+SectionEnd
+
+Section /o "UxPlay (iPhone)" MIRROR_IPHONE
+  !insertmacro InstallMirror
+  ; Files of an older version would be loaded too.
+  RMDir /r "$INSTDIR\uxplay"
+  SetOutPath "$INSTDIR\uxplay"
+  File /r "${FILES}\uxplay\*.*"
+  SetOutPath "$INSTDIR"
+SectionEnd
+SectionGroupEnd
+
+Section /o "$(LIVESTREAM_NAME)" LIVESTREAM
+  File "${FILES}\netlane-livestream.exe"
+  CreateShortcut "$SMPROGRAMS\Netlane Livestream.lnk" "$INSTDIR\netlane-livestream.exe"
+SectionEnd
+
+!macro DeleteMirrorAndroid
+  !insertmacro StopPhoneHelper
+  RMDir /r "$INSTDIR\scrcpy"
+!macroend
+
+!macro DeleteMirrorIphone
+  RMDir /r "$INSTDIR\uxplay"
+  Delete "$APPDATA\netlane\uxplay.cache"
+!macroend
+
+!macro DeleteMirror
+  Delete "$INSTDIR\netlane-mirror.exe"
+  Delete "$SMPROGRAMS\Netlane Screen Mirroring.lnk"
+!macroend
+
+!macro DeleteLivestream
+  Delete "$INSTDIR\netlane-livestream.exe"
+  Delete "$SMPROGRAMS\Netlane Livestream.lnk"
+  ; The keys that Windows keeps for it, see src/stream/mod.rs.
+  System::Call "advapi32::CredDeleteW(w 'netlane-stream-youtube', i 1, i 0)"
+  System::Call "advapi32::CredDeleteW(w 'netlane-stream-twitch', i 1, i 0)"
+  System::Call "advapi32::CredDeleteW(w 'netlane-stream-other', i 1, i 0)"
+!macroend
+
+; Takes away what the player no longer wants.
+Section "-Unwanted"
+  ${IfNot} ${SectionIsSelected} ${MIRROR_ANDROID}
+    !insertmacro DeleteMirrorAndroid
+  ${EndIf}
+  ${IfNot} ${SectionIsSelected} ${MIRROR_IPHONE}
+    !insertmacro DeleteMirrorIphone
+    ${IfNot} ${SectionIsSelected} ${MIRROR_ANDROID}
+      !insertmacro DeleteMirror
+    ${EndIf}
+  ${EndIf}
+  ${IfNot} ${SectionIsSelected} ${LIVESTREAM}
+    !insertmacro DeleteLivestream
+  ${EndIf}
+SectionEnd
+
 ; An update keeps what the player has chosen before, also in the window of netlane.
 Function .onInit
   ${IfNot} ${AtLeastWin10}
@@ -167,6 +275,15 @@ Function .onInit
   ${EndIf}
   ${If} ${FileExists} "$DESKTOP\Netlane.lnk"
     !insertmacro SelectSection ${DESKTOP_ICON}
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\scrcpy\scrcpy.exe"
+    !insertmacro SelectSection ${MIRROR_ANDROID}
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\uxplay\uxplay.exe"
+    !insertmacro SelectSection ${MIRROR_IPHONE}
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\netlane-livestream.exe"
+    !insertmacro SelectSection ${LIVESTREAM}
   ${EndIf}
 FunctionEnd
 
@@ -206,6 +323,10 @@ Section "un.Netlane"
     MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(IN_USE)" /SD IDCANCEL IDRETRY remove
     Abort "$(IN_USE)"
   ${EndIf}
+  !insertmacro DeleteMirrorAndroid
+  !insertmacro DeleteMirrorIphone
+  !insertmacro DeleteMirror
+  !insertmacro DeleteLivestream
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\OFL.txt"
   Delete "$INSTDIR\LICENSE"

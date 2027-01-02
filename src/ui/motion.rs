@@ -7,13 +7,13 @@ use std::{
     time::{Duration, Instant},
 };
 
+use crate::sys;
 use eframe::egui::{
     self, Color32, Id, LayerId, Order, Pos2, Rect, Sense, Shape, Stroke, Ui, Vec2, WidgetInfo,
     WidgetType, collapsing_header::CollapsingState, emath::TSTransform, pos2, vec2,
 };
-use netlane::sys;
 
-use crate::theme;
+use super::theme;
 
 /// Time between pictures of a movement that only decorates.
 pub const FRAME: Duration = Duration::from_millis(33);

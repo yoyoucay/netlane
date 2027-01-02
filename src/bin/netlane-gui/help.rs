@@ -49,7 +49,6 @@ impl Help {
         updater: &mut Updater,
         about: &mut About,
         tour: &mut Tour,
-        language: &mut Option<Language>,
     ) {
         ui.horizontal(|ui| {
             theme::small(ui, concat!("Netlane ", env!("CARGO_PKG_VERSION")));
@@ -66,7 +65,6 @@ impl Help {
                     self.kind = Some(Kind::Problem);
                     self.report = Report::Collecting(Instant::now());
                 }
-                language_buttons(ui, language);
             });
         });
     }

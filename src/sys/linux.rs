@@ -518,6 +518,41 @@ impl Overlay {
     pub fn show(&self, _: Content) {}
 }
 
+/// Only the terminal is there for it.
+pub fn message_box(title: &str, text: &str) {
+    eprintln!("{title}: {text}");
+}
+
+/// There is no one way for all desktops.
+pub const CAN_SEE_WINDOWS: bool = false;
+
+/// See `CAN_SEE_WINDOWS`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct PictureWindow(std::convert::Infallible);
+
+impl PictureWindow {
+    pub fn find(_: u32) -> Option<Self> {
+        None
+    }
+
+    pub fn prepare(&self, _: &str) {
+        match self.0 {}
+    }
+
+    pub fn keep_on_top(&self, _: bool) {
+        match self.0 {}
+    }
+
+    pub fn bring_to_front(&self) {
+        match self.0 {}
+    }
+}
+
+/// Without one way for all desktops, a second window opens.
+pub fn show_window(_: &str) -> bool {
+    false
+}
+
 pub fn open_running_window() -> bool {
     false
 }
@@ -553,6 +588,32 @@ impl QuietWifi {
 
 pub fn state_dir() -> PathBuf {
     "/var/lib/netlane".into()
+}
+
+/// Streaming needs Windows, so there is no key to keep.
+pub fn secret(_: &str) -> Option<String> {
+    None
+}
+
+pub fn keep_secret(_: &str, _: &str) -> Result<()> {
+    Err(Error::WindowsOnly("keeping the key"))
+}
+
+/// Only Windows hands over the picture of a game.
+pub struct Recorder(std::convert::Infallible);
+
+impl Recorder {
+    pub fn start(_: &crate::stream::Job, _: crate::stream::Sink) -> Result<Self> {
+        Err(Error::WindowsOnly("recording a game"))
+    }
+
+    pub fn setup(&self) -> &crate::stream::Setup {
+        match self.0 {}
+    }
+
+    pub fn problem(&self) -> Option<crate::stream::Trouble> {
+        match self.0 {}
+    }
 }
 
 pub fn config_dir() -> Option<PathBuf> {

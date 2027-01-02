@@ -1,6 +1,6 @@
 //! Building blocks that all pages share.
 
-use netlane::{
+use crate::{
     fonts::Face,
     i18n::tr,
     tips::{self, Tip},
@@ -12,7 +12,7 @@ use eframe::egui::{
     Shape, Stroke, Ui, Vec2, WidgetInfo, WidgetType, emath::TSTransform, pos2, vec2,
 };
 
-use crate::{
+use super::{
     motion::{self, FRAME, QUICK, in_use},
     theme,
 };
@@ -118,6 +118,70 @@ pub fn switch(ui: &mut Ui, on: &mut bool, text: &str) -> Response {
         response
     })
     .inner
+}
+
+/// A small question mark that explains something, so that the page itself stays short.
+pub fn hint(ui: &mut Ui, text: &str) {
+    const RADIUS: f32 = 8.0;
+    let (area, response) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
+    let lit = response.hovered() || response.has_focus();
+    let color = if lit { theme::TEXT } else { theme::MUTED };
+    let painter = ui.painter();
+    painter.circle_stroke(area.center(), RADIUS, Stroke::new(1.0, color));
+    painter.text(
+        area.center(),
+        Align2::CENTER_CENTER,
+        "?",
+        theme::regular(theme::SMALL),
+        color,
+    );
+    response.widget_info(|| WidgetInfo::labeled(WidgetType::Label, true, text));
+    let show = |ui: &mut Ui| {
+        ui.set_max_width(360.0);
+        ui.label(text);
+    };
+    // Also for the keyboard, which cannot hover.
+    if response.has_focus() {
+        response.show_tooltip_ui(show);
+    } else {
+        response.on_hover_ui(show);
+    }
+}
+
+pub fn switch_with_hint(ui: &mut Ui, on: &mut bool, text: &str, explanation: &str) -> Response {
+    ui.horizontal(|ui| {
+        let response = switch(ui, on, text);
+        hint(ui, explanation);
+        response
+    })
+    .inner
+}
+
+/// Opens the settings. Returns true when it was clicked.
+pub fn gear(ui: &mut Ui, on: bool, name: &str, mut place: impl FnMut(Rect)) -> bool {
+    const TEETH: usize = 8;
+    let (area, response) = ui.allocate_exact_size(Vec2::splat(34.0), Sense::click());
+    place(area);
+    let lit = response.hovered() || response.has_focus();
+    if on || lit {
+        ui.painter().rect_filled(area, 6.0, theme::RAISED);
+    }
+    let color = if on {
+        theme::GOOD
+    } else if lit {
+        theme::TEXT
+    } else {
+        theme::MUTED
+    };
+    let (center, line) = (area.center(), Stroke::new(2.0, color));
+    for tooth in 0..TEETH {
+        let way = Vec2::angled(std::f32::consts::TAU * tooth as f32 / TEETH as f32);
+        let ends = [center + way * 6.5, center + way * 10.0];
+        ui.painter().line_segment(ends, Stroke::new(3.5, color));
+    }
+    ui.painter().circle_stroke(center, 6.5, line);
+    response.widget_info(|| WidgetInfo::selected(WidgetType::Button, true, on, name));
+    response.on_hover_text(name).clicked()
 }
 
 /// A filled part of a line. `part` is between 0 and 1 and moves smoothly to a new value.

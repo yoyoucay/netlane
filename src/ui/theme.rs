@@ -1,12 +1,12 @@
 use std::sync::Arc;
 
+use crate::{analysis::Segment, fonts::Face, gpu::Heat, i18n::tr, verdict::Quality};
 use eframe::egui::{
     self, Color32, CornerRadius, FontData, FontDefinitions, FontFamily, FontId, FontTweak, Pos2,
     Shape, Stroke, TextStyle, Vec2, Visuals,
 };
-use netlane::{analysis::Segment, fonts::Face, gpu::Heat, i18n::tr, verdict::Quality};
 
-use crate::motion;
+use super::motion;
 
 pub const BACKGROUND: Color32 = Color32::from_rgb(0x12, 0x21, 0x2a);
 pub const SURFACE: Color32 = Color32::from_rgb(0x18, 0x2a, 0x33);

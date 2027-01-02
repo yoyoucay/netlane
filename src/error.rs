@@ -103,6 +103,24 @@ pub enum Error {
         "Windows does not let this user see pictures of games. Run `netlane fps --allow --apply` as administrator, then sign in again"
     )]
     FramesDenied,
+    #[error("this program is not installed. Run the setup of netlane again and select it")]
+    ExtraMissing,
+    #[error("the program that shows the phone is missing: scrcpy or UxPlay")]
+    PhoneToolMissing,
+    #[error("the game cannot be recorded: {0}")]
+    Recording(String),
+    #[error("this only works on Windows: {0}")]
+    WindowsOnly(&'static str),
+    #[error("no window of the game is open")]
+    NoGameWindow,
+    #[error("this Windows has no media features. Install the Media Feature Pack from Microsoft")]
+    NoMediaFeatures,
+    #[error("the address or the key of the stream is not complete")]
+    StreamAddress,
+    #[error("the connection to the streaming service failed: {0}")]
+    StreamConnection(String),
+    #[error("the streaming service did not accept the stream: {0}")]
+    StreamRefused(String),
     #[error("no graphics card found. Install the newest driver from its maker")]
     NoGpu,
     #[error("the graphics driver failed at {action} (code {code})")]
@@ -235,8 +253,33 @@ impl Error {
                 tr("We couldn't finish this change. Try again.").into()
             }
             Self::Elevated { player, .. } => tr(player).into(),
+            Self::Recording(_) => {
+                tr("We couldn't record your game. Update your graphics driver, then try again.").into()
+            }
+            Self::WindowsOnly(_) => tr("This only works on Windows.").into(),
+            Self::NoGameWindow => {
+                tr("We can't find the window of your game. Start the game first, then try again.").into()
+            }
+            Self::NoMediaFeatures => {
+                tr("Your Windows has no media features. Install the Media Feature Pack under Optional features in the Windows settings, then try again.").into()
+            }
+            Self::StreamAddress => {
+                tr("The address or the stream key isn't complete. Copy both again from your streaming service.").into()
+            }
+            Self::StreamConnection(_) => {
+                tr("We can't reach your streaming service. Check your internet connection, then start the stream again.").into()
+            }
+            Self::StreamRefused(_) => {
+                tr("Your streaming service didn't accept the stream. Copy the stream key again, and check that no other stream is running.").into()
+            }
+            Self::ExtraMissing => {
+                tr("This program isn't installed. Run the Netlane setup again and select it.").into()
+            }
+            Self::PhoneToolMissing => {
+                tr("A part of Screen Mirroring is missing. Run the Netlane setup again.").into()
+            }
             Self::FramesDenied => {
-                tr("Windows doesn't let Netlane see the FPS yet. Allow it under Optimize, then sign in to Windows again.").into()
+                tr("Windows doesn't let Netlane see the FPS yet. Allow it under Settings, Overlay, then sign in to Windows again.").into()
             }
             Self::NoGpu => {
                 tr("No graphics card found. Install the newest driver from its maker, then restart Netlane.").into()

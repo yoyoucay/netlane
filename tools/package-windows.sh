@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Windows installer and netlane-windows-x64.zip on Linux.
 # Needs: rustup target add x86_64-pc-windows-gnu, and the packages gcc-mingw-w64-x86-64, zip,
-# nsis and python3.
+# unzip, curl, nsis and python3. tools/get-uxplay.sh needs some more.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,7 +12,12 @@ cargo build --locked --release --target "$target"
 
 folder="$output/package/netlane"
 mkdir -p "$folder"
-cp "$output/$target/release/netlane.exe" "$output/$target/release/netlane-gui.exe" README.md LICENSE NOTICE TERMS.txt CONTRIBUTORS.md assets/OFL.txt "$folder"
+for program in netlane netlane-gui netlane-mirror netlane-livestream; do
+    cp "$output/$target/release/$program.exe" "$folder"
+done
+cp README.md LICENSE NOTICE TERMS.txt CONTRIBUTORS.md assets/OFL.txt "$folder"
+tools/get-scrcpy.sh "$folder/scrcpy" "$output/downloads"
+tools/get-uxplay.sh "$folder/uxplay" "$output/downloads"
 python3 tools/third-party.py "$target" "$folder/THIRD-PARTY.txt"
 makensis -V2 -WX "-DVERSION=$version" "-DFILES=$folder" "-DOUTPUT=$output/package/netlane-setup-x64.exe" tools/installer.nsi
 cd "$output/package"

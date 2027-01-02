@@ -7,6 +7,7 @@ mod apps;
 mod background;
 mod chart;
 mod elevated;
+mod extras;
 mod fix;
 mod fps;
 mod gpu;
@@ -14,25 +15,27 @@ mod help;
 mod history;
 mod icons;
 mod live;
-mod motion;
 mod notice;
 mod overlay;
 mod ready;
 mod route;
 mod servers;
+mod settings;
 mod setup;
 mod size;
 mod test;
-mod theme;
 mod tour;
 mod update;
 mod welcome;
-mod widgets;
 
 use std::process::ExitCode;
 
 use eframe::egui::{self, ViewportBuilder};
-use netlane::{i18n::tr, sys};
+use netlane::{
+    i18n::tr,
+    sys,
+    ui::{icon, motion, remembered, show_fatal, theme, widgets},
+};
 
 const TITLE: &str = "Netlane";
 /// Names the folder with the settings, so it must not change.
@@ -54,9 +57,12 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     netlane::crash::watch(|| {
-        show_fatal(tr(
-            "Netlane closed because of an error. Your game isn't affected. Open Netlane again. If this keeps happening, choose Feedback at the bottom right and tell us what you did.",
-        ));
+        show_fatal(
+            TITLE,
+            tr(
+                "Netlane closed because of an error. Your game isn't affected. Open Netlane again. If this keeps happening, choose Feedback at the bottom right and tell us what you did.",
+            ),
+        );
     });
     let options = eframe::NativeOptions {
         viewport: ViewportBuilder::default()
@@ -78,40 +84,17 @@ fn main() -> ExitCode {
     match started {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            show_fatal(&tr!(
-                "We couldn't open Netlane. Install the newest driver of your graphics card, then try again. If it happens again, contact support: {email}\n\nDetails: {error}",
-                email = netlane::about::SUPPORT,
-                error = error
-            ));
+            show_fatal(
+                TITLE,
+                &tr!(
+                    "We couldn't open Netlane. Install the newest driver of your graphics card, then try again. If it happens again, contact support: {email}\n\nDetails: {error}",
+                    email = netlane::about::SUPPORT,
+                    error = error
+                ),
+            );
             ExitCode::FAILURE
         }
     }
-}
-
-/// Raw 64x64 RGBA pixels, so no image decoder is needed.
-fn icon() -> egui::IconData {
-    egui::IconData {
-        rgba: include_bytes!("../../../assets/icon.rgba").to_vec(),
-        width: 64,
-        height: 64,
-    }
-}
-
-/// A windowed program has no console, so a failed start would otherwise be silent.
-#[cfg(windows)]
-fn show_fatal(message: &str) {
-    netlane::sys::message_box(TITLE, message);
-}
-
-#[cfg(not(windows))]
-fn show_fatal(message: &str) {
-    eprintln!("error: {message}");
-}
-
-/// The text of an error that is shown on a page, kept for whoever helps the player.
-fn remembered(error: netlane::error::Error) -> String {
-    netlane::report::remember(&error);
-    error.for_player()
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]

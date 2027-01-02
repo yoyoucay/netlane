@@ -12,7 +12,7 @@ cargo zigbuild --locked --release --target "$target.$glibc"
 
 folder="$output/package/netlane"
 mkdir -p "$folder"
-for program in netlane netlane-gui; do
+for program in netlane netlane-gui netlane-mirror; do
     newest="$(objdump -T "$output/$target/release/$program" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)"
     if [[ "$(printf '%s\n' "GLIBC_$glibc" "$newest" | sort -V | tail -1)" != "GLIBC_$glibc" ]]; then
         echo "$program needs $newest, so it would not start on older systems" >&2

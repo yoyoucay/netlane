@@ -13,6 +13,7 @@ use netlane::{
     gpu::Detail,
     habits::Habits,
     i18n::{Language, tr},
+    look::Look,
     monitor::{Event, Monitor, Source},
     overlay::Values,
     profile::{self, Profile, is_no_game},
@@ -27,6 +28,7 @@ use crate::{
     about::About,
     again::{Again, Answer},
     background::Background,
+    extras::Extras,
     fix::{Fix, Shared},
     gpu::Gpu,
     help::Help,
@@ -35,6 +37,7 @@ use crate::{
     motion, notice,
     ready::Ready,
     servers::Servers,
+    settings,
     setup::{Forget, Setup},
     size,
     test::Test,
@@ -66,6 +69,9 @@ pub enum Page {
     Fix,
     Gpu,
     History,
+    /// Only there if the player has picked one in the setup.
+    Extras,
+    Settings,
 }
 
 /// What the user picked in the top bar.
@@ -257,6 +263,8 @@ pub struct App {
     about: About,
     habits: Habits,
     powers: BTreeMap<String, i32>,
+    extras: Extras,
+    settings: settings::Settings,
     size: size::Memory,
     again: Again,
     follower: Follower,
@@ -285,6 +293,7 @@ impl App {
         if settings.face != Face::default() {
             theme::set_face(&context.egui_ctx, settings.face);
         }
+        let extras = Extras::new();
         let (profiles, problem) = profile::load_what_works(profiles_file.as_deref());
         let mut choice = settings.choice.resumed(&profiles);
         let mut programs = Programs::default();
@@ -297,7 +306,12 @@ impl App {
         }
         let mut app = Self {
             language: settings.language,
-            page: settings.page,
+            // The programs of this page can be gone since the last time.
+            page: if settings.page == Page::Extras && !extras.any() {
+                Page::default()
+            } else {
+                settings.page
+            },
             opened: Instant::now(),
             // After a start with Windows nobody asked for the window.
             welcome: (settings.greet && !in_background).then(Welcome::new),
@@ -329,6 +343,8 @@ impl App {
             about: About::default(),
             habits: settings.habits,
             powers: settings.powers,
+            extras,
+            settings: settings::Settings::default(),
             size: size::Memory::new(context.storage),
             again: Again::default(),
             follower: Follower::default(),
@@ -566,7 +582,7 @@ impl App {
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
-            let pages = [
+            let mut pages = vec![
                 (
                     Page::Live,
                     tr("Live"),
@@ -598,12 +614,29 @@ impl App {
                     tr("See how your last games went"),
                 ),
             ];
+            if self.extras.any() {
+                pages.push((
+                    Page::Extras,
+                    tr("Extras"),
+                    tr("Open Screen Mirroring or Livestream"),
+                ));
+            }
+            /// With less, the tabs move together.
+            const ROOMY: f32 = 900.0;
             let ctx = ui.ctx().clone();
+            if ui.available_width() < ROOMY {
+                ui.spacing_mut().item_spacing.x = 2.0;
+            }
             let place = |page, area| tour::mark(&ctx, Place::Tab(page), area);
             if let Some(page) = widgets::tabs_with_places(ui, self.page, &pages, place) {
                 self.open(page);
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                let on = self.page == Page::Settings;
+                let place = |area| tour::mark(&ctx, Place::Tab(Page::Settings), area);
+                if widgets::gear(ui, on, tr("Settings"), place) {
+                    self.open(Page::Settings);
+                }
                 self.game_picker(ui);
             });
         });
@@ -689,6 +722,16 @@ impl App {
                 let games = self.game_programs();
                 self.gpu.show(ui, games);
             }
+            Page::Extras => self.extras.show(ui),
+            Page::Settings => {
+                let shared = settings::Shared {
+                    background: &mut self.background,
+                    welcome: &mut self.greet,
+                    face: &mut self.face,
+                    language: &mut self.language,
+                };
+                self.settings.show(ui, shared);
+            }
             Page::Fix => {
                 let (profile, args) = (self.profile(), self.choice_args());
                 let tips = tips::tips(&tips::Known {
@@ -702,10 +745,7 @@ impl App {
                 let shared = Shared {
                     game_args: &args,
                     programs: &mut self.programs,
-                    background: &mut self.background,
                     tips: &tips,
-                    welcome: &mut self.greet,
-                    face: &mut self.face,
                     setup: &setup,
                     forget: &mut forget,
                 };
@@ -722,7 +762,7 @@ impl App {
 
     fn game_picker(&mut self, ui: &mut egui::Ui) {
         // Wide fonts and long words leave less room beside the tabs.
-        let width = (ui.available_width() - 16.0).clamp(110.0, 240.0);
+        let width = (ui.available_width() - 16.0).clamp(80.0, 240.0);
         ui.add_enabled_ui(!self.test.running(), |ui| {
             let mut picked = None;
             let selected = self
@@ -1135,7 +1175,8 @@ impl eframe::App for App {
             size::make_room(ctx);
         }
         let greeting = self.welcome.is_some() || self.must_agree();
-        let preview = !hidden && !greeting && self.page == Page::Fix;
+        let preview =
+            !hidden && !greeting && self.page == Page::Settings && self.settings.shows_overlay();
         if hidden || greeting || self.page != Page::Gpu {
             let needed = greeting || self.help.needs_card() || self.background.playing();
             self.gpu.hide(if self.rounds < FIRST_ROUNDS {
@@ -1196,13 +1237,8 @@ impl eframe::App for App {
             .frame(bar.inner_margin(Margin::symmetric(20, 2)))
             .show_separator_line(false)
             .show(ui, |ui| {
-                self.help.show_line(
-                    ui,
-                    &mut self.updater,
-                    &mut self.about,
-                    &mut self.tour,
-                    &mut self.language,
-                );
+                self.help
+                    .show_line(ui, &mut self.updater, &mut self.about, &mut self.tour);
             });
         self.show_help(ui.ctx());
         self.about.show(ui.ctx());
@@ -1229,6 +1265,13 @@ impl eframe::App for App {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        let look = Look {
+            language: self.language,
+            face: self.face,
+        };
+        if let Err(error) = look.save() {
+            netlane::report::remember(&error);
+        }
         let settings = Settings {
             language: self.language,
             page: self.page,

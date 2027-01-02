@@ -2,7 +2,6 @@ use eframe::egui;
 use netlane::{
     boost::{GameMode, Status},
     error::{Error, Result},
-    fonts::Face,
     i18n::tr,
     netmode::{self, Setting},
     profile::Profile,
@@ -14,11 +13,10 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Side,
     app::{Programs, program_picker},
-    background::Background,
     elevated::Job,
     remembered,
     setup::{self, Forget, Setup},
-    sides, size, theme, widgets,
+    sides, theme, widgets,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -94,11 +92,7 @@ pub struct Shared<'a> {
     /// Names the game for the elevated copy of this program.
     pub game_args: &'a [String],
     pub programs: &'a mut Programs,
-    pub background: &'a mut Background,
     pub tips: &'a [Tip],
-    /// Whether the welcome is shown after a start.
-    pub welcome: &'a mut bool,
-    pub face: &'a mut Face,
     pub setup: &'a Setup,
     /// What the player removes from it.
     pub forget: &'a mut Option<Forget>,
@@ -195,10 +189,7 @@ impl Fix {
         let Shared {
             game_args,
             programs,
-            background,
             tips,
-            welcome,
-            face,
             setup,
             forget,
         } = shared;
@@ -214,19 +205,21 @@ impl Fix {
                         ui.label(error.for_player());
                     }
                 }
-                if !setup.game.is_empty() {
-                    ui.add_space(26.0);
-                    *forget = setup::show(ui, setup);
-                }
                 return;
             }
-            if let Ok(profile) = &profile
-                && cfg!(windows)
-            {
-                self.show_game_mode(ui, profile);
-                ui.add_space(26.0);
+            if let Ok(profile) = &profile {
+                if cfg!(windows) {
+                    self.show_game_mode(ui, profile);
+                    ui.add_space(26.0);
+                }
+                if profile.net_mode.is_some() {
+                    self.show_mode(ui, profile);
+                    ui.add_space(26.0);
+                }
             }
-            show_settings(ui, background, welcome, face);
+            if !setup.game.is_empty() {
+                *forget = setup::show(ui, setup);
+            }
         });
         step
     }
@@ -262,25 +255,19 @@ impl Fix {
             });
             theme::muted(ui, error);
         }
-        if profile.net_mode.is_some() {
-            ui.add_space(26.0);
-            self.show_mode(ui, profile);
-        }
     }
 
     fn show_game_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
         theme::heading(ui, tr("Game mode"), theme::HEADLINE);
         let mut on = self.form.game_mode;
-        if widgets::switch(ui, &mut on, tr("Pause Wi-Fi searches while you play")).changed() {
+        let hint = tr(
+            "Windows searches for Wi-Fi networks from time to time, and your game can lag for a moment each time. This pauses the search while you play and Netlane is running.",
+        );
+        let text = tr("Pause Wi-Fi searches while you play");
+        if widgets::switch_with_hint(ui, &mut on, text, hint).changed() {
             self.form.game_mode = on;
             self.follow_game(Ok(profile.clone()));
         }
-        theme::muted(
-            ui,
-            tr(
-                "Windows searches for Wi-Fi networks from time to time, and your game can lag for a moment each time. This pauses the search while you play and Netlane is running.",
-            ),
-        );
         match self.status() {
             None => {}
             Some(Status::WaitingForGame) => {
@@ -313,20 +300,17 @@ impl Fix {
         theme::muted(
             ui,
             tr(
-                "Use this when other programs on this PC cause lag. If you aren't sure, open Test and include downloads and uploads.",
+                "For lag that other programs on this PC cause. If you aren't sure, open Test first.",
             ),
         );
         ui.add_space(8.0);
         if cfg!(windows) {
             self.cap_rows(ui, programs);
             ui.add_space(8.0);
-            widgets::switch(
+            widgets::switch_with_hint(
                 ui,
                 &mut self.form.fast_ack,
                 tr("Answer the game server without delay"),
-            );
-            theme::muted(
-                ui,
                 tr(
                     "Helps only in a few games, such as Path of Exile 2. It makes no difference in most shooters. If you aren't sure, leave it off.",
                 ),
@@ -473,17 +457,19 @@ impl Fix {
     }
 
     fn show_mode(&mut self, ui: &mut egui::Ui, profile: &Profile) {
-        theme::heading(
-            ui,
-            &tr!("Network mode of {game}", game = profile.name),
-            theme::SECTION,
-        );
-        theme::muted(
-            ui,
-            tr(
-                "Lockstep waits for the server on every action and works well with a low ping. Predictive hides lag, but can move you back a step. If you aren't sure, leave it on Auto.",
-            ),
-        );
+        ui.horizontal(|ui| {
+            theme::heading(
+                ui,
+                &tr!("Network mode of {game}", game = profile.name),
+                theme::HEADLINE,
+            );
+            widgets::hint(
+                ui,
+                tr(
+                    "Lockstep waits for the server on every action and works well with a low ping. Predictive hides lag, but can move you back a step. If you aren't sure, leave it on Auto.",
+                ),
+            );
+        });
         let mode = self
             .mode
             .get_or_insert_with(|| netmode::read(profile, None).map_err(|e| e.for_player()));
@@ -523,57 +509,6 @@ impl Fix {
             ui.add(egui::Label::new(outcome).wrap());
         }
     }
-}
-
-fn show_settings(
-    ui: &mut egui::Ui,
-    background: &mut Background,
-    welcome: &mut bool,
-    face: &mut Face,
-) {
-    background.show(ui);
-    if cfg!(windows) {
-        ui.add_space(26.0);
-        background.show_fps_form(ui);
-        ui.add_space(26.0);
-        background.show_overlay_form(ui);
-        ui.add_space(26.0);
-    }
-    theme::heading(ui, tr("Text size"), theme::HEADLINE);
-    show_text_look(ui, face);
-    ui.add_space(26.0);
-    theme::heading(ui, tr("When Netlane starts"), theme::HEADLINE);
-    widgets::switch(ui, welcome, tr("Show the welcome page"));
-    theme::muted(
-        ui,
-        tr("It looks for your game and checks your connection and graphics card."),
-    );
-}
-
-/// The toolkit keeps the size for the next start.
-fn show_text_look(ui: &mut egui::Ui, face: &mut Face) {
-    let now = ui.ctx().zoom_factor();
-    ui.horizontal(|ui| {
-        for (text, factor) in [
-            (tr("Normal"), 1.0),
-            (tr("Large"), 1.15),
-            (tr("Very large"), size::LARGEST_TEXT),
-        ] {
-            if widgets::chip(ui, (now - factor).abs() < 0.05, text).clicked() {
-                ui.ctx().set_zoom_factor(factor);
-            }
-        }
-    });
-    theme::muted(ui, tr("Makes everything in this window larger."));
-    ui.add_space(26.0);
-    theme::heading(ui, tr("Font"), theme::HEADLINE);
-    if widgets::faces(ui, face) {
-        theme::set_face(ui.ctx(), *face);
-    }
-    theme::muted(
-        ui,
-        tr("For this window. The overlay has a font of its own."),
-    );
 }
 
 /// Returns the page that the player wants to go to.

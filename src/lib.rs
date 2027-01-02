@@ -1,6 +1,7 @@
 //! Engine shared by the `netlane` command line and the `netlane-gui` window.
 
 pub mod about;
+pub mod airplay;
 pub mod alerts;
 pub mod analysis;
 pub mod apps;
@@ -11,6 +12,7 @@ pub mod daytime;
 pub mod diagnose;
 mod discover;
 pub mod error;
+pub mod extras;
 pub mod feedback;
 pub mod follow;
 pub mod fonts;
@@ -20,21 +22,27 @@ pub mod gpu;
 pub mod habits;
 pub mod i18n;
 mod load;
+pub mod look;
 pub mod monitor;
 pub mod netmode;
 pub mod overlay;
 pub mod path;
+pub mod phone;
 pub mod profile;
 pub mod provider;
 pub mod ready;
 pub mod report;
 pub mod servers;
 pub mod session;
+pub mod stream;
 pub mod sys;
 pub mod target;
 pub mod tips;
+pub mod tool;
 pub mod trials;
 pub mod tune;
+#[cfg(feature = "gui")]
+pub mod ui;
 pub mod update;
 pub mod verdict;
 pub mod vpn;

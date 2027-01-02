@@ -1,6 +1,6 @@
 # Architecture
 
-One library crate holds the engine. Two programs show its results: `netlane` (command line) and `netlane-gui` (window).
+One library crate holds the engine. Two programs show its results: `netlane` (command line) and `netlane-gui` (window). Two more are optional and run on their own: `netlane-mirror` and `netlane-livestream`.
 
 ## Modules
 
@@ -37,6 +37,13 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/trials.rs` | Keeps results of tests and compares them |
 | `src/glance.rs` | What the icon beside the clock shows, and its pictures |
 | `src/overlay.rs` | What the window above the game shows. The window itself is in `src/sys/overlay.rs` |
+| `src/extras.rs` | The optional programs: their names, and whether they are installed |
+| `src/phone.rs` | Starts scrcpy to show an Android phone, and explains its errors |
+| `src/airplay.rs` | Starts UxPlay to show an iPhone, and explains its errors |
+| `src/tool.rs` | A program by others that netlane starts and stops, and what it says |
+| `src/stream/` | Livestream: what is recorded, the packets, and the connection to the service |
+| `src/look.rs` | Language and font from the window of netlane, for the optional programs |
+| `src/ui/` | Colours and building blocks that all windows share |
 | `src/i18n.rs` | The language of the texts for players, see `docs/ui-text.md` |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
@@ -117,6 +124,7 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 - An error that a page shows also goes to `report::remember`, or it is missing in the report that goes with feedback. Private details are removed from the finished text, not from each part.
 - `motion.rs` has everything that moves: how pages appear, the heartbeat line while netlane works, and the wave after a click. It stops with the animations of Windows, and decoration also while the window is not in use.
 - `fonts::Face` has the fonts for the window and the overlay. A new one needs its files in `assets`, its copyright in `assets/OFL.txt`, and the height of its capital letters, which a test compares with the file.
+- `settings.rs` has everything about netlane itself, in four sections. Optimize only has what helps the game. An explanation that not everybody needs goes into `widgets::hint`, the small question mark, and not on the page. What changes the system stays readable without it.
 - `sides` shows two columns on a wide window and puts them below each other on a narrow one.
 - `tour.rs` points at parts of the window. Each part tells its place with `tour::mark` while it is drawn. A new page needs a stop in `stops`.
 - `widgets::confirm` asks before something is deleted.
@@ -124,6 +132,19 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
 - `apps::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The sentence above the list is `Usage::advice`.
 - `apps::Meter` compares two readings of `sys::process_use`, which asks Windows for all processes at once and opens none of them.
+
+## Optional programs
+
+Each is a program of its own, so that it is only installed if the player selects it, and cannot take netlane down with it. The setup decides by the files: what is installed stays selected during an update, and what is no longer selected is deleted. The tab "Extras" in the window of netlane opens them, and is only there if one is installed.
+
+A livestream goes through these steps:
+
+1. `sys::Recorder` finds the largest window of the game. `Windows.Graphics.Capture` hands over its picture, as it does for other recording programs.
+2. `Scaler` brings it to the size of the stream on the graphics card, and `VideoEncoder` makes H.264 from it, on the card if possible. Media Foundation is loaded at that moment, because some editions of Windows do not have it and netlane has to start there too.
+3. A second thread takes the sound of the game alone, which Windows can separate since 2020. Gaps are filled with silence, because services want sound all the time.
+4. `Publisher` sends both over RTMP, usually inside TLS. If the line is too slow for two seconds, it leaves out pictures up to the next key picture.
+
+The stream key is in the credential store of Windows and never in a message or a log.
 
 ## Systems
 
@@ -136,7 +157,7 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 
 ## Setup
 
-`tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.
+`tools/installer.nsi` installs into `%LOCALAPPDATA%\Programs\netlane`. It closes a running netlane by a message to the hidden window of `sys::Tray`. `PictureWindow` looks for a window of scrcpy or UxPlay: it is there exactly as long as a phone is connected. Linux has no one way to do this, so the page cannot tell it there. `tools/get-uxplay.sh` builds UxPlay and a small FFmpeg from their source, takes the other libraries from MSYS2 with fixed checksums, and checks that no library is missing. Screen Mirroring brings scrcpy along, which `tools/get-scrcpy.sh` downloads once and compares with a fixed checksum. Its helper `adb.exe` can go on in the background, so the setup stops it before it replaces or removes the files. Before it removes the program, it runs `netlane-gui.exe restore` elevated if a journal exists, and stops if the changes stay.
 
 For an update, `src/update.rs` starts the setup with `/S /OPEN`: it runs without its window and opens netlane afterwards. The setup keeps earlier choices, see `.onInit`. An update is only used if it comes from this repository's releases and has the SHA-256 that GitHub names. That finds damaged downloads. It does not protect against someone who can publish releases here: only signed programs would. `NETLANE_UPDATE_URL` replaces GitHub in debug builds, for W33.
 
