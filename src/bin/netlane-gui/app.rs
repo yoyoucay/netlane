@@ -32,6 +32,7 @@ use crate::{
     live::Live,
     motion, notice,
     servers::Servers,
+    size,
     test::Test,
     theme,
     update::Updater,
@@ -231,6 +232,7 @@ pub struct App {
     updater: Updater,
     about: About,
     habits: Habits,
+    size: size::Memory,
     again: Again,
     follower: Follower,
     looked: Instant,
@@ -291,6 +293,7 @@ impl App {
             updater: Updater::new(settings.looked_for_updates),
             about: About::default(),
             habits: settings.habits,
+            size: size::Memory::new(context.storage),
             again: Again::default(),
             follower: Follower::default(),
             looked: Instant::now(),
@@ -1078,6 +1081,7 @@ impl eframe::App for App {
             agreed_to: self.agreed_to,
         };
         eframe::set_value(storage, SETTINGS, &settings);
+        self.size.save(storage);
     }
 }
 

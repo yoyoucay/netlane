@@ -101,6 +101,7 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 ## Window
 
 - `notice.rs` comes before everything else until the player has agreed to `about::TERMS_VERSION`.
+- `size.rs` corrects what the toolkit saves about the window: a minimized one has the size zero on Windows.
 - The sensors start after the first pictures, see `FIRST_ROUNDS` in `app.rs`.
 - An error that a page shows also goes to `report::remember`, or it is missing in the report that goes with feedback. Private details are removed from the finished text, not from each part.
 - `motion.rs` has everything that moves: how pages appear, the heartbeat line while netlane works, and the wave after a click. It stops with the animations of Windows, and decoration also while the window is not in use.

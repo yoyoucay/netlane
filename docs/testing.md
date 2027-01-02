@@ -98,6 +98,7 @@ Code: `tests/cli.rs`.
 | W57 | Damaged list of games | Put a wrong character into `games.toml` and start the window | It opens with the built-in games and says which file to delete |
 | W58 | Crash | In a test build, make the window read past the end of a list | A message says what to do. The report has the time, the version and the place in the code |
 | W59 | Many starts | Start the window 16 times in a row, each time with new settings | A window appears each time. Count visible windows: one that hangs exists too |
+| W60 | Size after minimizing | Minimize the window for a minute, quit with the icon, open it again | The window has the size it had before |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50, W51 and W55 need Windows. W11 changes the machine until it is undone.
 
@@ -160,6 +161,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W57 | Passed with version 0.19.0 | Passed with version 0.19.0 | Not run |
 | W58 | Not run | Passed with version 0.19.0 | Not run |
 | W59 | Not run | Passed with version 0.19.0, 32 of 32. Without the fix 11 of 16 | Not run |
+| W60 | Not run | Passed with the fix. Without it, the size zero was saved, and a start with that size gave a window of 72 x 98 | A tiny window in the first build of version 0.19.0. With the fix, the owner reports the normal size. Minimizing again was not reported |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
