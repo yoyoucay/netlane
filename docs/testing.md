@@ -14,7 +14,7 @@ Code: `tests/cli.rs`.
 | C4 | Test a steady connection | "Your connection is fine" |
 | C5 | Record to a CSV file, then again to the same file | Samples in the file. The second run refuses to overwrite |
 | C6 | Change the network mode of a game | Only that value changes, the original is kept, unknown values are refused |
-| C8 | Show the history, with a damaged line in the file | The other games are shown in words |
+| C8 | Show the history, with a damaged line and broken characters in the file | The other games are shown in words |
 | C9 | Print the text for a helper, once with a history that cannot be read | Version, system, game and card are in it. The error is too, without the name of the user folder |
 | C10 | List what programs take | The whole PC, a sentence of advice, and a line per program |
 | C7 | Show the tuning plan on Windows | Names each change, changes nothing, refuses to limit the game itself |
@@ -40,7 +40,7 @@ Code: `tests/cli.rs`.
 | Id | Scenario | Steps | Expected |
 |---|---|---|---|
 | W1 | First start with a game open | Open a game from Steam, then netlane | The game is selected. Live shows the ping |
-| W2 | Start without a game | Open netlane | "Waiting for your game" and a hint where to pick one |
+| W2 | Start without a game | Open netlane | "Choose a game" at the top right, "Waiting for your game", and the internet connection. Servers and Optimize ask for a game, Test checks the internet. When a game opens, netlane moves on to it |
 | W3 | Keep a game | Pick a program from the list, "Add game", close and open netlane | It is under "Your games" and still selected |
 | W4 | Remove a game | "Remove game" | Gone from the list, still being measured |
 | W5 | Find the nearest server | Servers, "Find nearest server", "Watch server" | List sorted by ping. Live measures the chosen server |
@@ -92,8 +92,14 @@ Code: `tests/cli.rs`.
 | W51 | Look of the overlay | Optimize, change position, layout, text size, transparency, both colors, and the switch for green, yellow and red. Choose two similar colors. Then "Reset appearance" | The preview follows at once. At 100% transparency, only text with a shadow is left. Similar colors give a warning. Reset keeps what is shown and when |
 | W52 | Movement | Open every page, search for servers, run a test, click buttons. Then switch off "Animation effects" in Windows, start netlane again and repeat | Pages slide in, placeholders and a heartbeat line show that netlane works, clicks are answered with a wave. With the switch off, everything appears at once |
 | W53 | Install with winget | On a PC without netlane, run the commands in `docs/maintaining.md` | The files are valid. netlane is installed without a question or a warning, starts from the Start menu, and can be uninstalled the same way. Games and history stay |
+| W54 | Names of programs | Open a browser with a page, a chat, and a program without details in its file. Look at PC and at the list of games | The names of the programs, and nowhere the title of the page or the chat. A game from a store has the title of its window |
+| W55 | Overlay from the menu | Right-click the icon, "Show overlay", without a game. Open the menu again, then open a game. Switch it off the same way | A message says that it is on, the menu has a tick, the overlay appears with the game, and it is gone after switching it off |
+| W56 | Notice before the first use | Start with new settings, and after a silent update. Press Enter, open the terms, change the language, close the window with X, start again, agree, start once more | Enter does not agree. X and "Quit Netlane" end the program. After agreeing, it does not come back until the terms change |
+| W57 | Damaged list of games | Put a wrong character into `games.toml` and start the window | It opens with the built-in games and says which file to delete |
+| W58 | Crash | In a test build, make the window read past the end of a list | A message says what to do. The report has the time, the version and the place in the code |
+| W59 | Many starts | Start the window 16 times in a row, each time with new settings | A window appears each time. Count visible windows: one that hangs exists too |
 
-W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50 and W51 need Windows. W11 changes the machine until it is undone.
+W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50, W51 and W55 need Windows. W11 changes the machine until it is undone.
 
 ## Results
 
@@ -103,7 +109,8 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 |---|---|---|---|
 | C1 to C6, C8 to C10 | Passed | Passed | Not run |
 | C7 | Windows only | Passed | Not run |
-| W1, W2, W3, W4, W6 | Passed | Not run | Not run |
+| W1, W3, W4, W6 | Passed | Not run | Not run |
+| W2 | Passed with version 0.19.0 | Passed with version 0.19.0, also with a game that opened later | Not run |
 | W5 | Passed with local addresses in place of the real servers | Not run | Singapore chosen and measured at 4 ms. The sorted list itself was not recorded |
 | W7 | Passed | Not run | First run gave a verdict, 0.0% lost over 120 samples. Second run not recorded |
 | W8 | Passed | Not run | Not run |
@@ -147,12 +154,20 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W51 | Windows only | Passed with version 0.18.0. Wine shows a half transparent background as solid, so that was only checked in tests | Not run |
 | W52 | Passed with version 0.18.0, except the switch, which exists only on Windows | Seen with version 0.18.0. The switch not run | Not run |
 | W53 | Files checked against the format of Microsoft | Installing without a window passed, as in W28. winget itself does not exist there | Files valid, downloaded, checksum right and "Successfully installed" with version 0.18.0, without a question in the terminal. The first start and uninstalling with winget were not reported |
+| W54 | Programs have their file name, as before | Passed with version 0.19.0 and programs that have details in three languages, useless details, or none | Not run |
+| W55 | Windows only | Passed with version 0.19.0 | Not run |
+| W56 | Passed with version 0.19.0 | Passed with version 0.19.0, also after a silent update from 0.18.0 | Not run |
+| W57 | Passed with version 0.19.0 | Passed with version 0.19.0 | Not run |
+| W58 | Not run | Passed with version 0.19.0 | Not run |
+| W59 | Not run | Passed with version 0.19.0, 32 of 32. Without the fix 11 of 16 | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
 | W25 | Passed with version 0.7.0 | Passed with version 0.7.0, window closed. Picking by hand not run | Not run |
 | W23, W24 | Not run | Passed with version 0.6.0, made-up pings and a build that accepts short games | W23: three games were in the history of version 0.15.0, with time, ping, lag and temperature. The message after the game was not reported |
 | W21 | Windows only | Passed with version 0.5.0 and `FAKE_ADLX=hot`, window closed | Not run |
+
+Under Wine, ending a program by force in the middle of a ping can block every start after it, until Wine itself is restarted. This happens with every version and is no fault of netlane. Close it with "Quit Netlane" in tests.
 
 In W3 the game was still open at the second start, so the selection may come from detection and not from the saved choice.
 

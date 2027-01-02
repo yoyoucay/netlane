@@ -156,6 +156,48 @@
       "evidence": "W52 on Linux and under Wine, tests in motion.rs. The switch of Windows not yet tried."
     },
     {
+      "id": "program-names",
+      "title": "Names of programs instead of titles of windows",
+      "status": "in_progress",
+      "evidence": "W54 under Wine, test in src/sys/mod.rs. Not yet run on real Windows."
+    },
+    {
+      "id": "first-start",
+      "title": "First start without a preselected game",
+      "status": "in_progress",
+      "evidence": "W2 on Linux and under Wine. Not yet run on real Windows."
+    },
+    {
+      "id": "overlay-menu",
+      "title": "Overlay switch in the menu of the icon",
+      "status": "in_progress",
+      "evidence": "W55 under Wine. Not yet run on real Windows."
+    },
+    {
+      "id": "notice",
+      "title": "Notice about purpose, risk and terms before the first use",
+      "status": "in_progress",
+      "evidence": "W56 on Linux and under Wine, test in src/about.rs. Not yet run on real Windows."
+    },
+    {
+      "id": "qa-0-19",
+      "title": "Fixes of the review for production",
+      "status": "in_progress",
+      "evidence": "docs/qa.md, C8, W57 to W59, tests in src/profile.rs, src/tune.rs and src/crash.rs. Not yet run on real Windows."
+    },
+    {
+      "id": "replace-chrono",
+      "title": "Use jiff instead of chrono",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
+      "id": "repair-games",
+      "title": "Start a new list of games without deleting a file",
+      "status": "todo",
+      "evidence": ""
+    },
+    {
       "id": "resume-automatic",
       "title": "Follow the game's own server after a restart of netlane",
       "status": "done",

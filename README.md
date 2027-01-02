@@ -39,7 +39,7 @@ Netlane measures the connection and the PC, not the game, so it works with any o
 
 1. Download `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases) and run it. It does not need administrator rights.
 2. The program is not signed yet, so Windows may show a warning. Choose "More info", then "Run anyway".
-3. Start your game, then Netlane.
+3. Start your game, then Netlane. It finds most games by itself; otherwise, choose yours at the top right.
 
 Netlane checks for a new version once a day and installs it when you select "Update to version ..." at the bottom of the window. To uninstall, use "Installed apps" in the Windows settings. The uninstaller first undoes all changes that Netlane has made.
 
@@ -121,6 +121,7 @@ cargo build --release --no-default-features    # command line only
 | [Architecture](docs/architecture.md) | Structure of the code and how it works |
 | [Reference](docs/reference.md) | Command line, configuration and limits |
 | [Tests](docs/testing.md) | End-to-end scenarios and their results |
+| [QA review](docs/qa.md) | What was checked, known issues and ideas |
 | [Decisions](docs/decisions.md) | What was decided, when and why |
 | [Roadmap](docs/roadmap.md) | Planned work and ideas |
 | [Maintenance](docs/maintaining.md) | Reviews, access and releases |

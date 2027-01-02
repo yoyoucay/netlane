@@ -4,6 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
+- Version 0.19.0, not released yet: a notice before the first use, programs with their own names instead of window titles, no preselected game, the overlay in the menu of the icon, and the fixes of the review in `docs/qa.md`. That file also lists what to try on real Windows before the release.
 - Version 0.18.0 is released, with the setup under its exact name, so the update inside netlane can find it. It has a new font, more movement, and an overlay with colors and transparency. The owner confirmed the overlay above Path of Exile 2. 0.16.0 to 0.17.1 were not released.
 - Version 0.16.0. History shows when it lags, wide windows are used, and there are About, Feedback and Bahasa Indonesia. All texts follow `docs/ui-text.md`. 0.15.0 is released and runs on the owner's PC. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Before 0.18.0, releases had the setup only as a zip. The owner creates releases, because cloud sessions of an agent may not.
 - The Servers page finds the nearest published server for Path of Exile 2, Counter-Strike 2, Dota 2, Team Fortress 2, Deadlock and Fortnite.
@@ -27,9 +28,6 @@ State for whoever continues, person or agent. Replace old entries; history is in
 ## Next
 
 - Version 0.18.0 is handed in to winget: https://github.com/microsoft/winget-pkgs/pull/525247. It waits for the checks and the review of Microsoft, and perhaps for the owner to accept the contributor agreement there. After it is accepted, name `winget install netlane` in the README and the release text.
-- A switch for the overlay in the menu of the icon.
-- The names of open programs are the titles of their windows, which can be long or private. The name of the program would be better.
-- On a first start without a game, Path of Exile 2 is selected. "Choose a game" would fit better to players of other games.
 - Let a native speaker read `locales/id.toml`.
 - The owner creates the release v0.12.0 from `master` with the setup and the zip.
 - W20 and W21 on real Windows, when it happens to lag.
