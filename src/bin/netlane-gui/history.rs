@@ -6,7 +6,7 @@ use netlane::{
     gpu::Heat,
     i18n::tr,
     provider,
-    session::{self, Session},
+    session::{self, Blame, Session},
     sys,
     verdict::Quality,
     week::Week,
@@ -84,7 +84,7 @@ impl History {
         theme::heading(ui, tr("Played games"), theme::SECTION);
         egui::Grid::new("sessions")
             .num_columns(5)
-            .spacing([24.0, 8.0])
+            .spacing([18.0, 8.0])
             .show(ui, |ui| {
                 for title in [
                     tr("Date"),
@@ -92,7 +92,8 @@ impl History {
                     tr("Length"),
                     tr("Ping"),
                     tr("Lag"),
-                    tr("Graphics card"),
+                    tr("FPS"),
+                    tr("Card"),
                     "",
                 ] {
                     ui.label(RichText::new(title).color(theme::MUTED));
@@ -120,6 +121,12 @@ impl History {
                         count => netlane::analysis::times(count),
                     })
                     .on_hover_text(session.lag_in_words());
+                    match (session.pictures, session.fps_in_words()) {
+                        (Some(pictures), Some(text)) => ui
+                            .label(format!("{:.0}", pictures.average))
+                            .on_hover_text(text),
+                        _ => ui.label(""),
+                    };
                     match session.hottest {
                         Some(degrees) => {
                             let heat = theme::heat(Heat::of(degrees));
@@ -207,6 +214,15 @@ fn show_last(ui: &mut egui::Ui, last: &Session) {
     );
     theme::heading(ui, &title, theme::HEADLINE);
     ui.label(last.lag_in_words());
+    if let Some(fps) = last.fps_in_words() {
+        ui.label(fps);
+    }
+    if let Some((blame, text)) = last.blame() {
+        theme::muted(ui, text);
+        if blame == Blame::Pc {
+            return;
+        }
+    }
     let advice = match last.main_cause() {
         None => return,
         Some(netlane::analysis::Segment::Lan) => {

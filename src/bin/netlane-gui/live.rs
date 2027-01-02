@@ -27,6 +27,12 @@ pub struct Sample {
     pub route: usize,
 }
 
+/// What the player wants to do next.
+pub enum Go {
+    Test,
+    Check,
+}
+
 #[derive(Default)]
 pub struct Live {
     analyzer: Analyzer,
@@ -140,7 +146,7 @@ impl Live {
     }
 
     /// Returns true when the user wants to go to the test.
-    pub fn show(&mut self, ui: &mut egui::Ui, testing: bool, no_server_hint: &str) -> bool {
+    pub fn show(&mut self, ui: &mut egui::Ui, testing: bool, no_server_hint: &str) -> Option<Go> {
         let recent = self.recent_spikes();
         ui.horizontal(|ui| {
             widgets::pulse(ui, self.light(recent, testing));
@@ -171,7 +177,7 @@ impl Live {
             )
             .on_hover_text(tr("Netlane can't check your home network while the VPN is on."));
         }
-        let open_test = !testing && self.next_step(ui, recent);
+        let go = (!testing).then(|| self.next_step(ui, recent)).flatten();
         ui.add_space(10.0);
 
         let path = self.server.as_ref().map(|(_, path)| path);
@@ -199,25 +205,33 @@ impl Live {
                 |ui| self.spike_list(ui),
             );
         });
-        open_test
+        go
     }
 
-    fn next_step(&self, ui: &mut egui::Ui, recent: [usize; 3]) -> bool {
-        if self.analyzer.summary(Segment::Remote).is_none() {
-            return false;
-        }
+    fn next_step(&self, ui: &mut egui::Ui, recent: [usize; 3]) -> Option<Go> {
+        self.analyzer.summary(Segment::Remote)?;
         let lagging = recent.iter().any(|&count| count > 0);
+        let no_game = self
+            .server
+            .as_ref()
+            .is_some_and(|(target, _)| target.waits_for_game());
         ui.horizontal(|ui| {
+            let mut go = None;
+            if no_game && !lagging {
+                if ui.button(tr("Check my PC")).clicked() {
+                    go = Some(Go::Check);
+                }
+                ui.label(tr("See whether your PC and connection are ready for a game."));
+                return go;
+            }
             let button = if lagging {
                 theme::primary(tr("Find the cause"))
             } else {
                 egui::Button::new(tr("Find the cause"))
             };
-            let clicked = ui.add(button).clicked();
-            let no_game = self
-                .server
-                .as_ref()
-                .is_some_and(|(target, _)| target.waits_for_game());
+            if ui.add(button).clicked() {
+                go = Some(Go::Test);
+            }
             ui.label(if lagging && no_game {
                 tr("Your connection is lagging. The test takes about 35 seconds and shows you what to do.")
             } else if lagging {
@@ -225,7 +239,7 @@ impl Live {
             } else {
                 tr("No lag right now. If your game lags, run this test while it happens.")
             });
-            clicked
+            go
         })
         .inner
     }

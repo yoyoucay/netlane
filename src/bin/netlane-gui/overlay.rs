@@ -106,6 +106,8 @@ fn show_choices(ui: &mut egui::Ui, form: &mut Form, preview: &mut bool, shut_out
     title(ui, tr("Text size"));
     choose(ui, &mut form.size, &Size::ALL.map(|s| (s, s.name())));
 
+    title(ui, tr("Font"));
+    widgets::faces(ui, &mut form.font);
     title(ui, tr("Transparency"));
     let mut clear = 100 - form.opacity.min(100);
     ui.add(egui::Slider::new(&mut clear, 0..=100).suffix("%"));

@@ -17,6 +17,7 @@ use netlane::{
     i18n::tr,
     profile::Profile,
     target::Target,
+    tips,
     trials::{self, Trial},
     verdict::{Kind, Quality},
 };
@@ -27,6 +28,7 @@ pub enum Action {
     None,
     Start,
     OpenFixes,
+    Go(tips::Step),
 }
 
 enum Message {
@@ -170,11 +172,22 @@ impl Test {
         }
     }
 
-    pub fn show(&mut self, ui: &mut egui::Ui, has_net_mode: bool) -> Action {
+    pub fn show(
+        &mut self,
+        ui: &mut egui::Ui,
+        has_net_mode: bool,
+        mut ready: impl FnMut(&mut egui::Ui) -> Option<tips::Step>,
+    ) -> Action {
         let mut action = Action::None;
         self.trials.get_or_insert_with(load);
+        let mut go = None;
         sides(ui, |ui, side| {
             if side == Side::Right {
+                // During a test it would be one more thing that uses the line.
+                if !self.running() {
+                    go = ready(ui);
+                    ui.add_space(14.0);
+                }
                 self.show_trials(ui);
                 return;
             }
@@ -207,7 +220,7 @@ impl Test {
             }
         });
         self.ask(ui.ctx());
-        action
+        go.map_or(action, Action::Go)
     }
 
     fn show_trials(&mut self, ui: &mut egui::Ui) {

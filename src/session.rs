@@ -9,6 +9,7 @@ use crate::{
     analysis::{Probe, Segment, Tick, ms, times},
     daytime::Played,
     error::{Error, Result},
+    frames::Smoothness,
     i18n::tr,
     sys,
 };
@@ -18,6 +19,13 @@ const SHORTEST: TimeDelta = TimeDelta::minutes(2);
 /// Lag that returns within this time is felt as one.
 const ONE_LAG: TimeDelta = TimeDelta::seconds(10);
 const KEEP: usize = 300;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Blame {
+    Pc,
+    Connection,
+    Both,
+}
 
 /// Holds no addresses, only what the player sees.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -34,6 +42,9 @@ pub struct Session {
     /// How often it lagged, by the place that caused it.
     pub lags: [usize; 3],
     pub hottest: Option<f64>,
+    /// `None` where the FPS was not read, as before version 0.21.0.
+    #[serde(default)]
+    pub pictures: Option<Smoothness>,
     /// Play and lag by hour of the day. Empty in games from before version 0.16.0.
     #[serde(default)]
     pub hours: BTreeMap<u8, Played>,
@@ -101,6 +112,47 @@ impl Session {
         )
     }
 
+    /// For example "92 FPS on average, 61 in the slowest moments, 3 stutters."
+    pub fn fps_in_words(&self) -> Option<String> {
+        let pictures = self.pictures?;
+        Some(tr!(
+            "{average} FPS on average, {low} in the slowest moments, {count} stutters.",
+            average = format!("{:.0}", pictures.average),
+            low = format!("{:.0}", pictures.low),
+            count = pictures.stutters
+        ))
+    }
+
+    /// Whether the internet or the PC was the bigger problem, if one of them was.
+    pub fn blame(&self) -> Option<(Blame, &'static str)> {
+        /// Per hour. A few belong to loading and new places.
+        const MANY_STUTTERS: f64 = 12.0;
+        const MUCH_LAG: f64 = 3.0;
+        let hours = self.seconds as f64 / 3600.0;
+        if hours <= 0.0 {
+            return None;
+        }
+        let stutters = self.pictures?.stutters as f64 / hours >= MANY_STUTTERS;
+        let lag = self.lagged() as f64 / hours >= MUCH_LAG;
+        match (stutters, lag) {
+            (true, false) => Some((
+                Blame::Pc,
+                tr(
+                    "Most bad moments came from your PC or the game, not from the connection. Lower the graphics settings, or close programs under PC.",
+                ),
+            )),
+            (false, true) => Some((
+                Blame::Connection,
+                tr("Your PC ran smoothly, so the problems came from the connection."),
+            )),
+            (true, true) => Some((
+                Blame::Both,
+                tr("Both your connection and your PC had problems. Start with the connection."),
+            )),
+            (false, false) => None,
+        }
+    }
+
     pub fn ping_in_words(&self) -> Option<String> {
         self.ping.map(|ping| {
             if self.to_server {
@@ -124,6 +176,7 @@ pub struct Recorder {
     last_lag: [Option<DateTime<Local>>; 3],
     last_tick: Option<DateTime<Local>>,
     hottest: Option<f64>,
+    pictures: Option<Smoothness>,
     hours: BTreeMap<u8, Played>,
     /// Play that is not a whole second yet.
     rest: TimeDelta,
@@ -141,6 +194,7 @@ impl Recorder {
             last_lag: [None; 3],
             last_tick: None,
             hottest: None,
+            pictures: None,
             hours: BTreeMap::new(),
             rest: TimeDelta::zero(),
         }
@@ -195,6 +249,11 @@ impl Recorder {
         self.hottest = Some(self.hottest.map_or(degrees, |h| h.max(degrees)));
     }
 
+    /// Of the whole game so far.
+    pub fn pictures(&mut self, smoothness: Option<Smoothness>) {
+        self.pictures = smoothness;
+    }
+
     /// `None` if it was too short to say anything.
     pub fn finish(self, end: DateTime<Local>) -> Option<Session> {
         let length = end - self.start;
@@ -213,6 +272,7 @@ impl Recorder {
             lost_percent: pings.lost_percent(),
             lags: self.lags,
             hottest: self.hottest,
+            pictures: self.pictures,
             hours: self.hours,
         })
     }
@@ -347,6 +407,31 @@ mod tests {
 
     fn tick(ping: Probe) -> Tick {
         Tick([Probe::Ms(1.0), Probe::Ms(2.0), ping])
+    }
+
+    #[test]
+    fn tells_the_internet_from_the_pc() {
+        let session = |stutters: usize, lags: usize| {
+            let mut recorder = Recorder::new("Game", at(0), true);
+            for number in 0..lags {
+                recorder.spike(at(number as i64 * 60), Segment::Isp);
+            }
+            recorder.pictures(Some(Smoothness {
+                average: 92.4,
+                low: 61.2,
+                stutters,
+            }));
+            recorder.finish(at(3600)).unwrap()
+        };
+        let bad_pc = session(40, 1);
+        assert_eq!(bad_pc.blame().unwrap().0, Blame::Pc);
+        assert_eq!(
+            bad_pc.fps_in_words().unwrap(),
+            "92 FPS on average, 61 in the slowest moments, 40 stutters."
+        );
+        assert_eq!(session(2, 9).blame().unwrap().0, Blame::Connection);
+        assert_eq!(session(40, 9).blame().unwrap().0, Blame::Both);
+        assert_eq!(session(2, 1).blame(), None);
     }
 
     #[test]

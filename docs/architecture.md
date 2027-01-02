@@ -30,6 +30,8 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/apps.rs` | What programs take: processor, memory, graphics card. Advice, and closing them |
 | `src/habits.rs` | Which programs the player closed for which game |
 | `src/daytime.rs` | At which hours of the day it lags |
+| `src/ready.rs` | Check of the PC and the connection before a game |
+| `src/frames.rs` | FPS and stutter from the moments of the pictures |
 | `src/week.rs` | Compares the last seven days with those before |
 | `src/provider.rs` | Page about the connection for the internet provider |
 | `src/trials.rs` | Keeps results of tests and compares them |
@@ -87,6 +89,12 @@ The limits for findings are constants at the top of `src/verdict.rs`.
 
 On Windows, programs without administrator rights can write to ProgramData. A planted journal could otherwise make an elevated `restore` run foreign commands, so `Change::is_ours` accepts only the keys and names that netlane writes. Program names pass `check_executable` because they end up in a PowerShell command.
 
+## FPS
+
+`sys::FrameWatch` starts a session of Event Tracing for Windows with the name "netlane frames", or "netlane frames command" for the command line, and asks DXGI, Direct3D 9 and the graphics kernel for one event each, the beginning of "present". A filter in Windows drops all others. `frames::Frames` prefers the events of DirectX and only counts those of the kernel while there are none, or such games would count twice.
+
+The session is no `tune::Change`, because it changes nothing. It ends with `Drop`. After a crash, Windows keeps it with a small buffer, and the next start ends it. The membership in the group is a `Change` in an area of its own. The elevated copy may run as another user, so the window passes the id of its own user.
+
 ## Game mode
 
 `GameMode` runs one thread that checks every 5 s whether the game is open. While it is, `sys::QuietWifi` holds a session with the Windows WLAN service in which background scans are off and streaming mode is on. Windows keeps both per session: other programs are not affected, and a crash of netlane ends them. That is why this needs no journal. A reconnect of the Wi-Fi resets both, so every check sets them again.
@@ -108,7 +116,7 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 - The sensors start after the first pictures, see `FIRST_ROUNDS` in `app.rs`.
 - An error that a page shows also goes to `report::remember`, or it is missing in the report that goes with feedback. Private details are removed from the finished text, not from each part.
 - `motion.rs` has everything that moves: how pages appear, the heartbeat line while netlane works, and the wave after a click. It stops with the animations of Windows, and decoration also while the window is not in use.
-- The font is Plus Jakarta Sans. `overlay::FONT` is the bold one, for the window and the overlay. To change it, also replace `assets/OFL.txt`.
+- `fonts::Face` has the fonts for the window and the overlay. A new one needs its files in `assets`, its copyright in `assets/OFL.txt`, and the height of its capital letters, which a test compares with the file.
 - `sides` shows two columns on a wide window and puts them below each other on a narrow one.
 - `tour.rs` points at parts of the window. Each part tells its place with `tour::mark` while it is drawn. A new page needs a stop in `stops`.
 - `widgets::confirm` asks before something is deleted.

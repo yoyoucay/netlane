@@ -38,11 +38,7 @@ Ideas that would make netlane better, but that nobody misses today. The most use
 
 | Idea | What the player gets | Size | What it needs |
 |---|---|---|---|
-| FPS and stutter | Tells whether it was the internet or the PC | L | Windows' own event tracing, as PresentMon uses it. Needs administrator rights |
-| Wi-Fi check | How strong the signal is, and whether 5 GHz would be better | M | Windows tells it. Useful only on Wi-Fi |
-| Game profiles | Its own power limit and list of programs for each game | M | Settings per game |
 | What starts with Windows | The list inside netlane, with how much each one takes | M | Reading the startup lists of Windows. Switching off stays in Windows |
-| Disk check | Says when a download or a full disk makes the game stutter | M | Windows' counters for disks |
 | Other colours | Easier to read in bright light, or with weak eyes | S | A second set of colours |
 | Setup from the Microsoft Store or winget | Installs and updates by itself, without the warning | M | Public releases, and for the Store an account |
 | Icon and closing programs on Linux | The same comfort as on Windows | L | Every Linux desktop does it differently |

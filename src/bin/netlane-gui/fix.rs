@@ -2,6 +2,7 @@ use eframe::egui;
 use netlane::{
     boost::{GameMode, Status},
     error::{Error, Result},
+    fonts::Face,
     i18n::tr,
     netmode::{self, Setting},
     profile::Profile,
@@ -15,7 +16,9 @@ use crate::{
     app::{Programs, program_picker},
     background::Background,
     elevated::Job,
-    remembered, sides, size, theme, widgets,
+    remembered,
+    setup::{self, Forget, Setup},
+    sides, size, theme, widgets,
 };
 
 #[derive(Clone, PartialEq, Serialize, Deserialize)]
@@ -95,6 +98,10 @@ pub struct Shared<'a> {
     pub tips: &'a [Tip],
     /// Whether the welcome is shown after a start.
     pub welcome: &'a mut bool,
+    pub face: &'a mut Face,
+    pub setup: &'a Setup,
+    /// What the player removes from it.
+    pub forget: &'a mut Option<Forget>,
 }
 
 pub struct Fix {
@@ -191,6 +198,9 @@ impl Fix {
             background,
             tips,
             welcome,
+            face,
+            setup,
+            forget,
         } = shared;
         let mut step = None;
         sides(ui, |ui, side| {
@@ -204,6 +214,10 @@ impl Fix {
                         ui.label(error.for_player());
                     }
                 }
+                if !setup.game.is_empty() {
+                    ui.add_space(26.0);
+                    *forget = setup::show(ui, setup);
+                }
                 return;
             }
             if let Ok(profile) = &profile
@@ -212,7 +226,7 @@ impl Fix {
                 self.show_game_mode(ui, profile);
                 ui.add_space(26.0);
             }
-            show_settings(ui, background, welcome);
+            show_settings(ui, background, welcome, face);
         });
         step
     }
@@ -511,15 +525,22 @@ impl Fix {
     }
 }
 
-fn show_settings(ui: &mut egui::Ui, background: &mut Background, welcome: &mut bool) {
+fn show_settings(
+    ui: &mut egui::Ui,
+    background: &mut Background,
+    welcome: &mut bool,
+    face: &mut Face,
+) {
     background.show(ui);
     if cfg!(windows) {
+        ui.add_space(26.0);
+        background.show_fps_form(ui);
         ui.add_space(26.0);
         background.show_overlay_form(ui);
         ui.add_space(26.0);
     }
     theme::heading(ui, tr("Text size"), theme::HEADLINE);
-    show_text_size(ui);
+    show_text_look(ui, face);
     ui.add_space(26.0);
     theme::heading(ui, tr("When Netlane starts"), theme::HEADLINE);
     widgets::switch(ui, welcome, tr("Show the welcome page"));
@@ -530,7 +551,7 @@ fn show_settings(ui: &mut egui::Ui, background: &mut Background, welcome: &mut b
 }
 
 /// The toolkit keeps the size for the next start.
-fn show_text_size(ui: &mut egui::Ui) {
+fn show_text_look(ui: &mut egui::Ui, face: &mut Face) {
     let now = ui.ctx().zoom_factor();
     ui.horizontal(|ui| {
         for (text, factor) in [
@@ -544,6 +565,15 @@ fn show_text_size(ui: &mut egui::Ui) {
         }
     });
     theme::muted(ui, tr("Makes everything in this window larger."));
+    ui.add_space(26.0);
+    theme::heading(ui, tr("Font"), theme::HEADLINE);
+    if widgets::faces(ui, face) {
+        theme::set_face(ui.ctx(), *face);
+    }
+    theme::muted(
+        ui,
+        tr("For this window. The overlay has a font of its own."),
+    );
 }
 
 /// Returns the page that the player wants to go to.
@@ -561,21 +591,7 @@ fn show_tips(ui: &mut egui::Ui, tips: &[Tip]) -> Option<Step> {
     );
     ui.add_space(4.0);
     widgets::card(ui, |ui| {
-        ui.spacing_mut().item_spacing.y = 10.0;
-        for tip in tips {
-            widgets::step(ui, "", &widgets::Step::Done(&tip.text, tip.fine));
-            let label = match tip.step {
-                Some(Step::FindServer) => tr("Open Servers"),
-                Some(Step::Test) => tr("Open Test"),
-                None => continue,
-            };
-            ui.horizontal(|ui| {
-                ui.add_space(34.0);
-                if ui.button(label).clicked() {
-                    picked = tip.step;
-                }
-            });
-        }
+        picked = widgets::tips(ui, tips);
     });
     picked
 }

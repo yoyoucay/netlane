@@ -1,4 +1,5 @@
 use std::{
+    collections::BTreeMap,
     path::PathBuf,
     time::{Duration, Instant},
 };
@@ -8,6 +9,7 @@ use netlane::{
     about::TERMS_VERSION,
     error::{Error, Result},
     follow::Follower,
+    fonts::Face,
     gpu::Detail,
     habits::Habits,
     i18n::{Language, tr},
@@ -29,9 +31,11 @@ use crate::{
     gpu::Gpu,
     help::Help,
     history::History,
-    live::Live,
+    live::{self, Live},
     motion, notice,
+    ready::Ready,
     servers::Servers,
+    setup::{Forget, Setup},
     size,
     test::Test,
     theme,
@@ -80,6 +84,10 @@ impl Choice {
     /// Tells games apart without the details that can be edited.
     fn game_key(&self) -> (&str, &str) {
         (&self.game, &self.process)
+    }
+
+    fn is_chosen(&self) -> bool {
+        !self.game.is_empty() || !self.process.trim().is_empty()
     }
 
     /// One text that tells games apart.
@@ -152,11 +160,15 @@ struct Settings {
     background: crate::background::Form,
     /// Shows the welcome after a start.
     greet: bool,
+    /// Of the window.
+    face: Face,
     /// When netlane looked for updates, in seconds since 1970.
     looked_for_updates: i64,
     /// The version that ran last, to tell about an update.
     version: String,
     habits: Habits,
+    /// Power limits by game, in percent below normal.
+    powers: BTreeMap<String, i32>,
     /// The version of the terms that the player has agreed to.
     agreed_to: u32,
     /// The player has taken the tour, or has gone on without it.
@@ -172,9 +184,11 @@ impl Default for Settings {
             fix: crate::fix::Form::default(),
             background: crate::background::Form::default(),
             greet: true,
+            face: Face::default(),
             looked_for_updates: 0,
             version: String::new(),
             habits: Habits::default(),
+            powers: BTreeMap::new(),
             agreed_to: 0,
             toured: false,
         }
@@ -213,6 +227,7 @@ pub struct App {
     /// `Some` until the player goes on from the first screen.
     welcome: Option<Welcome>,
     greet: bool,
+    face: Face,
     agreed_to: u32,
     toured: bool,
     tour: Tour,
@@ -232,6 +247,7 @@ pub struct App {
     live: Live,
     servers: Servers,
     test: Test,
+    ready: Ready,
     fix: Fix,
     gpu: Gpu,
     background: Background,
@@ -240,6 +256,7 @@ pub struct App {
     updater: Updater,
     about: About,
     habits: Habits,
+    powers: BTreeMap<String, i32>,
     size: size::Memory,
     again: Again,
     follower: Follower,
@@ -265,6 +282,9 @@ impl App {
             .unwrap_or_else(Language::of_system)
             .select();
         let profiles_file = std::env::var_os("NETLANE_PROFILES").map(PathBuf::from);
+        if settings.face != Face::default() {
+            theme::set_face(&context.egui_ctx, settings.face);
+        }
         let (profiles, problem) = profile::load_what_works(profiles_file.as_deref());
         let mut choice = settings.choice.resumed(&profiles);
         let mut programs = Programs::default();
@@ -282,6 +302,7 @@ impl App {
             // After a start with Windows nobody asked for the window.
             welcome: (settings.greet && !in_background).then(Welcome::new),
             greet: settings.greet,
+            face: settings.face,
             agreed_to: settings.agreed_to,
             toured: settings.toured,
             tour: Tour::default(),
@@ -298,6 +319,7 @@ impl App {
             live: Live::default(),
             servers: Servers::default(),
             test: Test::default(),
+            ready: Ready::default(),
             fix: Fix::new(settings.fix),
             gpu: Gpu::new(),
             background: Background::new(&context.egui_ctx, settings.background, in_background),
@@ -306,6 +328,7 @@ impl App {
             updater: Updater::new(settings.looked_for_updates),
             about: About::default(),
             habits: settings.habits,
+            powers: settings.powers,
             size: size::Memory::new(context.storage),
             again: Again::default(),
             follower: Follower::default(),
@@ -367,6 +390,38 @@ impl App {
         report::remember(error);
         self.list_damaged = profile::is_list_damaged();
         self.list_error = Some(error.for_player());
+    }
+
+    fn setup(&self) -> Setup {
+        if !self.active.is_chosen() {
+            return Setup::default();
+        }
+        let game = self.active.name();
+        Setup {
+            programs: self.habits.programs(&game).to_vec(),
+            power: self.powers.get(&game).copied(),
+            own_overlay: self.background.has_own_overlay(),
+            game: self.profile().map(|p| p.name).unwrap_or_default(),
+        }
+    }
+
+    fn forget_setting(&mut self, forget: &Forget) {
+        let game = self.active.name();
+        match forget {
+            Forget::Program(exe) => self.habits.forget(&game, exe),
+            Forget::Power => {
+                self.powers.remove(&game);
+            }
+            Forget::Overlay => self.background.forget_own_overlay(),
+        }
+    }
+
+    fn go(&mut self, step: tips::Step) {
+        self.open(match step {
+            tips::Step::FindServer => Page::Servers,
+            tips::Step::Test => Page::Test,
+            tips::Step::Programs => Page::Gpu,
+        });
     }
 
     fn show_damaged_list(&mut self, ui: &mut egui::Ui) {
@@ -590,8 +645,13 @@ impl App {
         match self.page {
             Page::Live => {
                 let hint = self.profile().map_or("", |p| no_server_hint(&p));
-                if self.live.show(ui, self.test.running(), hint) {
-                    self.open(Page::Test);
+                match self.live.show(ui, self.test.running(), hint) {
+                    None => {}
+                    Some(live::Go::Test) => self.open(Page::Test),
+                    Some(live::Go::Check) => {
+                        self.ready.start();
+                        self.open(Page::Test);
+                    }
                 }
             }
             Page::Servers => {
@@ -607,7 +667,12 @@ impl App {
             }
             Page::Test => {
                 let has_mode = self.profile().is_ok_and(|p| p.net_mode.is_some());
-                let action = self.test.show(ui, has_mode);
+                let connection = self.live.connection();
+                let card = self.gpu.latest().and_then(|s| s.card.ok().flatten());
+                let ready = &mut self.ready;
+                let action = self.test.show(ui, has_mode, |ui| {
+                    ready.show(ui, connection.as_ref(), card.as_ref())
+                });
                 match action {
                     crate::test::Action::None => {}
                     crate::test::Action::Start => {
@@ -616,6 +681,7 @@ impl App {
                         self.test.start(self.profile(), server);
                     }
                     crate::test::Action::OpenFixes => self.open(Page::Fix),
+                    crate::test::Action::Go(step) => self.go(step),
                 }
             }
             Page::History => self.history.show(ui),
@@ -631,24 +697,32 @@ impl App {
                     nearest: self.servers.nearest(),
                     uploaders: tune::running_uploaders(&self.programs.all),
                 });
+                let setup = self.setup();
+                let mut forget = None;
                 let shared = Shared {
                     game_args: &args,
                     programs: &mut self.programs,
                     background: &mut self.background,
                     tips: &tips,
                     welcome: &mut self.greet,
+                    face: &mut self.face,
+                    setup: &setup,
+                    forget: &mut forget,
                 };
                 let step = self.fix.show(ui, profile, shared);
-                match step {
-                    Some(tips::Step::FindServer) => self.open(Page::Servers),
-                    Some(tips::Step::Test) => self.open(Page::Test),
-                    None => {}
+                if let Some(step) = step {
+                    self.go(step);
+                }
+                if let Some(forget) = forget {
+                    self.forget_setting(&forget);
                 }
             }
         }
     }
 
     fn game_picker(&mut self, ui: &mut egui::Ui) {
+        // Wide fonts and long words leave less room beside the tabs.
+        let width = (ui.available_width() - 16.0).clamp(110.0, 240.0);
         ui.add_enabled_ui(!self.test.running(), |ui| {
             let mut picked = None;
             let selected = self
@@ -661,7 +735,7 @@ impl App {
                 .unwrap_or(tr("Choose a game"))
                 .to_owned();
             let menu = egui::ComboBox::from_id_salt("game")
-                .width(240.0)
+                .width(width)
                 .height(420.0)
                 .truncate()
                 .selected_text(selected)
@@ -862,6 +936,8 @@ impl App {
             card: usage.as_ref().and_then(|usage| usage.gpu),
             processor: usage.as_ref().map(|usage| usage.cpu),
             memory: usage.as_ref().map(|usage| usage.memory.percent()),
+            fps: None,
+            stutters: None,
             since: None,
         }
     }
@@ -880,12 +956,23 @@ impl App {
         for exe in self.gpu.apps.take_closed() {
             self.habits.closed(&game, &exe);
         }
+        if let Some(percent) = self.gpu.take_set()
+            && self.active.is_chosen()
+        {
+            self.powers.insert(game.clone(), percent);
+        }
+        let name = profile.map(|p| p.name.clone()).unwrap_or_default();
+        self.background
+            .choose(self.active.is_chosen().then(|| (game.clone(), name)));
         let ask = self.background.form.close_again && self.background.playing();
+        let power = self.powers.get(&game).copied();
+        let power = power.filter(|_| self.gpu.limit().is_none());
         let programs = self.again.update(
             ask.then_some(game.as_str()),
             &self.habits,
             &self.programs.open,
             &self.game_programs(),
+            power,
         );
         if let Some((programs, profile)) = programs.zip(profile) {
             self.background
@@ -895,8 +982,13 @@ impl App {
 
     fn show_question(&mut self, ui: &mut egui::Ui) {
         let name = self.profile().map(|p| p.name).unwrap_or_default();
-        let Some(Answer::Close(close, keep)) = self.again.show(ui, &name) else {
-            return;
+        let (close, keep) = match self.again.show(ui, &name) {
+            None | Some(Answer::NotNow) => return,
+            Some(Answer::Power(percent)) => {
+                self.gpu.set_limit(percent);
+                return;
+            }
+            Some(Answer::Close(close, keep)) => (close, keep),
         };
         let game = self.active.name();
         for app in &keep {
@@ -1144,9 +1236,11 @@ impl eframe::App for App {
             fix: self.fix.form.clone(),
             background: self.background.form.clone(),
             greet: self.greet,
+            face: self.face,
             looked_for_updates: self.updater.looked,
             version: VERSION.into(),
             habits: self.habits.clone(),
+            powers: self.powers.clone(),
             agreed_to: self.agreed_to,
             toured: self.toured,
         };

@@ -13,6 +13,9 @@ Netlane is a desktop application for Windows and Linux that finds the cause of l
 - **Resource overview.** Shows which programs use the processor, memory and graphics card, and closes the ones you select.
 - **In-game overlay.** Shows the values you choose, such as ping, lag, temperature and use of the graphics card, in a corner of the game. Position, layout, size, colors and transparency are adjustable.
 - **Monitoring.** Runs as an icon beside the clock, and sends a message when the game lags or the graphics card gets hot.
+- **FPS and stutter.** Reads from Windows how smoothly your game runs, and says whether your PC or your connection caused a bad moment. Windows only.
+- **Check before you play.** Looks at ping, VPN, Wi-Fi, downloads, memory, disk, battery and the age of your graphics driver in a few seconds.
+- **Settings for each game.** Remembers programs to close, a power limit and an overlay for every game.
 - **History.** Records each game with its ping and lag, compares the last seven days with the week before, and shows at which hours your games lag most.
 - **Report for your provider.** Saves a page about the last 30 days that you can print or send. It names no games and no addresses.
 - **Reversible changes.** Every change to system settings is logged and can be undone.
@@ -70,7 +73,7 @@ Closing programs, the overlay, the icon beside the clock, messages and the value
 |---|---|
 | Live | Ping, and the part of the route that causes the lag |
 | Servers | The nearest server, for games with a server list |
-| Test | The cause of the lag, compared with your earlier tests. Run it during a match |
+| Test | The cause of the lag, compared with your earlier tests. Run it during a match. Also a quick check before you play |
 | Optimize | Recommendations, network priority, overlay and messages |
 | PC | Resource use, closing programs, and cooling the graphics card |
 | History | Results of past games, lag by time of day, and a report for your internet provider |
@@ -143,7 +146,7 @@ Licensed under the [Apache License 2.0](LICENSE). You may use, change and distri
 - state which files you changed
 - use a different name for a modified version
 
-[TERMS.txt](TERMS.txt) summarizes the terms of use. The typeface is [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans) by Tokotype, under the SIL Open Font License 1.1, see `assets/OFL.txt`. Licenses of the libraries are in `THIRD-PARTY.txt` in each release. The agent skill in `.claude/skills/harness-creator` is by WalkingLabs, under the MIT license.
+[TERMS.txt](TERMS.txt) summarizes the terms of use. The typefaces are [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans), [Inter](https://github.com/rsms/inter), Atkinson Hyperlegible, [Exo 2](https://github.com/googlefonts/Exo-2.0), Rajdhani and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), under the SIL Open Font License 1.1, see `assets/OFL.txt`. Licenses of the libraries are in `THIRD-PARTY.txt` in each release. The agent skill in `.claude/skills/harness-creator` is by WalkingLabs, under the MIT license.
 
 ## Author
 

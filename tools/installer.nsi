@@ -187,11 +187,13 @@ Section "un.Netlane"
   ReadEnvStr $2 "ProgramData"
   ${If} ${FileExists} "$2\netlane\applied.json"
   ${OrIf} ${FileExists} "$2\netlane\gpu.json"
+  ${OrIf} ${FileExists} "$2\netlane\frames.json"
     MessageBox MB_OK|MB_ICONINFORMATION "$(UNDO)" /SD IDOK
     undo:
     ExecShellWait "runas" "$INSTDIR\netlane-gui.exe" "restore" SW_HIDE
     ${If} ${FileExists} "$2\netlane\applied.json"
     ${OrIf} ${FileExists} "$2\netlane\gpu.json"
+    ${OrIf} ${FileExists} "$2\netlane\frames.json"
       MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(NOT_UNDONE)" /SD IDCANCEL IDRETRY undo
       Abort "$(NOT_UNDONE)"
     ${EndIf}

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     analysis::{ms, times},
+    fonts::Face,
     glance::LAGS_A_LOT,
     gpu::Heat,
     i18n::tr,
@@ -16,6 +17,8 @@ use crate::{
 pub enum Stat {
     Ping,
     Lag,
+    Fps,
+    Stutter,
     CardTemperature,
     CardUse,
     Processor,
@@ -26,9 +29,11 @@ pub enum Stat {
 
 impl Stat {
     /// In the order in which they are shown.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
         Self::Ping,
         Self::Lag,
+        Self::Fps,
+        Self::Stutter,
         Self::CardTemperature,
         Self::CardUse,
         Self::Processor,
@@ -42,6 +47,8 @@ impl Stat {
         match self {
             Self::Ping => tr("Ping"),
             Self::Lag => tr("Lag in the last minute"),
+            Self::Fps => tr("FPS"),
+            Self::Stutter => tr("Stutters since the start"),
             Self::CardTemperature => tr("Graphics card temperature"),
             Self::CardUse => tr("Graphics card use"),
             Self::Processor => tr("Processor use"),
@@ -168,9 +175,6 @@ impl Direction {
 /// Red, green and blue.
 pub type Rgb = [u8; 3];
 
-/// The file in `assets` that the window of netlane uses too.
-pub const FONT: &[u8] = include_bytes!("../assets/PlusJakartaSans-SemiBold.ttf");
-
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Form {
@@ -180,6 +184,7 @@ pub struct Form {
     pub when: When,
     pub corner: Corner,
     pub size: Size,
+    pub font: Face,
     pub direction: Direction,
     pub background: Rgb,
     /// Of the background, in percent. The text always stays solid.
@@ -197,6 +202,7 @@ impl Default for Form {
             when: When::GameOpen,
             corner: Corner::TopLeft,
             size: Size::Medium,
+            font: Face::default(),
             direction: Direction::List,
             background: [0x12, 0x21, 0x2a],
             opacity: 85,
@@ -268,6 +274,8 @@ pub struct Values {
     pub card: Option<f64>,
     pub processor: Option<f64>,
     pub memory: Option<f64>,
+    pub fps: Option<f64>,
+    pub stutters: Option<usize>,
     pub since: Option<DateTime<Local>>,
 }
 
@@ -335,6 +343,21 @@ fn line(stat: Stat, values: &Values, now: DateTime<Local>) -> Line {
                 count if count < LAGS_A_LOT => Tone::Slow,
                 _ => Tone::Bad,
             },
+        },
+        // What is smooth depends on the game and the screen, so there is no color.
+        Stat::Fps => Line {
+            label: tr("FPS"),
+            value: values
+                .fps
+                .map_or_else(|| "-".into(), |fps| format!("{fps:.0}")),
+            tone: Tone::Plain,
+        },
+        Stat::Stutter => Line {
+            label: tr("Stutters"),
+            value: values
+                .stutters
+                .map_or_else(|| "-".into(), |count| count.to_string()),
+            tone: Tone::Plain,
         },
         Stat::CardTemperature => Line {
             label: tr("Temperature"),
@@ -405,8 +428,8 @@ pub struct Layout {
 }
 
 impl Layout {
-    /// Where the letters of a run stand. Capital letters of `FONT` are 0.745 of its size high, so
-    /// this puts them in the middle.
+    /// Where the letters of a run stand. Capital letters are 0.745 of `text_height` high with
+    /// every font, see `Face::scale`, so this puts them in the middle.
     pub fn baseline(&self, run: &Run) -> i32 {
         run.y + self.text_height * 87 / 100
     }
@@ -615,6 +638,7 @@ mod tests {
             ping: Some(f64::NAN),
             since: Some(at(20, 0)),
             memory: Some(93.0),
+            fps: Some(91.6),
             ..Values::default()
         };
         let form = Form {
@@ -627,12 +651,13 @@ mod tests {
             ("Internet", "lost")
         );
         assert_eq!(shown[0].tone, Tone::Bad);
-        assert_eq!(shown[2].value, "-");
+        assert_eq!((shown[2].label, shown[2].value.as_str()), ("FPS", "92"));
+        assert_eq!(shown[3].value, "-");
         assert_eq!(
-            (shown[5].value.as_str(), shown[5].tone),
+            (shown[7].value.as_str(), shown[7].tone),
             ("93%", Tone::Slow)
         );
-        assert_eq!(shown[6].value, "1 h 12 min");
+        assert_eq!(shown[8].value, "1 h 12 min");
     }
 
     #[test]

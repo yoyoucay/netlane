@@ -174,6 +174,30 @@
       "evidence": "W55 under Wine. The owner reports that it works on real Windows."
     },
     {
+      "id": "ready-check",
+      "title": "Check of the PC and the connection before a game",
+      "status": "done",
+      "evidence": "W69 on Linux and under Wine, tests in src/ready.rs. The owner reports that it works on real Windows."
+    },
+    {
+      "id": "game-settings",
+      "title": "Programs, power limit and overlay for each game",
+      "status": "done",
+      "evidence": "W70 in part under Wine. The owner reports that it works on real Windows."
+    },
+    {
+      "id": "fps",
+      "title": "FPS and stutter in the overlay and the history",
+      "status": "done",
+      "evidence": "W71 and W72 in part under Wine with made-up pictures, tests in src/frames.rs, src/session.rs and src/tune.rs. On real Windows, the owner reports that the overlay follows the game."
+    },
+    {
+      "id": "fonts",
+      "title": "Choice of fonts for the window and the overlay",
+      "status": "done",
+      "evidence": "W74 on Linux and under Wine, tests in src/fonts.rs. The owner reports that it works on real Windows."
+    },
+    {
       "id": "tour",
       "title": "Tour through the window",
       "status": "done",

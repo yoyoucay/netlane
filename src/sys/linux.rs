@@ -1,5 +1,5 @@
 use std::{
-    collections::HashSet,
+    collections::{BTreeMap, HashSet},
     ffi::CStr,
     fs, io,
     mem::{size_of, zeroed},
@@ -15,10 +15,12 @@ use super::{Process, ProcessUse, Program, Reply, TrayEvent, in_game_folder};
 use crate::{
     apps::Memory,
     error::{Error, Result},
+    frames::Picture,
     glance::Glance,
     gpu::{Adapter, Reading},
     overlay::Content,
     profile::NetMode,
+    ready::{Driver, Space, Traffic},
     vpn::Connection,
 };
 
@@ -593,6 +595,127 @@ pub fn connection_to(address: Ipv4Addr) -> Option<Connection> {
     })
 }
 
+/// What the connection to the internet has carried so far.
+pub fn traffic() -> Option<Traffic> {
+    let name = connection_to(Ipv4Addr::new(1, 1, 1, 1))?.name;
+    let count = |file: &str| {
+        fs::read_to_string(format!("/sys/class/net/{name}/statistics/{file}"))
+            .ok()?
+            .trim()
+            .parse()
+            .ok()
+    };
+    Some(Traffic {
+        received: count("rx_bytes")?,
+        sent: count("tx_bytes")?,
+    })
+}
+
+/// On the drive with the home folder.
+pub fn free_space() -> Option<Space> {
+    let home = std::env::var_os("HOME").unwrap_or_else(|| "/".into());
+    let path = std::ffi::CString::new(home.into_encoded_bytes()).ok()?;
+    // SAFETY: all fields are numbers, for which zero is valid.
+    let mut drive: libc::statvfs = unsafe { std::mem::zeroed() };
+    // SAFETY: the path ends with a zero and `drive` is a live local.
+    if unsafe { libc::statvfs(path.as_ptr(), &raw mut drive) } != 0 {
+        return None;
+    }
+    #[allow(clippy::useless_conversion)] // The width differs between systems.
+    let bytes = |blocks: libc::fsblkcnt_t| u64::from(blocks) * u64::from(drive.f_frsize);
+    Some(Space {
+        free: bytes(drive.f_bavail),
+        total: bytes(drive.f_blocks),
+    })
+}
+
+/// `None` without a battery.
+pub fn on_battery() -> Option<bool> {
+    let supplies = fs::read_dir("/sys/class/power_supply").ok()?;
+    let read = |path: PathBuf| fs::read_to_string(path).unwrap_or_default();
+    let states: Vec<(String, String)> = supplies
+        .flatten()
+        .map(|entry| {
+            (
+                read(entry.path().join("type")),
+                read(entry.path().join("online")),
+            )
+        })
+        .collect();
+    let plugged_in =
+        |(kind, online): &(String, String)| kind.trim() != "Battery" && online.trim() == "1";
+    states
+        .iter()
+        .any(|(kind, _)| kind.trim() == "Battery")
+        .then(|| !states.iter().any(plugged_in))
+}
+
+/// Strength in percent, or `None` if the way to the internet has no Wi-Fi.
+pub fn wifi_signal() -> Option<u8> {
+    let name = connection_to(Ipv4Addr::new(1, 1, 1, 1))?.name;
+    parse_wireless(&fs::read_to_string("/proc/net/wireless").ok()?, &name)
+}
+
+fn parse_wireless(table: &str, name: &str) -> Option<u8> {
+    /// The quality goes up to this with nearly all drivers.
+    const HIGHEST: f64 = 70.0;
+    let row = table.lines().find_map(|line| {
+        let (interface, row) = line.split_once(':')?;
+        (interface.trim() == name).then_some(row)
+    })?;
+    let quality: f64 = row
+        .split_whitespace()
+        .nth(1)?
+        .trim_end_matches('.')
+        .parse()
+        .ok()?;
+    Some((quality / HIGHEST * 100.0).clamp(0.0, 100.0) as u8)
+}
+
+/// Events by source and number.
+pub type Counts = BTreeMap<(&'static str, u16), u32>;
+
+/// Only asked for to see pictures of games.
+pub fn own_user() -> Result<String> {
+    Err(Error::NothingToTune("FPS can be read on Windows only"))
+}
+
+/// Linux has no place that tells about pictures of every game.
+pub struct FrameWatch;
+
+impl FrameWatch {
+    pub fn start() -> Result<Self> {
+        Err(Error::NothingToTune("FPS can be read on Windows only"))
+    }
+
+    pub fn start_beside() -> Result<Self> {
+        Self::start()
+    }
+
+    pub fn diagnose() -> Result<Self> {
+        Self::start()
+    }
+
+    pub fn has_ended(&self) -> bool {
+        true
+    }
+
+    pub fn follow(&self, _: &[u32]) {}
+
+    pub fn take(&self) -> Vec<Picture> {
+        Vec::new()
+    }
+
+    pub fn counts(&self) -> Counts {
+        Counts::new()
+    }
+}
+
+/// Drivers come with the system here, which keeps them up to date.
+pub fn graphics_drivers() -> Vec<Driver> {
+    Vec::new()
+}
+
 fn interface_with(address: IpAddr) -> Option<String> {
     let mut list = std::ptr::null_mut();
     // SAFETY: `list` is a live local; on success it holds a list that is freed below.
@@ -640,6 +763,13 @@ pub fn default_interface() -> Result<String> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wifi_strength_is_in_percent() {
+        let table = "Inter-| sta-|   Quality\n face | tus | link level noise\n wlan0: 0000   49.  -61.  -256        0\n";
+        assert_eq!(parse_wireless(table, "wlan0"), Some(70));
+        assert_eq!(parse_wireless(table, "eth0"), None);
+    }
 
     #[test]
     fn parses_established_rows_of_owned_sockets_only() {

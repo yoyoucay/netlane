@@ -22,6 +22,8 @@ pub struct Gpu {
     wanted: Option<i32>,
     job: Job,
     problem: Option<String>,
+    /// The limit that the player has just set.
+    just_set: Option<i32>,
     /// Nothing was read yet since the page was opened.
     loading: bool,
     pub apps: Apps,
@@ -35,6 +37,7 @@ impl Gpu {
             wanted: None,
             job: Job::default(),
             problem: None,
+            just_set: None,
             loading: false,
             apps: Apps::default(),
         }
@@ -55,15 +58,35 @@ impl Gpu {
         self.monitor.as_ref()?.latest()
     }
 
+    /// The power limit that netlane has set, in percent.
+    pub fn limit(&self) -> Option<i32> {
+        self.applied
+            .as_ref()
+            .ok()
+            .and_then(|changes| tune::gpu_limit(changes))
+    }
+
+    /// The limit that the player has just set, once.
+    pub fn take_set(&mut self) -> Option<i32> {
+        self.just_set.take()
+    }
+
+    /// Windows asks for permission.
+    pub fn set_limit(&mut self, percent: i32) {
+        self.start(vec![
+            "gpu".into(),
+            format!("--limit={percent}"),
+            "--apply".into(),
+        ]);
+    }
+
     pub fn poll(&mut self, ctx: &egui::Context) {
         self.apps.poll(ctx);
         if let Some(result) = self.job.poll() {
             self.applied = applied();
             if result.is_ok() {
-                let limited = self
-                    .applied
-                    .as_ref()
-                    .is_ok_and(|changes| !changes.is_empty());
+                self.just_set = self.limit();
+                let limited = self.just_set.is_some();
                 let done = if limited {
                     tr("Power limit set. Your graphics card uses less power now.")
                 } else {
@@ -204,11 +227,7 @@ impl Gpu {
         };
         let ready = !self.job.running() && wanted != limit.percent;
         if ui.add_enabled(ready, theme::primary(label)).clicked() {
-            self.start(vec![
-                "gpu".into(),
-                format!("--limit={wanted}"),
-                "--apply".into(),
-            ]);
+            self.set_limit(wanted);
         }
         theme::muted(
             ui,

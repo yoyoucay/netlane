@@ -20,10 +20,10 @@ use windows_sys::{
             AC_SRC_ALPHA, AC_SRC_OVER, ANTIALIASED_QUALITY, AddFontMemResourceEx, BITMAPINFO,
             BITMAPINFOHEADER, BLENDFUNCTION, CLIP_DEFAULT_PRECIS, ClientToScreen,
             CreateCompatibleDC, CreateDIBSection, CreateFontW, DEFAULT_CHARSET, DIB_RGB_COLORS,
-            DeleteDC, DeleteObject, FW_SEMIBOLD, GdiFlush, GetMonitorInfoW, GetTextExtentPoint32W,
-            HBITMAP, HDC, HFONT, HGDIOBJ, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
-            OUT_DEFAULT_PRECIS, SelectObject, SetBkMode, SetTextAlign, SetTextColor, TA_BASELINE,
-            TRANSPARENT, TextOutW,
+            DeleteDC, DeleteObject, FW_BOLD, FW_SEMIBOLD, GdiFlush, GetMonitorInfoW,
+            GetTextExtentPoint32W, HBITMAP, HDC, HFONT, HGDIOBJ, MONITOR_DEFAULTTONEAREST,
+            MONITORINFO, MonitorFromWindow, OUT_DEFAULT_PRECIS, SelectObject, SetBkMode,
+            SetTextAlign, SetTextColor, TA_BASELINE, TRANSPARENT, TextOutW,
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::{
@@ -45,7 +45,10 @@ use windows_sys::{
 };
 
 use super::windows::{list_processes, titled_windows, wide};
-use crate::overlay::{Content, FONT, Layout, When, arrange, compose};
+use crate::{
+    fonts::Face,
+    overlay::{Content, Layout, When, arrange, compose},
+};
 
 const CLASS: PCWSTR = w!("netlane-overlay");
 /// Often enough to follow the game when the player switches windows.
@@ -178,7 +181,6 @@ fn run(content: Shared, exclusive: Arc<AtomicBool>, created: &mpsc::Sender<isize
         if window.is_null() {
             return;
         }
-        load_font();
         SetTimer(window, LOOK, LOOK_EVERY_MS, None);
         // The owner has given up waiting only if it is gone, and then the window closes below.
         if created.send(window as isize).is_err() {
@@ -414,15 +416,24 @@ fn notice_exclusive_screen() {
     });
 }
 
-fn font(height: i32) -> HFONT {
-    // SAFETY: plain call; a negative height asks for the height of the letters.
+fn font(face: Face, height: i32) -> HFONT {
+    load_font(face);
+    let height = (height as f32 * face.scale()).round() as i32;
+    let family = super::windows::wide(face.strong_family());
+    // Without a weight between, Atkinson Hyperlegible has a bold one.
+    let weight = if face == Face::AtkinsonHyperlegible {
+        FW_BOLD
+    } else {
+        FW_SEMIBOLD
+    };
+    // SAFETY: the name ends with a zero; a negative height asks for the height of the letters.
     unsafe {
         CreateFontW(
             -height,
             0,
             0,
             0,
-            FW_SEMIBOLD as i32,
+            weight as i32,
             0,
             0,
             0,
@@ -431,24 +442,30 @@ fn font(height: i32) -> HFONT {
             u32::from(CLIP_DEFAULT_PRECIS),
             u32::from(ANTIALIASED_QUALITY),
             0,
-            w!("Plus Jakarta Sans SemiBold"),
+            family.as_ptr(),
         )
     }
 }
 
-/// Lets this program use the font of netlane. Nothing is installed on the PC. If it fails,
-/// Windows takes a font of its own.
-fn load_font() {
-    let mut count = 0;
+/// Lets this program use a font, once. Nothing is installed on the PC. If it fails, Windows takes
+/// a font of its own.
+fn load_font(face: Face) {
+    static LOADED: Mutex<Vec<Face>> = Mutex::new(Vec::new());
+    let mut loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
+    if loaded.contains(&face) {
+        return;
+    }
+    let (bytes, mut count) = (face.strong(), 0);
     // SAFETY: the bytes live as long as the program, and Windows makes its own copy.
     unsafe {
         AddFontMemResourceEx(
-            FONT.as_ptr().cast(),
-            FONT.len() as u32,
+            bytes.as_ptr().cast(),
+            bytes.len() as u32,
             null(),
             &raw mut count,
         );
     }
+    loaded.push(face);
 }
 
 /// A picture in memory that Windows can write text on.
@@ -538,7 +555,10 @@ fn width(screen: HDC, text: &str) -> i32 {
 fn measure(content: &Content, dpi: i32) -> Option<Layout> {
     let canvas = Canvas::new([1, 1])?;
     let scale = dpi * 100 / USUAL_DPI;
-    let font = font(content.form.size.text_height() * scale / 100);
+    let font = font(
+        content.form.font,
+        content.form.size.text_height() * scale / 100,
+    );
     // SAFETY: the old font goes back before the new one is deleted.
     unsafe {
         let before = SelectObject(canvas.context, font);
@@ -559,7 +579,7 @@ fn paint(window: HWND, drawn: &Drawn, part: u8) -> Option<()> {
         position,
     } = drawn;
     let mut canvas = Canvas::new(layout.size)?;
-    let font = font(layout.text_height);
+    let font = font(content.form.font, layout.text_height);
     // SAFETY: the old font goes back before the new one is deleted. The lengths leave out the
     // zero at the end.
     unsafe {
