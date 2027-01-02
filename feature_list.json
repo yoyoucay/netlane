@@ -198,6 +198,18 @@
       "evidence": "W74 on Linux and under Wine, tests in src/fonts.rs. The owner reports that it works on real Windows."
     },
     {
+      "id": "mirror",
+      "title": "Screen Mirroring: an Android phone on the PC",
+      "status": "in_progress",
+      "evidence": "W75 and W76 on Linux and under Wine, tests in src/phone.rs. Not yet run with a phone or on real Windows."
+    },
+    {
+      "id": "livestream",
+      "title": "Livestream of the game to YouTube, Twitch and others",
+      "status": "in_progress",
+      "evidence": "W77 under Wine with a made-up picture, tests/stream.rs against ffmpeg. Not yet run on real Windows."
+    },
+    {
       "id": "tour",
       "title": "Tour through the window",
       "status": "done",

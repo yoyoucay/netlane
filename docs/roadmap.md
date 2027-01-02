@@ -43,6 +43,8 @@ Ideas that would make netlane better, but that nobody misses today. The most use
 | Setup from the Microsoft Store or winget | Installs and updates by itself, without the warning | M | Public releases, and for the Store an account |
 | Icon and closing programs on Linux | The same comfort as on Windows | L | Every Linux desktop does it differently |
 
+Also possible for Livestream: a microphone, a camera, and a choice of the graphics card.
+
 ## Not planned
 
 - **Frame limit through AMD's driver.** [AMD says](https://www.amd.com/en/resources/support-articles/faqs/DH-012.html) that it only works with DirectX 9 to 11 in full screen. Path of Exile 2 uses DirectX 12 or Vulkan and has a limit of its own, as most games do.

@@ -45,6 +45,7 @@ git config --local commit.gpgsign false
 ## Rules
 
 - netlane reads process names, window titles, the TCP table, log files, and the moments at which Windows gets a picture from a game. Never read game memory, inject code or change packets: anti-cheat systems ban players for that.
+- Livestream takes the picture of the game's window from Windows, like other recording programs. It never records the whole screen, begins only after the player has confirmed it, and keeps the stream key out of messages, logs and files.
 - Every system change is a `tune::Change` with a working `revert`, and is in the journal before it is applied.
 - The exception are settings that Windows drops together with the program, such as game mode. They need a guard type whose `Drop` undoes them.
 - "Start with Windows" is the one lasting setting without a journal: it belongs to the player, is visible in Task Manager, and is removed by its switch and by the uninstaller.

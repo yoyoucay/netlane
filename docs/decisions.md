@@ -4,6 +4,11 @@ What was decided, when and why, newest first. "Owner" is Arif Febriana. "Agent" 
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 2027-01-02 | Screen Mirroring and Livestream are programs of their own, selected in the setup | The owner asked for it. Nothing extra is installed for others, and a crash there leaves netlane and the game alone | Owner |
+| 2027-01-02 | Screen Mirroring uses scrcpy, and Windows downloads it | It is the best tool for this, free, and maintained by others. Windows checks the download, and netlane does not have to ship updates of it | Agent |
+| 2027-01-02 | Livestream is our own and does not use OBS | The owner chose it: no second program and one button. Scenes, camera and microphone are not part of it | Owner |
+| 2027-01-02 | Livestream records the window of the game and never the whole screen, with its sound alone by default | Nobody should show a chat or a call by accident | Agent |
+| 2027-01-02 | The terms of use stay as they are | A stream only begins after the player has confirmed what others will see, and README describes it | Agent |
 | 2027-01-02 | Players choose between six fonts, and not any font of their PC | The owner wants a choice. These are free to pass on, have all letters for both languages, and look the same on every PC. They are two sober ones, one for easy reading, two that suit games, and one with digits of equal width | Owner, selection by agent |
 | 2027-01-02 | FPS comes from Event Tracing for Windows, as in PresentMon | It is the only way without a hook in the game, which anti-cheat systems forbid. It replaces the decision that the overlay shows no FPS | Owner wants FPS, way chosen by agent |
 | 2027-01-02 | The user joins Performance Log Users once, instead of a question for administrator rights at every start | A question in front of a starting game is annoying, and a program with administrator rights that runs all evening is a risk. The group may see performance data of this PC, which the page says | Agent |

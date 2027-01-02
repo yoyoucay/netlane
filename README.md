@@ -18,6 +18,7 @@ Netlane is a desktop application for Windows and Linux that finds the cause of l
 - **Settings for each game.** Remembers programs to close, a power limit and an overlay for every game.
 - **History.** Records each game with its ping and lag, compares the last seven days with the week before, and shows at which hours your games lag most.
 - **Report for your provider.** Saves a page about the last 30 days that you can print or send. It names no games and no addresses.
+- **Optional programs.** Screen Mirroring shows your Android phone on the PC. Livestream sends your game to YouTube or Twitch (Windows only). The setup installs them only if you select them.
 - **Reversible changes.** Every change to system settings is logged and can be undone.
 
 Netlane is available in English and Bahasa Indonesia.
@@ -41,7 +42,7 @@ Netlane measures the connection and the PC, not the game, so it works with any o
 
 ### Windows
 
-1. Download `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases) and run it. It does not need administrator rights.
+1. Download `netlane-setup-x64.exe` from the [releases](https://github.com/yoyoucay/netlane/releases) and run it. It does not need administrator rights. Select "Screen Mirroring" or "Livestream" there if you want them, and run the setup again to add or remove them later.
 2. The program is not signed yet, so Windows may show a warning. Choose "More info", then "Run anyway".
 3. Start your game, then Netlane. It finds most games by itself; otherwise, choose yours at the top right. A short tour shows what each page is for.
 
@@ -52,7 +53,7 @@ A version without setup is in `netlane-windows-x64.zip`.
 ### Linux
 
 1. Download `netlane-linux-x64.tar.gz` from the [releases](https://github.com/yoyoucay/netlane/releases) and unpack it.
-2. Run `./install.sh` in the folder `netlane`. It does not need root rights, and tells you if one more step is necessary.
+2. Run `./install.sh` in the folder `netlane`. It does not need root rights, and tells you if one more step is necessary. With `./install.sh --mirror`, it also installs Screen Mirroring.
 
 To update, repeat this with a newer file. To uninstall, run `./install.sh --remove`.
 
@@ -104,6 +105,8 @@ To report a problem or suggest an idea, select "Feedback" at the bottom right of
 - **Anti-cheat:** Netlane does not read or change the memory or network data of a game, and adds no code to it. For Path of Exile 2, it reads the log file to find the server, and can change the network mode in the settings file if you select it. The overlay is a separate window above the game. It has not been tested with every anti-cheat system, and is off until you switch it on.
 - **Closing programs:** Netlane asks a program to close, as its X button does, and never ends it by force. Games are never offered for closing.
 - **Data:** history and settings stay on your PC. Netlane sends pings to the game server or to 1.1.1.1, uses Cloudflare for the optional download and upload test, and asks GitHub for new versions. The daily check can be switched off.
+- **Livestream:** records only the window of your game, through the recording function of Windows, and sends it to the service you choose after you confirm. Windows keeps the stream key encrypted if you let it. Streaming with every anti-cheat system has not been tested.
+- **Screen Mirroring:** uses [scrcpy](https://github.com/Genymobile/scrcpy), which Windows downloads when you select "Install scrcpy". It needs "USB debugging" on the phone; switch that off again when you no longer need it.
 - **Limits:** Netlane has no servers of its own, so it cannot shorten the route to a distant server.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).

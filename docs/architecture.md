@@ -1,6 +1,6 @@
 # Architecture
 
-One library crate holds the engine. Two programs show its results: `netlane` (command line) and `netlane-gui` (window).
+One library crate holds the engine. Two programs show its results: `netlane` (command line) and `netlane-gui` (window). Two more are optional and run on their own: `netlane-mirror` and `netlane-livestream`.
 
 ## Modules
 
@@ -37,6 +37,11 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/trials.rs` | Keeps results of tests and compares them |
 | `src/glance.rs` | What the icon beside the clock shows, and its pictures |
 | `src/overlay.rs` | What the window above the game shows. The window itself is in `src/sys/overlay.rs` |
+| `src/extras.rs` | The optional programs: their names, and whether they are installed |
+| `src/phone.rs` | Starts scrcpy to show an Android phone, and explains its errors |
+| `src/stream/` | Livestream: what is recorded, the packets, and the connection to the service |
+| `src/look.rs` | Language and font from the window of netlane, for the optional programs |
+| `src/ui/` | Colours and building blocks that all windows share |
 | `src/i18n.rs` | The language of the texts for players, see `docs/ui-text.md` |
 | `src/gpu.rs` | Temperature, power and power limit of the graphics card |
 | `src/tune.rs` | Plans, applies and undoes system changes |
@@ -124,6 +129,19 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
 - `apps::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The sentence above the list is `Usage::advice`.
 - `apps::Meter` compares two readings of `sys::process_use`, which asks Windows for all processes at once and opens none of them.
+
+## Optional programs
+
+Each is a program of its own, so that it is only installed if the player selects it, and cannot take netlane down with it. The setup decides by the files: what is installed stays selected during an update, and what is no longer selected is deleted.
+
+A livestream goes through these steps:
+
+1. `sys::Recorder` finds the largest window of the game. `Windows.Graphics.Capture` hands over its picture, as it does for other recording programs.
+2. `Scaler` brings it to the size of the stream on the graphics card, and `VideoEncoder` makes H.264 from it, on the card if possible. Media Foundation is loaded at that moment, because some editions of Windows do not have it and netlane has to start there too.
+3. A second thread takes the sound of the game alone, which Windows can separate since 2020. Gaps are filled with silence, because services want sound all the time.
+4. `Publisher` sends both over RTMP, usually inside TLS. If the line is too slow for two seconds, it leaves out pictures up to the next key picture.
+
+The stream key is in the credential store of Windows and never in a message or a log.
 
 ## Systems
 

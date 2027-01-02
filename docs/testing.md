@@ -113,8 +113,15 @@ Code: `tests/cli.rs`.
 | W72 | FPS | Choose FPS and stutters for the overlay, play for a few minutes, close the game | The overlay shows about the same as the counter of the game. History has the average, the slowest moments and stutters |
 | W73 | FPS with Vulkan | Run `netlane fps --details` while a game with Vulkan is open | FPS like the counter of the game. If not, the list of events tells what to count |
 | W74 | Fonts | Optimize, choose each font in the smallest window, then restart. Choose another one for the overlay and look at it above a game | Every name is written in its own font, nothing overlaps, and the choice stays |
+| W75 | Optional programs in the setup | Install with both selected, update, run the setup again without one of them, then uninstall. Have one open during an update | Only selected programs and their entries are there, an update keeps them, and an open one is closed first |
+| W76 | Screen Mirroring | Open it without a phone, then with one by cable and over Wi-Fi | It says what is missing, shows the phone in a window, and has the language and font of Netlane |
+| W77 | Livestream | Open a game, select "Test without streaming", then stream to an unlisted stream, close the window during it | The test succeeds, the stream shows the game with its sound and nothing else, and closing asks first |
 
 W9 to W12, W14 to W17, W19 to W22, W27 to W29, W31, W33, W35, W37, W38, W40 to W42, W50, W51, W55, W64, W68 and W71 to W73 need Windows. W11 changes the machine until it is undone.
+
+### Livestream without a game
+
+Wine cannot record windows. In a debug build, `FAKE_GAME=1` gives `netlane-livestream` a made-up picture, so that the encoder, the connection and the window can be tried with Wine 12. Receive the stream with `ffmpeg -listen 1 -i rtmp://127.0.0.1:19350/live/key -c copy out.flv`, and choose "Other" with the address `rtmp://127.0.0.1:19350/live`. Not covered by this: the picture of a real window, its scaling, an encoder on a graphics card, and the sound of a game.
 
 ## Results
 
@@ -190,6 +197,9 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W72 | Windows only | Passed with version 0.21.0 and made-up pictures. Wine does not report real ones | Read by the command line with version 0.21.0: 29 FPS without stutter, while the game was behind PowerShell. Then the overlay stayed at 29, see Q15 in `qa.md`. With the fix, the owner reports that it follows the game. History not reported |
 | W73 | Windows only | Not possible | `--details` with version 0.21.0: event 42 of DXGI and event 184 of the graphics kernel came 219 times each, so both count pictures. That game used DXGI. One that does not was not tried |
 | W74 | Passed with version 0.21.0 | The overlay passed with version 0.21.0 and all fonts | The owner reports that it works, with version 0.21.0 |
+| W75 | `install.sh --mirror` passed with version 0.22.0 | Passed with version 0.22.0 | Not run |
+| W76 | The advice without a phone passed with version 0.22.0. A phone not possible here | The window passed with version 0.22.0 | Not run |
+| W77 | `cargo test --test stream -- --ignored` passed: ffmpeg gets every picture and sound | With Wine 12 and `FAKE_GAME`, a stream to ffmpeg passed. Wine cannot record windows and has no encoder for sound | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |

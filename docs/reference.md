@@ -155,6 +155,24 @@ Many games draw fewer pictures while another window is in front, so read the FPS
 
 Under Optimize. The overlay has a font of its own among its settings. Ctrl and plus or minus also work. netlane enlarges its window if it has become too small for the text.
 
+## Screen Mirroring
+
+Shows an Android phone on the PC with [scrcpy](https://github.com/Genymobile/scrcpy). On the phone, switch on "USB debugging" in the developer options. "Show over Wi-Fi" needs the cable once, and both devices in the same network. iPhones are not supported.
+
+## Livestream
+
+| Picture | Video | Upload speed it needs |
+|---|---|---|
+| 720p, 30 FPS | 3 Mbit/s | 5 Mbit/s |
+| 720p, 60 FPS | 4.5 Mbit/s | 7 Mbit/s |
+| 1080p, 60 FPS | 6 Mbit/s | 10 Mbit/s |
+
+- **Key:** "Get stream key" opens the page of YouTube or Twitch. YouTube needs up to 24 hours before the first stream of an account. Other services need their address, which begins with `rtmp://` or `rtmps://`.
+- **Test without streaming** records for five seconds, and sends and saves nothing.
+- **Sound:** "Game only" leaves out calls and messages. There is no microphone and no camera.
+- **Game closed:** the stream ends after one minute without a window of the game.
+- **Older Windows:** versions before Windows 11 show a yellow frame around the game.
+
 ## Server lists
 
 `profiles/servers.toml` is part of the program, so finding the nearest server needs no lookup, only pings. The nearest is the one with the lowest ping from your PC, not the shortest distance on a map.

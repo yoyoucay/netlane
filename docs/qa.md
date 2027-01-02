@@ -2,6 +2,21 @@
 
 What a review before production found, what was fixed, and what is still open. Newest review first. How to repeat the scenarios (C, W) is in [testing.md](testing.md).
 
+## Version 0.22.0, in preparation
+
+**Result:** not ready yet. Recording a real game can only be tried on real Windows.
+
+| Id | Weight | Problem | Now |
+|---|---|---|---|
+| Q16 | High | With a direct link to Media Foundation, netlane would not start on editions of Windows without media features | Fixed before release: it is loaded when a stream begins |
+| Q17 | Medium | Pictures that an encoder sends out of order had wrong times | Fixed before release: the time of decoding and the time of showing are sent apart |
+
+For the trial on real Windows:
+
+1. Select both programs in the setup (W75).
+2. "Test without streaming" with a game open, then an unlisted or private stream (W77).
+3. Screen Mirroring with an Android phone (W76).
+
 ## Version 0.21.0, 2 January 2027
 
 **Result:** ready to release. No known mistake blocks it. The owner has tried the permission for FPS, the FPS in the overlay, the check before a game, the settings for each game and the fonts on real Windows. All of it works.
