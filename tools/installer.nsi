@@ -72,6 +72,8 @@ LangString DESKTOP_NAME ${LANG_ENGLISH} "Icon on the desktop"
 LangString DESKTOP_NAME ${LANG_INDONESIAN} "Ikon di desktop"
 LangString MIRROR_NAME ${LANG_ENGLISH} "Screen Mirroring: show your Android phone on this PC"
 LangString MIRROR_NAME ${LANG_INDONESIAN} "Screen Mirroring: tampilkan ponsel Android di PC ini"
+LangString LIVESTREAM_NAME ${LANG_ENGLISH} "Livestream: show your game on YouTube or Twitch"
+LangString LIVESTREAM_NAME ${LANG_INDONESIAN} "Livestream: siarkan game Anda ke YouTube atau Twitch"
 LangString DELETE_NAME ${LANG_ENGLISH} "Delete my games, settings and history"
 LangString DELETE_NAME ${LANG_INDONESIAN} "Hapus game, setelan, dan riwayat saya"
 LangString TOO_OLD ${LANG_ENGLISH} "Netlane needs Windows 10 or newer. Nothing was installed."
@@ -114,8 +116,9 @@ FunctionEnd
 !macro CloseNetlane un
 Function ${un}CloseNetlane
   again:
-  ; The extras, see src/extras.rs.
+  ; The extras, see src/extras.rs. One with a stream online asks the player first.
   !insertmacro CloseExtra "Netlane Screen Mirroring"
+  !insertmacro CloseExtra "Netlane Livestream"
   FindWindow $0 "${TRAY_CLASS}"
   ${If} $0 = 0
     Return
@@ -185,15 +188,32 @@ Section /o "$(MIRROR_NAME)" MIRROR
   CreateShortcut "$SMPROGRAMS\Netlane Screen Mirroring.lnk" "$INSTDIR\netlane-mirror.exe"
 SectionEnd
 
+Section /o "$(LIVESTREAM_NAME)" LIVESTREAM
+  File "${FILES}\netlane-livestream.exe"
+  CreateShortcut "$SMPROGRAMS\Netlane Livestream.lnk" "$INSTDIR\netlane-livestream.exe"
+SectionEnd
+
 !macro DeleteMirror
   Delete "$INSTDIR\netlane-mirror.exe"
   Delete "$SMPROGRAMS\Netlane Screen Mirroring.lnk"
+!macroend
+
+!macro DeleteLivestream
+  Delete "$INSTDIR\netlane-livestream.exe"
+  Delete "$SMPROGRAMS\Netlane Livestream.lnk"
+  ; The keys that Windows keeps for it, see src/stream/mod.rs.
+  System::Call "advapi32::CredDeleteW(w 'netlane-stream-youtube', i 1, i 0)"
+  System::Call "advapi32::CredDeleteW(w 'netlane-stream-twitch', i 1, i 0)"
+  System::Call "advapi32::CredDeleteW(w 'netlane-stream-other', i 1, i 0)"
 !macroend
 
 ; Takes away what the player no longer wants.
 Section "-Unwanted"
   ${IfNot} ${SectionIsSelected} ${MIRROR}
     !insertmacro DeleteMirror
+  ${EndIf}
+  ${IfNot} ${SectionIsSelected} ${LIVESTREAM}
+    !insertmacro DeleteLivestream
   ${EndIf}
 SectionEnd
 
@@ -216,6 +236,9 @@ Function .onInit
   ${EndIf}
   ${If} ${FileExists} "$INSTDIR\netlane-mirror.exe"
     !insertmacro SelectSection ${MIRROR}
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\netlane-livestream.exe"
+    !insertmacro SelectSection ${LIVESTREAM}
   ${EndIf}
 FunctionEnd
 
@@ -256,6 +279,7 @@ Section "un.Netlane"
     Abort "$(IN_USE)"
   ${EndIf}
   !insertmacro DeleteMirror
+  !insertmacro DeleteLivestream
   Delete "$INSTDIR\README.md"
   Delete "$INSTDIR\OFL.txt"
   Delete "$INSTDIR\LICENSE"

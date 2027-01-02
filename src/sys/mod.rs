@@ -22,6 +22,8 @@ mod overlay;
 #[cfg(windows)]
 mod radeon;
 #[cfg(windows)]
+mod recorder;
+#[cfg(windows)]
 mod tray;
 #[cfg(windows)]
 mod wifi;
@@ -42,6 +44,8 @@ pub use linux::*;
 pub use overlay::Overlay;
 #[cfg(windows)]
 pub use radeon::Gpu;
+#[cfg(windows)]
+pub use recorder::Recorder;
 #[cfg(windows)]
 pub use tray::{Tray, is_running, open_running_window, show_window};
 #[cfg(windows)]

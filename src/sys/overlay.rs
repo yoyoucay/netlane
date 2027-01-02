@@ -374,12 +374,7 @@ fn processes_of_game(programs: &[String]) -> Vec<u32> {
     if let Some(Some(processes)) = known {
         return processes;
     }
-    let processes: Vec<u32> = list_processes()
-        .unwrap_or_default()
-        .into_iter()
-        .filter(|(_, exe)| programs.iter().any(|p| p.eq_ignore_ascii_case(exe)))
-        .map(|(id, _)| id)
-        .collect();
+    let processes = running(programs);
     with_state(|state| {
         state.game = Some(Game {
             at: Instant::now(),
@@ -388,6 +383,21 @@ fn processes_of_game(programs: &[String]) -> Vec<u32> {
         });
     });
     processes
+}
+
+/// The largest window of a game and the program it belongs to.
+pub(super) fn game_window(programs: &[String]) -> Option<(HWND, u32)> {
+    let window = largest_window(&running(programs))?;
+    Some((window, owner(window)))
+}
+
+fn running(programs: &[String]) -> Vec<u32> {
+    list_processes()
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, exe)| programs.iter().any(|p| p.eq_ignore_ascii_case(exe)))
+        .map(|(id, _)| id)
+        .collect()
 }
 
 /// Games can have small helper windows beside the real one. A minimized window counts too.

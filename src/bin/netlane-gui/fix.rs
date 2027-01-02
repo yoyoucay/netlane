@@ -568,6 +568,7 @@ fn show_extras(ui: &mut egui::Ui) {
         for (extra, there) in Extra::ALL.into_iter().zip(there) {
             let text = match extra {
                 Extra::Mirror => tr("Open Screen Mirroring"),
+                Extra::Livestream => tr("Open Livestream"),
             };
             if there
                 && ui.button(text).clicked()

@@ -33,6 +33,7 @@ pub mod ready;
 pub mod report;
 pub mod servers;
 pub mod session;
+pub mod stream;
 pub mod sys;
 pub mod target;
 pub mod tips;

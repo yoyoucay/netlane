@@ -21,6 +21,10 @@ use windows_sys::Wdk::System::SystemInformation::{
 };
 use windows_sys::Wdk::System::SystemServices::RtlGetVersion;
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
+use windows_sys::Win32::Security::Credentials::{
+    CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW,
+    CredWriteW,
+};
 use windows_sys::Win32::Storage::FileSystem::{
     GetDiskFreeSpaceExW, GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
@@ -699,6 +703,50 @@ pub fn state_dir() -> PathBuf {
     std::env::var_os("ProgramData")
         .map_or_else(|| PathBuf::from(r"C:\ProgramData"), PathBuf::from)
         .join("netlane")
+}
+
+/// A password or key that Windows keeps for this user, encrypted.
+pub fn secret(name: &str) -> Option<String> {
+    let (name, mut found) = (wide(name), null_mut());
+    // SAFETY: the name ends with a zero. What Windows returns is read before it is freed.
+    unsafe {
+        if CredReadW(name.as_ptr(), CRED_TYPE_GENERIC, 0, &raw mut found) == 0 {
+            return None;
+        }
+        let secret = &*found;
+        let bytes =
+            std::slice::from_raw_parts(secret.CredentialBlob, secret.CredentialBlobSize as usize);
+        let text = String::from_utf8(bytes.to_vec()).ok();
+        CredFree(found.cast());
+        text
+    }
+}
+
+/// An empty text removes it.
+pub fn keep_secret(name: &str, text: &str) -> Result<()> {
+    let mut name = wide(name);
+    if text.is_empty() {
+        // SAFETY: the name ends with a zero. It is fine if there was nothing.
+        unsafe { CredDeleteW(name.as_ptr(), CRED_TYPE_GENERIC, 0) };
+        return Ok(());
+    }
+    let mut bytes = text.as_bytes().to_vec();
+    let mut user = wide("netlane");
+    let secret = CREDENTIALW {
+        Type: CRED_TYPE_GENERIC,
+        TargetName: name.as_mut_ptr(),
+        UserName: user.as_mut_ptr(),
+        CredentialBlob: bytes.as_mut_ptr(),
+        CredentialBlobSize: bytes.len() as u32,
+        Persist: CRED_PERSIST_LOCAL_MACHINE,
+        // SAFETY: all other fields may be zero.
+        ..unsafe { zeroed() }
+    };
+    // SAFETY: everything it points to lives until the call returns.
+    if unsafe { CredWriteW(&raw const secret, 0) } == 0 {
+        return Err(Error::Os("keeping the key", io::Error::last_os_error()));
+    }
+    Ok(())
 }
 
 /// Where winget puts programs that have no setup of their own.

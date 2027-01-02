@@ -10,15 +10,18 @@ use crate::error::{Error, Result};
 pub enum Extra {
     /// Shows an Android phone on this PC.
     Mirror,
+    /// Sends the game to YouTube or Twitch.
+    Livestream,
 }
 
 impl Extra {
-    pub const ALL: [Self; 1] = [Self::Mirror];
+    pub const ALL: [Self; 2] = [Self::Mirror, Self::Livestream];
 
     /// The program, without ".exe". Also names the folder with its settings.
     pub fn file(self) -> &'static str {
         match self {
             Self::Mirror => "netlane-mirror",
+            Self::Livestream => "netlane-livestream",
         }
     }
 
@@ -26,6 +29,7 @@ impl Extra {
     pub fn title(self) -> &'static str {
         match self {
             Self::Mirror => "Netlane Screen Mirroring",
+            Self::Livestream => "Netlane Livestream",
         }
     }
 

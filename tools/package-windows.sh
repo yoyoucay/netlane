@@ -12,7 +12,7 @@ cargo build --locked --release --target "$target"
 
 folder="$output/package/netlane"
 mkdir -p "$folder"
-for program in netlane netlane-gui netlane-mirror; do
+for program in netlane netlane-gui netlane-mirror netlane-livestream; do
     cp "$output/$target/release/$program.exe" "$folder"
 done
 cp README.md LICENSE NOTICE TERMS.txt CONTRIBUTORS.md assets/OFL.txt "$folder"

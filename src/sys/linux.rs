@@ -565,6 +565,32 @@ pub fn state_dir() -> PathBuf {
     "/var/lib/netlane".into()
 }
 
+/// Streaming needs Windows, so there is no key to keep.
+pub fn secret(_: &str) -> Option<String> {
+    None
+}
+
+pub fn keep_secret(_: &str, _: &str) -> Result<()> {
+    Err(Error::WindowsOnly("keeping the key"))
+}
+
+/// Only Windows hands over the picture of a game.
+pub struct Recorder(std::convert::Infallible);
+
+impl Recorder {
+    pub fn start(_: &crate::stream::Job, _: crate::stream::Sink) -> Result<Self> {
+        Err(Error::WindowsOnly("recording a game"))
+    }
+
+    pub fn setup(&self) -> &crate::stream::Setup {
+        match self.0 {}
+    }
+
+    pub fn problem(&self) -> Option<crate::stream::Trouble> {
+        match self.0 {}
+    }
+}
+
 pub fn packages_dir() -> Option<PathBuf> {
     None
 }
