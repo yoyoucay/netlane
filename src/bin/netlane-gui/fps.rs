@@ -1,5 +1,7 @@
 //! FPS and stutter of the game that is open.
 
+use std::time::{Duration, Instant};
+
 use eframe::egui;
 use netlane::{
     frames::{Access, Frames, Smoothness, Watch},
@@ -16,6 +18,8 @@ pub struct Fps {
     is_ours: bool,
     watch: Option<Watch>,
     frames: Frames,
+    /// When the newest picture was heard of.
+    heard: Option<Instant>,
     /// Why there is nothing to see. It is tried again with the next game.
     problem: Option<String>,
     job: Job,
@@ -28,6 +32,7 @@ impl Fps {
             is_ours: is_ours(),
             watch: None,
             frames: Frames::default(),
+            heard: None,
             problem: None,
             job: Job::default(),
         }
@@ -54,22 +59,32 @@ impl Fps {
         self.watch = None;
         self.problem = None;
         self.frames = Frames::default();
+        self.heard = None;
     }
 
     pub fn read(&mut self) {
         if let Some(watch) = &mut self.watch {
             for picture in watch.take() {
                 self.frames.push(picture);
+                self.heard = Some(Instant::now());
+            }
+            if watch.has_ended() {
+                // `follow` starts a new one. What was counted so far stays.
+                self.watch = None;
             }
         }
     }
 
+    /// `None` while the game draws nothing, for example in a loading screen.
     pub fn per_second(&self) -> Option<f64> {
+        /// Windows delivers once a second.
+        const FRESH: Duration = Duration::from_secs(3);
+        self.heard.filter(|heard| heard.elapsed() < FRESH)?;
         self.frames.per_second()
     }
 
     pub fn stutters(&self) -> Option<usize> {
-        self.per_second().map(|_| self.frames.stutters())
+        self.heard.map(|_| self.frames.stutters())
     }
 
     pub fn smoothness(&self) -> Option<Smoothness> {

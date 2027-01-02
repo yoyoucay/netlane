@@ -196,7 +196,7 @@ fn show_fps(game: &Profile, details: bool) -> Result<()> {
     let watch = if details {
         sys::FrameWatch::diagnose()?
     } else {
-        sys::FrameWatch::start()?
+        sys::FrameWatch::start_beside()?
     };
     watch.follow(&programs);
     let mut frames = Frames::default();

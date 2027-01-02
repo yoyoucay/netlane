@@ -141,7 +141,9 @@ Under Optimize, for the game that is chosen: programs that you have closed while
 
 ## FPS and stutter
 
-Windows only. Windows reports when a program hands it a picture, and netlane counts these reports for the processes of the game. Nothing goes into the game, and no content is read. Games with DirectX 9 to 12 are covered. Games with Vulkan or OpenGL are counted in the graphics part of Windows, which has not been tried yet: `netlane fps --details` shows what a game causes.
+Windows only. Windows reports when a program hands it a picture, and netlane counts these reports for the processes of the game. Nothing goes into the game, and no content is read. Games with DirectX 9 to 12 are covered. Games with Vulkan or OpenGL that do not use it are counted in the graphics part of Windows. On a real PC, both places report the same number of pictures. `netlane fps --details` shows what a game causes.
+
+Many games draw fewer pictures while another window is in front, so read the FPS in the overlay and not beside the game.
 
 - Windows allows this to administrators and to members of the group Performance Log Users (`S-1-5-32-559`). "Allow FPS" adds your user, which counts from the next sign-in. "Remove permission", `netlane restore --only frames` and the uninstaller take it back. If you were a member already, nothing is changed.
 - The values are about a second late, because Windows delivers them once a second.

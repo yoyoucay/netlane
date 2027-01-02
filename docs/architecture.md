@@ -91,7 +91,7 @@ On Windows, programs without administrator rights can write to ProgramData. A pl
 
 ## FPS
 
-`sys::FrameWatch` starts a session of Event Tracing for Windows with the name "netlane frames" and asks DXGI, Direct3D 9 and the graphics kernel for one event each, the beginning of "present". A filter in Windows drops all others. `frames::Frames` prefers the events of DirectX and only counts those of the kernel while there are none, or such games would count twice.
+`sys::FrameWatch` starts a session of Event Tracing for Windows with the name "netlane frames", or "netlane frames command" for the command line, and asks DXGI, Direct3D 9 and the graphics kernel for one event each, the beginning of "present". A filter in Windows drops all others. `frames::Frames` prefers the events of DirectX and only counts those of the kernel while there are none, or such games would count twice.
 
 The session is no `tune::Change`, because it changes nothing. It ends with `Drop`. After a crash, Windows keeps it with a small buffer, and the next start ends it. The membership in the group is a `Change` in an area of its own. The elevated copy may run as another user, so the window passes the id of its own user.
 

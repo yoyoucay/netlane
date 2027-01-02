@@ -688,8 +688,16 @@ impl FrameWatch {
         Err(Error::NothingToTune("FPS can be read on Windows only"))
     }
 
+    pub fn start_beside() -> Result<Self> {
+        Self::start()
+    }
+
     pub fn diagnose() -> Result<Self> {
         Self::start()
+    }
+
+    pub fn has_ended(&self) -> bool {
+        true
     }
 
     pub fn follow(&self, _: &[u32]) {}

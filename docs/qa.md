@@ -11,7 +11,11 @@ To try on real Windows before the release:
 3. Test, "Check my PC" (W69).
 4. The power limit and "Only for ..." for one game, then start it again (W70).
 
-Open: whether FPS works for games with Vulkan (W73). The numbers of the events come from what other open tools use, because Microsoft does not document them.
+| Id | Weight | Problem | Now |
+|---|---|---|---|
+| Q15 | High | `netlane fps` ended the session of the window, whose overlay then kept the last FPS until the next game. Found while reading the output of the owner | Each has a session of its own, an ended one is started again, and old values disappear after three seconds |
+
+Open: a game that does not use DXGI (W73). The numbers of the events come from what other open tools use, because Microsoft does not document them. They are right on the PC of the owner.
 
 ## Version 0.20.0, 2 January 2027
 

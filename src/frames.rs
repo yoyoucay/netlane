@@ -82,6 +82,11 @@ impl Watch {
         }
     }
 
+    /// True when Windows or another program has ended it. Then it has to be started again.
+    pub fn has_ended(&self) -> bool {
+        self.real.as_ref().is_some_and(sys::FrameWatch::has_ended)
+    }
+
     pub fn take(&mut self) -> Vec<Picture> {
         if let Some(real) = &self.real {
             return real.take();
@@ -169,7 +174,7 @@ impl Frames {
         while self
             .second
             .front()
-            .is_some_and(|&at| picture.at - at > SECOND)
+            .is_some_and(|&at| picture.at.saturating_sub(at) > SECOND)
         {
             self.second.pop_front();
         }

@@ -45,7 +45,10 @@ use crate::{
     frames::Picture,
 };
 
-const NAME: &str = "netlane frames";
+/// Each purpose has a session of its own. With one name for both, the command line would end the
+/// session of the window.
+const WINDOW: &str = "netlane frames";
+const COMMAND: &str = "netlane frames command";
 /// Performance Log Users. Its members may listen to such events without administrator rights.
 const GROUP: &str = "S-1-5-32-559";
 
@@ -135,7 +138,17 @@ impl Properties {
 
 impl FrameWatch {
     pub fn start() -> Result<Self> {
-        Self::start_with(Inbox::default(), true)
+        Self::start_with(WINDOW, Inbox::default(), true)
+    }
+
+    /// The same, for the command line.
+    pub fn start_beside() -> Result<Self> {
+        Self::start_with(COMMAND, Inbox::default(), true)
+    }
+
+    /// True when somebody else has ended the session.
+    pub fn has_ended(&self) -> bool {
+        self.thread.as_ref().is_none_or(JoinHandle::is_finished)
     }
 
     /// Counts all events of the sources, to find out what a game uses.
@@ -144,11 +157,11 @@ impl FrameWatch {
             counts: Some(Mutex::default()),
             ..Inbox::default()
         };
-        Self::start_with(inbox, false)
+        Self::start_with(COMMAND, inbox, false)
     }
 
-    fn start_with(inbox: Inbox, only_pictures: bool) -> Result<Self> {
-        let session = start_session()?;
+    fn start_with(name: &str, inbox: Inbox, only_pictures: bool) -> Result<Self> {
+        let session = start_session(name)?;
         let mut watch = Self {
             inbox: Arc::new(inbox),
             session,
@@ -158,7 +171,7 @@ impl FrameWatch {
         for source in &SOURCES {
             enable(session, source, only_pictures)?;
         }
-        let mut name = wide(NAME);
+        let mut name = wide(name);
         // SAFETY: all fields are numbers or pointers, for which zero is valid.
         let mut log: EVENT_TRACE_LOGFILEW = unsafe { std::mem::zeroed() };
         log.LoggerName = name.as_mut_ptr();
@@ -223,8 +236,8 @@ impl Drop for FrameWatch {
     }
 }
 
-fn start_session() -> Result<CONTROLTRACE_HANDLE> {
-    let name = wide(NAME);
+fn start_session(name: &str) -> Result<CONTROLTRACE_HANDLE> {
+    let name = wide(name);
     let mut session = CONTROLTRACE_HANDLE::default();
     // SAFETY: all pointers are to live locals, and the properties have room for the name.
     let mut start = || unsafe {
