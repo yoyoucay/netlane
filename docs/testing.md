@@ -200,7 +200,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W74 | Passed with version 0.21.0 | The overlay passed with version 0.21.0 and all fonts | The owner reports that it works, with version 0.21.0 |
 | W75 | `install.sh --mirror` passed with version 0.22.0 | Passed with version 0.22.0 | Not run |
 | W76 | The advice without a phone passed with version 0.22.0. A phone not possible here | The window passed with version 0.22.0 | Not run |
-| W77 | `cargo test --test stream -- --ignored` passed: ffmpeg gets every picture and sound | With Wine 12 and `FAKE_GAME`, a stream to ffmpeg passed. Wine cannot record windows and has no encoder for sound | Not run |
+| W77 | `cargo test --test stream -- --ignored` passed: ffmpeg gets every picture and sound | With Wine 12 and `FAKE_GAME`, a stream to ffmpeg passed. Wine cannot record windows and has no encoder for sound | The owner reports that "Test without streaming" works with a game, with version 0.22.0. A stream to a service not reported |
 | W78 | Passed with version 0.22.0 | Passed with version 0.22.0 | Not run |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
