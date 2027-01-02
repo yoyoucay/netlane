@@ -4,12 +4,15 @@ use eframe::egui;
 use netlane::{
     airplay::{self, Receiver, Trouble},
     i18n::tr,
-    ui::{remembered, theme},
+    ui::{remembered, theme, widgets},
 };
+
+use crate::picture::{self, Picture};
 
 #[derive(Default)]
 pub struct Iphone {
     receiver: Option<Receiver>,
+    picture: Picture,
     /// What to do, and what UxPlay said.
     problem: Option<(String, String)>,
 }
@@ -32,30 +35,59 @@ impl Iphone {
     }
 
     pub fn poll(&mut self) {
-        if let Some(ended) = self.receiver.as_mut().and_then(Receiver::ended) {
-            self.receiver = None;
-            self.problem = ended.map(|problem| (advice(problem.trouble).into(), problem.detail));
+        let Some(receiver) = &mut self.receiver else {
+            return;
+        };
+        if let Some(ended) = receiver.ended() {
+            // The player has closed the picture, and not something went wrong.
+            let was_shown = self.picture.is_there();
+            self.stop();
+            self.problem = ended
+                .filter(|_| !was_shown)
+                .map(|problem| (advice(problem.trouble).into(), problem.detail));
+            return;
         }
+        self.picture.look(receiver.process(), airplay::TITLE);
+    }
+
+    fn stop(&mut self) {
+        (self.receiver, self.picture) = (None, Picture::default());
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        if self.receiver.is_some() {
-            ui.horizontal(|ui| {
-                ui.spinner();
-                ui.label(tr(
-                    "Ready for your iPhone. Its picture opens in a window of its own.",
-                ));
-            });
-            ui.label(tr("1. Connect the iPhone to the same network as this PC."));
-            ui.label(netlane::tr!(
-                "2. On the iPhone, open the Control Center, select \"Screen Mirroring\", then \"{name}\".",
+        if self.picture.is_there() {
+            if self.picture.show(ui, tr("Your iPhone is connected")) {
+                self.stop();
+            }
+        } else if self.receiver.is_some() {
+            let name = netlane::tr!(
+                "Select \"{name}\". The picture opens by itself.",
                 name = airplay::NAME
-            ));
-            if ui.button(tr("Stop")).clicked() {
-                self.receiver = None;
+            );
+            let steps = [
+                tr("Connect the iPhone to the same network as this PC."),
+                tr("On the iPhone, open the Control Center and select \"Screen Mirroring\"."),
+                &name,
+            ];
+            if picture::show_waiting(ui, tr("Waiting for your iPhone..."), &steps) {
+                self.stop();
             }
         } else {
+            self.show_start(ui);
+        }
+        if let Some((advice, detail)) = &self.problem {
+            ui.add_space(6.0);
+            ui.label(advice);
+            if !detail.is_empty() {
+                theme::muted(ui, detail);
+            }
+        }
+    }
+
+    fn show_start(&mut self, ui: &mut egui::Ui) {
+        widgets::card(ui, |ui| {
             ui.label(tr("Shows your iPhone over the network, without a cable."));
+            ui.add_space(4.0);
             if ui.add(theme::primary(tr("Show iPhone"))).clicked() {
                 match Receiver::start() {
                     Ok(receiver) => (self.receiver, self.problem) = (Some(receiver), None),
@@ -66,13 +98,6 @@ impl Iphone {
                 theme::muted(ui, tr("If Windows asks, allow UxPlay in private networks."));
             }
             theme::muted(ui, tr("You can watch the iPhone here, but not control it."));
-        }
-        if let Some((advice, detail)) = &self.problem {
-            ui.add_space(6.0);
-            ui.label(advice);
-            if !detail.is_empty() {
-                theme::muted(ui, detail);
-            }
-        }
+        });
     }
 }

@@ -3,13 +3,16 @@
 use eframe::egui;
 use netlane::{
     i18n::tr,
-    phone::{Mirror, Options, Trouble, Way},
+    phone::{self, Mirror, Options, Trouble, Way},
     ui::{remembered, theme, widgets},
 };
+
+use crate::picture::{self, CAN_TELL, Picture};
 
 pub struct Android {
     pub options: Options,
     mirror: Option<Mirror>,
+    picture: Picture,
     /// What to do, and what scrcpy said.
     problem: Option<(String, String)>,
     /// A phone has been shown before, so the steps need no room.
@@ -39,6 +42,7 @@ impl Android {
         Self {
             options,
             mirror: None,
+            picture: Picture::default(),
             problem: None,
             knows_how,
         }
@@ -49,20 +53,37 @@ impl Android {
     }
 
     pub fn poll(&mut self) {
-        if let Some(problem) = self.mirror.as_mut().and_then(Mirror::ended) {
+        let Some(mirror) = &mut self.mirror else {
+            return;
+        };
+        if let Some(problem) = mirror.ended() {
             // It ended because the player closed it, so there was a picture.
             self.knows_how |= problem.is_none();
             self.problem = problem.map(|problem| (advice(problem.trouble).into(), problem.detail));
-            self.mirror = None;
+            self.stop();
+            return;
         }
+        self.picture.look(mirror.process(), phone::TITLE);
+        self.knows_how |= self.picture.is_there();
+    }
+
+    fn stop(&mut self) {
+        (self.mirror, self.picture) = (None, Picture::default());
     }
 
     pub fn show(&mut self, ui: &mut egui::Ui) {
-        if self.mirror.is_some() {
-            ui.label(tr("Your phone is open in its own window. You can also control it with mouse and keyboard."));
-            if ui.button(tr("Close phone")).clicked() {
+        if self.mirror.is_some() && (self.picture.is_there() || !CAN_TELL) {
+            if self.picture.show(ui, tr("Your phone is connected")) {
                 self.knows_how = true;
-                self.mirror = None;
+                self.stop();
+            }
+            theme::muted(
+                ui,
+                tr("You can also control the phone here, with mouse and keyboard."),
+            );
+        } else if self.mirror.is_some() {
+            if picture::show_waiting(ui, tr("Connecting to your phone..."), &[]) {
+                self.stop();
             }
         } else {
             self.show_start(ui);
@@ -81,13 +102,14 @@ impl Android {
             .id_salt("steps")
             .default_open(!self.knows_how)
             .show_unindented(ui, |ui| {
-                for step in [
-                    tr("1. On the phone, open Settings, About phone, and tap \"Build number\" seven times."),
-                    tr("2. In the developer options, which are new now, switch on \"USB debugging\"."),
-                    tr("3. Connect the phone with a USB cable, and select \"Allow\" on it."),
-                ] {
-                    ui.label(step);
-                }
+                picture::show_steps(
+                    ui,
+                    &[
+                        tr("On the phone, open Settings, About phone, and tap \"Build number\" seven times."),
+                        tr("In the developer options, which are new now, switch on \"USB debugging\"."),
+                        tr("Connect the phone with a USB cable, and select \"Allow\" on it."),
+                    ],
+                );
                 theme::muted(
                     ui,
                     tr("The names can differ a little. Switch USB debugging off again when you no longer need it."),

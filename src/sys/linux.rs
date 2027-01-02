@@ -523,6 +523,31 @@ pub fn message_box(title: &str, text: &str) {
     eprintln!("{title}: {text}");
 }
 
+/// There is no one way for all desktops.
+pub const CAN_SEE_WINDOWS: bool = false;
+
+/// See `CAN_SEE_WINDOWS`.
+#[derive(Debug, PartialEq, Eq)]
+pub struct PictureWindow(std::convert::Infallible);
+
+impl PictureWindow {
+    pub fn find(_: u32) -> Option<Self> {
+        None
+    }
+
+    pub fn prepare(&self, _: &str) {
+        match self.0 {}
+    }
+
+    pub fn keep_on_top(&self, _: bool) {
+        match self.0 {}
+    }
+
+    pub fn bring_to_front(&self) {
+        match self.0 {}
+    }
+}
+
 /// Without one way for all desktops, a second window opens.
 pub fn show_window(_: &str) -> bool {
     false

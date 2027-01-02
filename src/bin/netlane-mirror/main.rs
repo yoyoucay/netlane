@@ -4,6 +4,7 @@
 
 mod android;
 mod iphone;
+mod picture;
 
 use std::{process::ExitCode, time::Duration};
 

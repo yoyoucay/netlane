@@ -44,6 +44,10 @@ impl Tool {
         Ok(Self { child, output })
     }
 
+    pub fn process(&self) -> u32 {
+        self.child.id()
+    }
+
     /// `None` while it runs.
     pub fn ended(&mut self) -> Option<End> {
         let status = self.child.try_wait().ok().flatten()?;

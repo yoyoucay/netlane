@@ -201,7 +201,7 @@
       "id": "mirror",
       "title": "Screen Mirroring: an Android phone or an iPhone on the PC",
       "status": "in_progress",
-      "evidence": "W75, W76 and W79 on Linux and under Wine, tests in src/phone.rs and src/airplay.rs. Not yet run with a phone."
+      "evidence": "W75, W76 and W79 on Linux and under Wine, tests in src/phone.rs and src/airplay.rs. On real Windows, the owner reports that the picture of an iPhone appears. Not yet run with an Android phone."
     },
     {
       "id": "livestream",

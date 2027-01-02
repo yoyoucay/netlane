@@ -12,6 +12,8 @@ use crate::{
 };
 
 pub const HOME: &str = "https://github.com/Genymobile/scrcpy";
+/// Of the window with the picture.
+pub const TITLE: &str = "Netlane phone";
 /// Beside the program. The setup puts it there, see `tools/get-scrcpy.sh`.
 const FOLDER: &str = "scrcpy";
 
@@ -51,7 +53,7 @@ impl Options {
             "-b".into(),
             "12M".into(),
             format!("--max-fps={}", self.fps),
-            "--window-title=Netlane phone".into(),
+            format!("--window-title={TITLE}"),
             // Otherwise the phone locks itself in the middle of a game.
             "-w".into(),
         ];
@@ -148,6 +150,10 @@ impl Mirror {
             tool,
             helper: (cfg!(windows) && helper.is_file()).then_some(helper),
         })
+    }
+
+    pub fn process(&self) -> u32 {
+        self.tool.process()
     }
 
     /// `None` while it runs. Afterwards the reason, if it did not end because it was closed.

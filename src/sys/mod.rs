@@ -20,6 +20,8 @@ mod linux;
 #[cfg(windows)]
 mod overlay;
 #[cfg(windows)]
+mod picture_window;
+#[cfg(windows)]
 mod radeon;
 #[cfg(windows)]
 mod recorder;
@@ -42,6 +44,8 @@ pub use gpu_load::GpuLoad;
 pub use linux::*;
 #[cfg(windows)]
 pub use overlay::Overlay;
+#[cfg(windows)]
+pub use picture_window::{CAN_SEE_WINDOWS, PictureWindow};
 #[cfg(windows)]
 pub use radeon::Gpu;
 #[cfg(windows)]
@@ -169,6 +173,24 @@ fn in_game_folder(path: &str) -> bool {
     FOLDERS.iter().any(|f| path.contains(f)) && !NOT_GAMES.iter().any(|f| path.contains(f))
 }
 
+/// Left, top, width and height for a window that is larger than the room for it. It keeps its
+/// shape, and stays where it is as far as possible. `None` if it fits. Both are left, top, right
+/// and bottom.
+#[cfg_attr(target_os = "linux", allow(dead_code))]
+fn fit_into(window: [i32; 4], room: [i32; 4]) -> Option<[i32; 4]> {
+    let size = |[left, top, right, bottom]: [i32; 4]| (right - left, bottom - top);
+    let ((width, height), (wide, high)) = (size(window), size(room));
+    if width <= 0 || height <= 0 || (width <= wide && height <= high) {
+        return None;
+    }
+    let scale = (f64::from(wide) / f64::from(width)).min(f64::from(high) / f64::from(height));
+    let scaled = |side: i32| (f64::from(side) * scale).floor() as i32;
+    let (width, height) = (scaled(width), scaled(height));
+    let left = window[0].min(room[2] - width).max(room[0]);
+    let top = window[1].min(room[3] - height).max(room[1]);
+    Some([left, top, width, height])
+}
+
 pub fn write_atomic(path: &Path, text: &str) -> Result<()> {
     let temporary = with_suffix(path, ".netlane.tmp");
     let write = || {
@@ -236,6 +258,18 @@ mod tests {
         assert_eq!(name("Foo.EXE", " ", ""), "Foo");
         assert_eq!(name("foo.exe", &"long ".repeat(20), ""), "foo");
         assert_eq!(without_ending("a.b"), "a.b");
+    }
+
+    #[test]
+    fn a_picture_that_is_too_high_is_made_smaller() {
+        let screen = [0, 0, 1920, 1040];
+        assert_eq!(fit_into([10, 10, 510, 900], screen), None);
+        assert_eq!(fit_into([0, 0, 500, 2080], screen), Some([0, 0, 250, 1040]));
+        assert_eq!(
+            fit_into([2000, 0, 5840, 1000], [1920, 0, 3840, 1040]),
+            Some([1920, 0, 1920, 500])
+        );
+        assert_eq!(fit_into([0, 0, 0, 0], screen), None);
     }
 
     #[test]

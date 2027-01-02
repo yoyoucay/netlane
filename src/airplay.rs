@@ -17,6 +17,8 @@ use crate::{
 pub const HOME: &str = "https://github.com/FDH2/UxPlay";
 /// The iPhone lists the PC under this name.
 pub const NAME: &str = "Netlane";
+/// Of the window with the picture.
+pub const TITLE: &str = "Netlane iPhone";
 /// Beside the program.
 const FOLDER: &str = "uxplay";
 
@@ -82,6 +84,9 @@ impl Receiver {
         command.args(["-n", NAME, "-nh", "-fps", "60"]);
         let plugins = path.with_file_name("lib").join("gstreamer-1.0");
         if plugins.is_dir() {
+            // Without it, the last picture stays after the connection is lost. Older versions, which
+            // Linux still has, do not know this option.
+            command.arg("-nofreeze");
             // Parts of another GStreamer on this PC do not fit to ours.
             command
                 .env("GST_PLUGIN_SYSTEM_PATH_1_0", plugins)
@@ -94,6 +99,10 @@ impl Receiver {
         Tool::start(&mut command)
             .map(Self)
             .map_err(Error::file("start", &path))
+    }
+
+    pub fn process(&self) -> u32 {
+        self.0.process()
     }
 
     /// `None` while it runs. Afterwards the reason, if something went wrong.
