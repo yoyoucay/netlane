@@ -19,6 +19,14 @@ A task is done when `./init.sh` passes, the changed behaviour was run once, and 
 
 New work starts on its own branch from `origin/master`, named `feature|fix|docs|refactor|perf|test|chore/short-topic`, for example `feature/close-again`. No `claude/...` or other names of tools. Details: `CONTRIBUTING.md`.
 
+## One pull request per version
+
+- Collect changes on the branch of the next version, as separate commits. Do not ask the owner for a pull request or a test after each one.
+- Test everything that runs here or under Wine yourself.
+- When the version is complete, give the owner one setup and one short list: only what changed and needs a real PC. Changes of documents need no test.
+- After the owner confirms it, open the pull request with the results already in it.
+- Only a serious mistake in a released version gets a pull request of its own.
+
 ## Commits
 
 - One purpose per commit: a feature, a fix, a refactor or docs. Tests and docs of a feature go with it.

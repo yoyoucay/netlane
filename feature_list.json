@@ -158,8 +158,8 @@
     {
       "id": "program-names",
       "title": "Names of programs instead of titles of windows",
-      "status": "in_progress",
-      "evidence": "W54 under Wine, test in src/sys/mod.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W54 under Wine, test in src/sys/mod.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "first-start",
@@ -170,20 +170,20 @@
     {
       "id": "overlay-menu",
       "title": "Overlay switch in the menu of the icon",
-      "status": "in_progress",
-      "evidence": "W55 under Wine. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W55 under Wine. The owner reports that it works on real Windows."
     },
     {
       "id": "notice",
       "title": "Notice about purpose, risk and terms before the first use",
-      "status": "in_progress",
-      "evidence": "W56 on Linux and under Wine, test in src/about.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "W56 on Linux and under Wine, test in src/about.rs. The owner reports that it works on real Windows."
     },
     {
       "id": "qa-0-19",
       "title": "Fixes of the review for production",
-      "status": "in_progress",
-      "evidence": "docs/qa.md, C8, W57 to W59, tests in src/profile.rs, src/tune.rs and src/crash.rs. Not yet run on real Windows."
+      "status": "done",
+      "evidence": "docs/qa.md, C8, W57 to W60, tests in src/profile.rs, src/tune.rs and src/crash.rs. The size of the window (W60) works on real Windows. A damaged list, a crash and many starts were not tried there."
     },
     {
       "id": "replace-chrono",
