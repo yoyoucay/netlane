@@ -120,8 +120,7 @@ impl History {
                         }
                         None => ui.label(""),
                     };
-                    let remove = egui::Button::new(RichText::new(tr("Delete game")).small());
-                    if ui.add(remove.frame_when_inactive(false)).clicked() {
+                    if widgets::cross(ui, tr("Delete game")).clicked() {
                         removed = Some(session.clone());
                     }
                     ui.end_row();
@@ -162,20 +161,9 @@ impl History {
                 tr("Delete history"),
             ),
         };
-        let mut confirmed = false;
-        let mut close = false;
-        let frame = egui::Frame::popup(&ctx.global_style()).inner_margin(20);
-        let modal = egui::Modal::new(egui::Id::new("delete"));
-        let modal = modal.frame(frame).show(ctx, |ui| {
-            ui.set_width(420.0);
-            theme::heading(ui, title, theme::SECTION);
-            ui.label(text);
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
-                confirmed = ui.button(button).clicked();
-                close = ui.button(tr("Cancel")).clicked();
-            });
-        });
+        let Some(confirmed) = widgets::confirm(ctx, title, &text, button) else {
+            return;
+        };
         if confirmed {
             let (result, done) = match deleting {
                 Deleting::One(session) => (
@@ -194,9 +182,7 @@ impl History {
             widgets::toast(ctx, message);
             self.sessions = None;
         }
-        if confirmed || close || modal.should_close() {
-            self.deleting = None;
-        }
+        self.deleting = None;
     }
 }
 

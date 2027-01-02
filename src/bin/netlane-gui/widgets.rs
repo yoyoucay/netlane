@@ -254,6 +254,47 @@ fn toasts_id() -> Id {
     Id::new("toasts")
 }
 
+/// A small cross for the end of a row, where words have no room.
+pub fn cross(ui: &mut Ui, what: &str) -> Response {
+    const ARM: f32 = 4.0;
+    let (area, response) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::click());
+    let active = response.hovered() || response.has_focus();
+    if active {
+        let corners = CornerRadius::same(6);
+        ui.painter().rect_filled(area, corners, theme::RAISED);
+    }
+    let color = if active { theme::TEXT } else { theme::MUTED };
+    for side in [-1.0, 1.0] {
+        let arm = Vec2::new(ARM, ARM * side);
+        let ends = [area.center() - arm, area.center() + arm];
+        ui.painter().line_segment(ends, Stroke::new(1.5, color));
+    }
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, what));
+    response.on_hover_text(what)
+}
+
+/// Asks before something is deleted. `None` as long as there is no answer.
+pub fn confirm(ctx: &egui::Context, title: &str, text: &str, button: &str) -> Option<bool> {
+    let mut answer = None;
+    let frame = egui::Frame::popup(&ctx.global_style()).inner_margin(20);
+    let modal = egui::Modal::new(Id::new("confirm")).frame(frame);
+    let modal = modal.show(ctx, |ui| {
+        ui.set_width(420.0);
+        theme::heading(ui, title, theme::SECTION);
+        ui.label(text);
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            if ui.button(button).clicked() {
+                answer = Some(true);
+            }
+            if ui.button(tr("Cancel")).clicked() {
+                answer = Some(false);
+            }
+        });
+    });
+    answer.or_else(|| modal.should_close().then_some(false))
+}
+
 /// Confirms something that the player just did, for a few seconds.
 pub fn toast(ctx: &egui::Context, text: impl Into<String>) {
     let entry = (Instant::now(), text.into());
