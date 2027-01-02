@@ -4,7 +4,7 @@ What a review before production found, what was fixed, and what is still open. N
 
 ## Version 0.19.0, 2 January 2027
 
-**Result:** ready to release after a short trial on real Windows, see "Before the release". No known mistake blocks it. This review ran on Linux and under Wine, a stand-in for Windows. On real Windows, the owner has confirmed the size of the window (Q11). The other steps are not reported yet.
+**Result:** ready to release. No known mistake blocks it. The review ran on Linux and under Wine, a stand-in for Windows. The owner then went through the steps under "Before the release" on a real Windows PC. That trial found Q11, and after its fix the owner reports that all steps work.
 
 ### What was looked at
 
@@ -54,7 +54,7 @@ What a review before production found, what was fixed, and what is still open. N
 
 ### Before the release
 
-On real Windows, about ten minutes:
+Done for 0.19.0 by the owner, on a PC with cable and a Radeon RX 7600 XT. Repeat it for the next version. On real Windows, about ten minutes:
 
 1. Install the setup over 0.18.0. The notice appears once, and not at the next start (W56).
 2. Minimize the window for a minute, quit with the icon, and open it again. It has its normal size (W60).

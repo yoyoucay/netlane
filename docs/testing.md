@@ -117,7 +117,7 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W8 | Passed | Not run | Not run |
 | W9 | Windows only | Passed for "Ready" and "Not needed". Wine has no Wi-Fi, so "Active" was not seen | Not run |
 | W10 | Windows only | Passed | Not run |
-| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Your game has priority" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported |
+| W11 | Windows only | Not possible, Wine has no QoS policies | Applied for Path of Exile 2, "Your game has priority" with all changes listed. The owner reports that undo works. The restart and `Get-NetQosPolicy` were not reported. Applied and undone again with version 0.19.0 |
 | W12 | Windows only | Not possible, Wine has no administrator question | Not run |
 | G1 to G6, G9 | Windows only | Passed with version 0.5.0 | Not run, W14 to W17 instead |
 | G7 | Windows only | Passed with version 0.4.0 | Not run, W17 instead |
@@ -155,13 +155,13 @@ Version 0.3.0, 2026-12-29. Linux in a container, and the Windows GNU build under
 | W51 | Windows only | Passed with version 0.18.0. Wine shows a half transparent background as solid, so that was only checked in tests | Not run |
 | W52 | Passed with version 0.18.0, except the switch, which exists only on Windows | Seen with version 0.18.0. The switch not run | Not run |
 | W53 | Files checked against the format of Microsoft | Installing without a window passed, as in W28. winget itself does not exist there | Files valid, downloaded, checksum right and "Successfully installed" with version 0.18.0, without a question in the terminal. The first start and uninstalling with winget were not reported |
-| W54 | Programs have their file name, as before | Passed with version 0.19.0 and programs that have details in three languages, useless details, or none | Not run |
-| W55 | Windows only | Passed with version 0.19.0 | Not run |
-| W56 | Passed with version 0.19.0 | Passed with version 0.19.0, also after a silent update from 0.18.0 | Not run |
+| W54 | Programs have their file name, as before | Passed with version 0.19.0 and programs that have details in three languages, useless details, or none | The owner reports that it works, with version 0.19.0 |
+| W55 | Windows only | Passed with version 0.19.0 | The owner reports that it works, with version 0.19.0 |
+| W56 | Passed with version 0.19.0 | Passed with version 0.19.0, also after a silent update from 0.18.0 | The owner reports that it works, with version 0.19.0. The silent update not run |
 | W57 | Passed with version 0.19.0 | Passed with version 0.19.0 | Not run |
 | W58 | Not run | Passed with version 0.19.0 | Not run |
 | W59 | Not run | Passed with version 0.19.0, 32 of 32. Without the fix 11 of 16 | Not run |
-| W60 | Not run | Passed with the fix. Without it, the size zero was saved, and a start with that size gave a window of 72 x 98 | A tiny window in the first build of version 0.19.0. With the fix, the owner reports the normal size. Minimizing again was not reported |
+| W60 | Not run | Passed with the fix. Without it, the size zero was saved, and a start with that size gave a window of 72 x 98 | A tiny window in the first build of version 0.19.0. With the fix, the owner reports the normal size, also after minimizing |
 | W27 | Windows only | Passed with version 0.9.0. Signing in was replaced by a start with `--background` | The owner reports that the setup of version 0.12.0 works. The start after signing in was not reported |
 | W28, W29 | Windows only | Passed with version 0.9.0 | Not run |
 | W26 | Passed with version 0.8.0 and a real tunnel in a network of its own, with a simulated VPN server at its end | No VPN there. None is reported | Not run |
