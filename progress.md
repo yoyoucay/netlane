@@ -4,6 +4,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 ## Now
 
+- Version 0.20.0, not released yet: the last seven days, a report for the internet provider, tests that are kept and compared, a message about full memory, larger text, and a button for a damaged list of games. It waits for the trial of the owner on real Windows.
 - Version 0.19.0 is released: a notice before the first use, programs with their own names instead of window titles, no preselected game, the overlay in the menu of the icon, and the fixes of the review in `docs/qa.md`. The owner has tried it on real Windows. The next changes are collected for 0.20.0, see "One pull request per version" in `AGENTS.md`.
 - Version 0.18.0 is released, with the setup under its exact name, so the update inside netlane can find it. It has a new font, more movement, and an overlay with colors and transparency. The owner confirmed the overlay above Path of Exile 2. 0.16.0 to 0.17.1 were not released.
 - Version 0.16.0. History shows when it lags, wide windows are used, and there are About, Feedback and Bahasa Indonesia. All texts follow `docs/ui-text.md`. 0.15.0 is released and runs on the owner's PC. The repository is public and ready for other people: `CONTRIBUTING.md`, terms of use, and templates. Checks on GitHub are prepared, but have never run: GitHub says that the account is locked because of billing, see `docs/maintaining.md`. Before 0.18.0, releases had the setup only as a zip. The owner creates releases, because cloud sessions of an agent may not.
@@ -29,9 +30,7 @@ State for whoever continues, person or agent. Replace old entries; history is in
 
 - Version 0.18.0 is handed in to winget: https://github.com/microsoft/winget-pkgs/pull/525247. It waits for the checks and the review of Microsoft, and perhaps for the owner to accept the contributor agreement there. After it is accepted, name `winget install netlane` in the README and the release text.
 - Let a native speaker read `locales/id.toml`.
-- The owner creates the release v0.12.0 from `master` with the setup and the zip.
 - W20 and W21 on real Windows, when it happens to lag.
-- Pull request 4 with everything up to 0.11.0 is merged. The owner wants large changes together in one pull request.
 - W23 on real Windows, then set `session-report` to done.
 - Then the next entry of `docs/roadmap.md`. That file has everything planned, in order.
 - `gpu-limit`, `gpu-programs` and `game-mode` in `feature_list.json` still need a run on real Windows, see `docs/testing.md`.

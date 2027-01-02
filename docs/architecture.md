@@ -24,12 +24,15 @@ One library crate holds the engine. Two programs show its results: `netlane` (co
 | `src/about.rs` | The creator, the contributors and the terms, for the window |
 | `src/feedback.rs` | Prepares an issue on GitHub from what the player wants to tell |
 | `src/follow.rs` | Decides when to move on to another game |
-| `src/alerts.rs` | Decides when to tell the player about lag or heat |
+| `src/alerts.rs` | Decides when to tell the player about lag, heat or full memory |
 | `src/session.rs` | Notes how a game goes, and keeps the last ones |
 | `src/boost.rs` | Game mode: pauses Wi-Fi scans while the game runs |
 | `src/apps.rs` | What programs take: processor, memory, graphics card. Advice, and closing them |
 | `src/habits.rs` | Which programs the player closed for which game |
 | `src/daytime.rs` | At which hours of the day it lags |
+| `src/week.rs` | Compares the last seven days with those before |
+| `src/provider.rs` | Page about the connection for the internet provider |
+| `src/trials.rs` | Keeps results of tests and compares them |
 | `src/glance.rs` | What the icon beside the clock shows, and its pictures |
 | `src/overlay.rs` | What the window above the game shows. The window itself is in `src/sys/overlay.rs` |
 | `src/i18n.rs` | The language of the texts for players, see `docs/ui-text.md` |
@@ -92,7 +95,7 @@ On Windows, programs without administrator rights can write to ProgramData. A pl
 
 `sys::Tray` owns the icon, its menu and its messages on a thread of its own with a hidden window. The class name of that window is also how a second start finds the first one and opens it. If there is no taskbar, closing the window quits, because nothing could open it again.
 
-eframe calls `App::logic` while the window is hidden, so measuring goes on. `background.rs` looks every 5 s whether the game is open, and passes spikes and the card's temperature to `Alerts`, which holds all rules and no clock of its own. `follow::Follower` reacts to games that open or close, not to what is open. Otherwise it would take back a choice that the player made by hand.
+eframe calls `App::logic` while the window is hidden, so measuring goes on. `background.rs` looks every 5 s whether the game is open, and passes spikes, the card's temperature and the use of memory to `Alerts`, which holds all rules and no clock of its own. `follow::Follower` reacts to games that open or close, not to what is open. Otherwise it would take back a choice that the player made by hand.
 
 From the first look that finds the game to the first that does not, a `session::Recorder` collects pings, lag and heat. It ends as a `Session` in the history, also when the player picks another game or quits netlane. Pings to the game's server and to the internet are counted apart, because a game in its menus often shows no server.
 
@@ -101,12 +104,13 @@ While the PC page is closed, `gpu::Monitor` reads the card every 10 s and closes
 ## Window
 
 - `notice.rs` comes before everything else until the player has agreed to `about::TERMS_VERSION`.
-- `size.rs` corrects what the toolkit saves about the window: a minimized one has the size zero on Windows.
+- `size.rs` corrects what the toolkit saves about the window: a minimized one has the size zero on Windows. It also makes room when the text gets larger. The toolkit itself keeps the text size.
 - The sensors start after the first pictures, see `FIRST_ROUNDS` in `app.rs`.
 - An error that a page shows also goes to `report::remember`, or it is missing in the report that goes with feedback. Private details are removed from the finished text, not from each part.
 - `motion.rs` has everything that moves: how pages appear, the heartbeat line while netlane works, and the wave after a click. It stops with the animations of Windows, and decoration also while the window is not in use.
 - The font is Plus Jakarta Sans. `overlay::FONT` is the bold one, for the window and the overlay. To change it, also replace `assets/OFL.txt`.
 - `sides` shows two columns on a wide window and puts them below each other on a narrow one.
+- `widgets::confirm` asks before something is deleted.
 - `widgets::toast` confirms what the player did. Every step that takes a moment or can fail ends with one, or with its reason on the page.
 - Movements that only decorate run while the window has the focus. Behind a game, the window is redrawn five times a second, and once a second as an icon.
 - `apps::Kind` sorts programs into game, open, background and Windows. Only open ones can be closed. The sentence above the list is `Usage::advice`.

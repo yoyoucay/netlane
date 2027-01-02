@@ -2,6 +2,15 @@
 
 What a review before production found, what was fixed, and what is still open. Newest review first. How to repeat the scenarios (C, W) is in [testing.md](testing.md).
 
+## Version 0.20.0, in preparation
+
+To try on real Windows before the release, about ten minutes:
+
+1. Install the setup over 0.19.0. Games, history and settings are still there, and the notice does not come back.
+2. History, "Save report": the page opens in the browser (W62). "Last 7 days" fits what you played (W61).
+3. Test twice, the second time after a restart of netlane or with a VPN. The result says what changed (W63).
+4. Optimize, "Very large", then quit and open netlane. Set it back to "Normal" (W65).
+
 ## Version 0.19.0, 2 January 2027
 
 **Result:** ready to release. No known mistake blocks it. The review ran on Linux and under Wine, a stand-in for Windows. The owner then went through the steps under "Before the release" on a real Windows PC. That trial found Q11, and after its fix the owner reports that all steps work.
@@ -42,7 +51,6 @@ What a review before production found, what was fixed, and what is still open. N
 | K2 | Medium | The setup is not signed, so Windows warns about an unknown publisher | winget avoids it, and a request is open. No paid certificate, see [decisions.md](decisions.md) |
 | K3 | Medium | NVIDIA and Intel cards, Wi-Fi, laptops and games other than Path of Exile 2 were never tried for real | Ask for reports through Feedback. `try-games` and `other-gpus` in [roadmap.md](roadmap.md) |
 | K4 | Low | The library `chrono` is no longer maintained (RUSTSEC-2026-0543). It has no known security problem | Replace it with `jiff`. It is used for times in the history, in the report and on the charts |
-| K5 | Low | A damaged list of added games has to be deleted by hand | A button that keeps the old file and starts a new list |
 | K6 | Low | The terms exist in English only | Needs somebody who knows the law, not only the language |
 | K7 | Low | Nobody who speaks Bahasa Indonesia as a first language has read all texts | The owner or a contributor |
 | K8 | Low | Memory was only watched for 50 seconds. It stayed at 146 MB in a test build | Leave it open for an evening and compare in Task Manager |

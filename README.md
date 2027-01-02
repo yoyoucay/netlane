@@ -13,7 +13,8 @@ Netlane is a desktop application for Windows and Linux that finds the cause of l
 - **Resource overview.** Shows which programs use the processor, memory and graphics card, and closes the ones you select.
 - **In-game overlay.** Shows the values you choose, such as ping, lag, temperature and use of the graphics card, in a corner of the game. Position, layout, size, colors and transparency are adjustable.
 - **Monitoring.** Runs as an icon beside the clock, and sends a message when the game lags or the graphics card gets hot.
-- **History.** Records each game with its ping and lag, and shows at which hours your games lag most.
+- **History.** Records each game with its ping and lag, compares the last seven days with the week before, and shows at which hours your games lag most.
+- **Report for your provider.** Saves a page about the last 30 days that you can print or send. It names no games and no addresses.
 - **Reversible changes.** Every change to system settings is logged and can be undone.
 
 Netlane is available in English and Bahasa Indonesia.
@@ -69,10 +70,10 @@ Closing programs, the overlay, the icon beside the clock, messages and the value
 |---|---|
 | Live | Ping, and the part of the route that causes the lag |
 | Servers | The nearest server, for games with a server list |
-| Test | The cause of the lag. Run it during a match |
+| Test | The cause of the lag, compared with your earlier tests. Run it during a match |
 | Optimize | Recommendations, network priority, overlay and messages |
 | PC | Resource use, closing programs, and cooling the graphics card |
-| History | Results of past games, and lag by time of day |
+| History | Results of past games, lag by time of day, and a report for your internet provider |
 
 ![The History page with lag by time of day](docs/images/history.png)
 

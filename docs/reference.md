@@ -108,6 +108,18 @@ If the game never shows its server, the ping is that to the internet. The mouse 
 
 The file is `%APPDATA%\netlane\sessions.jsonl` or `~/.config/netlane/sessions.jsonl`. It holds no IP addresses, and nothing is sent anywhere. "Delete game" takes one game out of it, and "Delete history" all. Both ask first.
 
+"Last 7 days" compares with the seven days before, once each of them has an hour of play. A difference counts from one and a half times the lag per hour.
+
+"Save report" writes `netlane-report-DATE.html` into the folder for documents and opens it. It has the last 30 days, in the language of the window, without names of games and without addresses.
+
+## Tests
+
+The page Test keeps the last 50 results in `tests.jsonl`, next to the history. A new one is compared with the newest earlier test of the last 14 days that fits: the same target, or the same game with and without a VPN. "Delete tests" removes all.
+
+## Text size
+
+Under Optimize. Ctrl and plus or minus also work. netlane enlarges its window if it has become too small for the text.
+
 ## Server lists
 
 `profiles/servers.toml` is part of the program, so finding the nearest server needs no lookup, only pings. The nearest is the one with the lowest ping from your PC, not the shortest distance on a map.
