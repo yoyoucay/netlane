@@ -606,7 +606,6 @@
 "Choose at least one value to see the overlay." = "Pilih setidaknya satu nilai untuk melihat overlay."
 "Position" = "Posisi"
 "Text size" = "Ukuran teks"
-"You see a preview in the corner of your screen now. The overlay lets clicks through and doesn't touch your game. If your game doesn't allow other windows above it, switch the overlay off." = "Anda sekarang melihat pratinjau di sudut layar. Klik Anda menembus overlay, dan game Anda tidak disentuh. Jika game Anda tidak mengizinkan jendela lain di atasnya, matikan overlay."
 
 # src/overlay.rs
 "Lag in the last minute" = "Lag dalam satu menit terakhir"
@@ -709,3 +708,6 @@
 "The old list is kept as a file, in case you need it." = "Daftar lama tetap disimpan sebagai berkas, jika nanti Anda memerlukannya."
 "We couldn't read the games you added." = "Kami tidak dapat membaca game yang Anda tambahkan."
 "We couldn't read the list of games. Correct the file {path}, then restart Netlane." = "Kami tidak dapat membaca daftar game. Perbaiki berkas {path}, lalu mulai ulang Netlane."
+"Show preview" = "Tampilkan pratinjau"
+"Hide preview" = "Sembunyikan pratinjau"
+"When you change something here, a preview appears in the corner of your screen. The overlay lets clicks through and doesn't touch your game. If your game doesn't allow other windows above it, switch the overlay off." = "Saat Anda mengubah sesuatu di sini, pratinjau muncul di sudut layar. Klik tetap menembus overlay, dan game Anda tidak disentuh. Jika game Anda tidak mengizinkan jendela lain di atasnya, matikan overlay."

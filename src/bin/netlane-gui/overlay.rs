@@ -64,7 +64,7 @@ pub fn shut_out() -> &'static str {
     )
 }
 
-pub fn show_form(ui: &mut egui::Ui, form: &mut Form, shut_out_now: bool) {
+pub fn show_form(ui: &mut egui::Ui, form: &mut Form, preview: &mut bool, shut_out_now: bool) {
     theme::heading(ui, tr("Overlay"), theme::HEADLINE);
     widgets::switch(ui, &mut form.on, tr("Show an overlay on top of your game"));
     theme::muted(
@@ -74,11 +74,11 @@ pub fn show_form(ui: &mut egui::Ui, form: &mut Form, shut_out_now: bool) {
         ),
     );
     motion::reveal(ui, "overlay", form.on, |ui| {
-        show_choices(ui, form, shut_out_now)
+        show_choices(ui, form, preview, shut_out_now)
     });
 }
 
-fn show_choices(ui: &mut egui::Ui, form: &mut Form, shut_out_now: bool) {
+fn show_choices(ui: &mut egui::Ui, form: &mut Form, preview: &mut bool, shut_out_now: bool) {
     if shut_out_now {
         ui.label(shut_out());
     }
@@ -130,13 +130,23 @@ fn show_choices(ui: &mut egui::Ui, form: &mut Form, shut_out_now: bool) {
         tr("Color values green, yellow or red by how good they are"),
     );
     ui.add_space(4.0);
-    if ui.button(tr("Reset appearance")).clicked() {
-        form.reset_look();
-    }
+    ui.horizontal(|ui| {
+        let text = if *preview {
+            tr("Hide preview")
+        } else {
+            tr("Show preview")
+        };
+        if ui.button(text).clicked() {
+            *preview = !*preview;
+        }
+        if ui.button(tr("Reset appearance")).clicked() {
+            form.reset_look();
+        }
+    });
     theme::muted(
         ui,
         tr(
-            "You see a preview in the corner of your screen now. The overlay lets clicks through and doesn't touch your game. If your game doesn't allow other windows above it, switch the overlay off.",
+            "When you change something here, a preview appears in the corner of your screen. The overlay lets clicks through and doesn't touch your game. If your game doesn't allow other windows above it, switch the overlay off.",
         ),
     );
 }
